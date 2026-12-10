@@ -350,10 +350,13 @@
 
 .story-actions {
   display: flex;
-  flex: 0 0 auto;
+  /* 不给选项单独设视口比例上限：它该拿走正文余下的空间，放不下时再滚动。
+     以前卡在 28vh，1366×768 上四个选项只露三条半，最后一条被 mask 切掉。 */
+  flex: 0 1 auto;
   flex-direction: column;
   gap: 8px;
-  max-height: 28vh;
+  min-height: 0;
+  max-height: none;
   margin-top: 0;
   padding: 0 24px 4px;
   overflow-y: auto;

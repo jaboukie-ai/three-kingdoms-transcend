@@ -1,6 +1,6 @@
 /* 由 tools/build-web-content.mjs 自动生成，请勿手改。
  * 源目录：content/sanguo
- * 生成时间：2026-12-10T06:12:56.296Z
+ * 生成时间：2026-12-10T06:32:32.795Z
  */
 window.SG_CONTENT_PACKS = window.SG_CONTENT_PACKS || {};
 window.SG_CONTENT_PACKS.sanguo = {
@@ -2687,7 +2687,7 @@ window.SG_CONTENT_PACKS.sanguo = {
     {
       "id": "tavern_menu",
       "speaker": "vendor_road",
-      "text": "客官里请！吃酒？住店？还是去后头赌场试试手气？\n吃酒五钱一碗，住店十钱一夜。赌场最小注五钱，输光了别赖账。",
+      "text": "客官里请！吃酒？住店？还是去后头赌场试试手气？\n吃酒五钱一碗，住店十钱一夜。赌场起注五钱，输光别赖账。",
       "choices": [
         {
           "id": "tavern_drink",

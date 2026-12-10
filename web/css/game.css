@@ -495,6 +495,15 @@ body.is-modal-open .function-btn {
   animation: panel-in 0.3s var(--ease-out) both;
 }
 
+/* 桌面端把面板高度放开到内容自然高度：54 字的一屏字 + 四个选项在 1366×768、
+   1280×800 这类笔记本屏上会顶到 max-height，正文被切掉半行、选项还得滚动。
+   （手机端另有 50vh / 横屏 74vh 的覆盖规则，不受影响） */
+@media (min-width: 761px) {
+  .panel--dialogue {
+    max-height: min(62vh, 480px);
+  }
+}
+
 @keyframes panel-in {
   from {
     opacity: 0;
