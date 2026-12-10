@@ -36,6 +36,38 @@
         "default": { "type": "boolean", "description": "节点未指定 portrait 时使用；每个角色最多一张" }
       }
     },
+    "gift": {
+      "type": "object",
+      "description": "角色接受的礼物偏好（characters[].gifts 的一项；在场项亦可用同结构覆盖/补充）。",
+      "unevaluatedProperties": false,
+      "required": ["item"],
+      "properties": {
+        "item": { "$ref": "#/$defs/id", "description": "物品 id，须存在于 items.json" },
+        "friendliness": { "type": "number", "description": "每送 1 单位增加的友好度，缺省 0" },
+        "familiarity": { "type": "number", "description": "每送 1 单位增加的熟悉度，缺省 0" },
+        "once": { "type": "boolean", "description": "是否仅可送一次（配合 gift_<char>_<item> 标记）" },
+        "showIf": { "$ref": "condition.schema.json", "description": "该礼物条目是否出现" }
+      }
+    },
+    "presentCharacter": {
+      "type": "object",
+      "description": "在场人物项（地点常驻 presentCharacters / 剧情 present.characters 共用，docs/内容格式v0.1.md §2.0）。",
+      "unevaluatedProperties": false,
+      "required": ["char"],
+      "properties": {
+        "char": { "$ref": "#/$defs/id", "description": "角色 id，须存在；player 为保留 id 会被忽略" },
+        "portrait": { "$ref": "#/$defs/id", "description": "立绘变体 id，覆盖角色默认立绘" },
+        "label": { "type": "string", "description": "卡片状态小字，缺省显示角色 title" },
+        "talkNode": { "$ref": "#/$defs/id", "description": "聊天入口剧情节点 id" },
+        "gifts": {
+          "type": "array",
+          "description": "送礼覆盖/补充，与角色 gifts 合并（同 item 覆盖）",
+          "items": { "$ref": "#/$defs/gift" }
+        },
+        "showIf": { "$ref": "condition.schema.json", "description": "每次渲染实时求值" },
+        "order": { "type": "number", "description": "排序权重，小者靠左，缺省 0" }
+      }
+    },
     "character": {
       "type": "object",
       "description": "角色表 characters.json 的一行。player 可以登记为主角条目，但它是保留 id：界面姓名取 player.name，不能声明立绘。",
@@ -52,6 +84,11 @@
           "type": "array",
           "description": "多张立绘：不同年龄、表情、伤势。缺省表示没有美术资源；player 不能声明立绘",
           "items": { "$ref": "#/$defs/portrait" }
+        },
+        "gifts": {
+          "type": "array",
+          "description": "该角色接受的礼物偏好（在场送礼系统用）",
+          "items": { "$ref": "#/$defs/gift" }
         }
       }
     },
