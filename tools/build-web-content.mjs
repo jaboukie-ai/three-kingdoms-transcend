@@ -340,6 +340,26 @@ function checkCondRefs(cond, where) {
   }
 }
 
+// ---------- 正文节奏：一屏只讲一件事 ----------
+// 玩家在测试里撞到的“大长篇字段”：一个卡片里塞满整段场景描写，读起来像小说，
+// 不像对话。运行时只按节点换卡，所以这里在构建时把长度卡死：
+// 单段 ≤ 48 字（手机上两三行），整节点 ≤ 100 字（一屏读完）。
+// 工资是改内容：断成短句、拆段、或把场景拆成多个节点。
+const TEXT_PARAGRAPH_MAX = 48;
+const TEXT_TOTAL_MAX = 100;
+
+/** 把制作标记从正文里剥掉，只算玩家真正看得到的字（口径同 web/js/effects.js）。 */
+function displayTextOf(text) {
+  let s = String(text == null ? '' : text);
+  s = s.replace(/【\s*(?:音效|画面|场景转场|动作提示)\s*[:：]\s*[^】]*】/g, '');
+  s = s.replace(/【\s*(?:剧情判定|道具触发|状态变化|获得|失去|战斗判定|提示)\s*[:：]\s*([^】]*)】/g, (m, body) => String(body || '').trim());
+  s = s
+    .split('\n')
+    .map((line) => line.replace(/^\s*[（(]\s*(?:心里|内心|心中|心想|暗想|暗道|OS|os)\s*[)）]\s*/, ''))
+    .join('\n');
+  return s.replace(/\n{3,}/g, '\n\n').trim();
+}
+
 for (const n of story) {
   const where = `节点 ${n.id}`;
   if (n.next && !nodeIds.has(n.next)) issues.push(`${where} 的 next 指向不存在的节点 ${n.next}`);
@@ -372,6 +392,18 @@ for (const n of story) {
     legacyThoughtTags.push(where);
   }
   if (n.location && !locationIds.has(n.location)) issues.push(`${where} 的地点 ${n.location} 不在 locations.json 中`);
+
+  // ---- 正文节奏：防止一屏“大长篇”出戏（规格 §5.1）----
+  const shownText = displayTextOf(n.text);
+  const shownParas = shownText.split('\n').map((s) => s.trim()).filter(Boolean);
+  const shownTotal = shownText.replace(/\s/g, '').length;
+  const longestPara = shownParas.reduce((max, p) => Math.max(max, p.replace(/\s/g, '').length), 0);
+  if (longestPara > TEXT_PARAGRAPH_MAX) {
+    issues.push(`${where} 正文有一段 ${longestPara} 字（上限 ${TEXT_PARAGRAPH_MAX}）：断成短句、拆段或拆节点，别让玩家对着一堵字墙`);
+  }
+  if (shownTotal > TEXT_TOTAL_MAX) {
+    issues.push(`${where} 正文共 ${shownTotal} 字（上限 ${TEXT_TOTAL_MAX}）：拆成多段短句或拆节点，一屏只讲一件事`);
+  }
   if (n.portrait) {
     const c = characters.find((x) => x.id === n.speaker);
     if (!c) issues.push(`${where} 指定了立绘变体但说话人不是角色`);

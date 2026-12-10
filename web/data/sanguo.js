@@ -1,6 +1,6 @@
 /* 由 tools/build-web-content.mjs 自动生成，请勿手改。
  * 源目录：content/sanguo
- * 生成时间：2026-12-10T05:24:39.373Z
+ * 生成时间：2026-12-10T06:12:56.296Z
  */
 window.SG_CONTENT_PACKS = window.SG_CONTENT_PACKS || {};
 window.SG_CONTENT_PACKS.sanguo = {
@@ -1887,7 +1887,7 @@ window.SG_CONTENT_PACKS.sanguo = {
     {
       "id": "ty_four_invite",
       "location": "taoyuan",
-      "text": "张飞多摆了一张席，拍着案角：「今日桃园，也算你一个。坐！」\n\n刘备没有坐。他先走过来，把你从席边扶起来。\n\n「医馆里我认你做了儿女，是怕这世道没人给你撑腰。」他顿了顿，「今日桃园，备要的不是儿女，是能一起走到黑的人。」\n\n关张二人已经立在案前。乌牛白马的祭礼备好了，青烟笔直地往上走。",
+      "text": "张飞拍着案角：「今日桃园，也算你一个！」\n\n刘备先走过来，把你从席边扶起。\n\n「认你做儿女，是怕没人给你撑腰。」他顿了顿，「今日桃园，备要的是能一起走到黑的人。」\n\n关张已立在案前。祭礼备好，青烟直上。",
       "choices": [
         {
           "id": "join",
@@ -2399,7 +2399,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "location": "street_market",
       "day": 2,
       "time": "清晨",
-      "text": "你从集坊医馆出来，站在涿县城内的街道上。\n\n晨雾未散，青砖灰瓦的屋脊连成一片。街道两旁，招幌随风轻晃：挂着「客」字旗的客栈、门楼粉刷得鲜亮的青楼、飘着酒香的酒肆、紧闭门扉的民房、隐约传来骰子声的赌场、破烂不堪的乞所、巍峨森严的内城方向、以及通往城外的城门。\n\n你低头看了看自己这身奇装异服，又摸了摸空空如也的怀袖。",
+      "text": "你从集坊医馆出来，站在涿县城内的街道上。\n\n晨雾未散，招幌轻晃。\n\n客栈、青楼、酒肆、民房、赌场，街角还有一座破烂的乞所。远处是内城高墙，身后是城门。\n\n你低头看看这身奇装异服，摸了摸空空的怀袖。",
       "next": "county_city_hub",
       "__source": "story/05_county_city.json"
     },
@@ -2659,7 +2659,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "id": "exit_rejected",
       "location": "county_exit",
       "time": "上午",
-      "text": "你走到城门口，透过门洞往外望去：\n\n城外尘土飞扬，隐约可见兵马聚集，旗帜猎猎，喊杀声、马嘶声夹杂着风声传来。时不时有逃难的百姓抱头鼠窜冲进城来，哭声震天。\n\n守门兵卒推着拒马，大声吼道：",
+      "text": "你走到城门口，透过门洞往外望。\n\n城外尘土飞扬，兵马聚集，旗帜猎猎。喊杀声、马嘶声混着风声。\n\n逃难的百姓抱头冲进城来，哭声震天。\n\n守门兵卒推着拒马，横戈拦住去路：",
       "next": "exit_rejected2",
       "__source": "story/05_county_city.json"
     },
@@ -2680,7 +2680,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "id": "tavern_enter",
       "location": "county_tavern",
       "time": "上午",
-      "text": "你推开酒肆的门，一股浓烈的酒肉香扑面而来。\n\n堂里坐着三五成群的乡勇、商贩，也有几个打扮像落魄武师的。墙角放着一张八仙桌，几个汉子正围着掷骰子，赢家拍桌大笑，输家咬牙切齿。\n\n掌柜的从柜台后探出头：",
+      "text": "你推开酒肆的门，酒肉香扑面而来。\n\n堂里坐着乡勇、商贩，也有几个落魄武师。\n\n墙角一张八仙桌，几个汉子围着掷骰子，赢的拍桌大笑，输的咬牙切齿。\n\n掌柜的从柜台后探出头：",
       "next": "tavern_menu",
       "__source": "story/05_county_city.json"
     },
@@ -2769,7 +2769,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "id": "tavern_listen_done",
       "location": "county_tavern",
       "speaker": "vendor_road",
-      "text": "既问到了，老板也不好意思藏着：\n\n「这两日城外不太平，黄巾贼离涿县不过百里。县令大人在内城衙门挂了榜，招募乡勇讨贼，给钱给粮，还有功名。\n\n只是……进内城得有路引，或是有人担保。外城咱们这些人，想进去难啊。」",
+      "text": "既问到了，老板也不好意思藏着：\n\n「这两日城外不太平，黄巾贼不过百里。\n\n县令在内城挂了榜，招募乡勇讨贼，给钱给粮，还有功名。\n\n只是……进内城要有路引或担保。咱们这些人，难啊。」",
       "next": "tavern_menu",
       "__source": "story/05_county_city.json"
     },
@@ -2940,7 +2940,15 @@ window.SG_CONTENT_PACKS.sanguo = {
       "id": "shelter_enter",
       "location": "county_shelter",
       "time": "上午",
-      "text": "你拨开破烂的帘子，走进乞所。\n\n里面臭气熏天，十几个衣衫褴褛的流民蜷缩在发霉的草席上，有的咳嗽，有的发呆，有的已经不动了。角落里堆着几碗稀得能照出影子的粥。\n\n一个看管模样的老头瞥了你一眼，懒洋洋地指指空着的草席：",
+      "text": "你拨开破烂的帘子，走进乞所。\n\n臭气扑面。\n\n十几个流民蜷在发霉的草席上，咳的咳，发呆的发呆，有几个已经不动了。",
+      "next": "shelter_squalor",
+      "__source": "story/05_county_city.json"
+    },
+    {
+      "id": "shelter_squalor",
+      "location": "county_shelter",
+      "time": "上午",
+      "text": "角落堆着几碗稀粥，清得能照见人影。\n\n一个看管模样的老头瞥了你一眼，懒洋洋地指指空着的草席：",
       "next": "shelter_menu",
       "__source": "story/05_county_city.json"
     },
@@ -3033,7 +3041,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "time": "清晨",
       "speaker": "player",
       "portrait": "ragged_cloth",
-      "text": "天将亮时，你在草席上翻了个身。\n\n身旁的老乞丐已经起身，把一件叠得歪歪扭扭的旧布衣丢在你脚边——上头打着七八个补丁，领口磨得起了毛，凑近还有一股酸腐气。\n\n「穿着吧。」他含混地嘟囔，「你这身怪衣裳，出去要招人盯上的。」\n\n你捏了捏鼻尖，脱下那件现代短袖，换上了破布衣。衣服不合身，却比原先那身惹眼的打扮安全得多。",
+      "text": "天将亮时，你在草席上翻了个身。\n\n老乞丐把一件旧布衣丢在你脚边。补丁摞着补丁，领口磨得起毛，凑近还有股酸腐气。\n\n「穿着吧。你这身怪衣裳，出去要招人盯上的。」\n\n你捏着鼻子换上。不合身，却比原先那身安全得多。",
       "next": "shelter_day_route",
       "__source": "story/05_county_city.json"
     },
@@ -3217,7 +3225,7 @@ window.SG_CONTENT_PACKS.sanguo = {
     {
       "id": "dead2_silent",
       "location": "notice_board",
-      "text": "你转身要走。\n\n身后一只大手按住了你的肩，力道大得像铁钳。\n\n「站住。」张飞绕到你面前，盯着你的眼睛看了片刻，忽然咧嘴笑了，「哑巴？哑巴也好。俺这儿不缺会说嘴的。」",
+      "text": "你转身要走。\n\n身后一只大手按住你的肩，力道大得像铁钳。\n\n「站住。」张飞绕到你面前，盯着你看了片刻。\n\n他忽然咧嘴笑了，「哑巴？哑巴也好。俺这儿不缺会说嘴的。」",
       "next": "dead2_manor",
       "__source": "story/07_dead_course.json"
     },
@@ -3225,7 +3233,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "id": "dead2_manor",
       "location": "tavern",
       "time": "上午",
-      "text": "张飞的庄子就在酒肆后头。\n\n刚到庄前，一辆推猪的车翻了——拉车的马被鞭声惊着，车辕一歪，一个庄客的小腿被刀架划开，血涌出来。\n\n庄客们乱作一团。张飞皱起眉：「笨手笨脚的！」",
+      "text": "张飞的庄子就在酒肆后头。\n\n刚到庄前，一辆推猪的车翻了。拉车的马被鞭声惊着，车辕一歪，一个庄客的小腿被划开，血涌出来。\n\n庄客们乱作一团。张飞皱眉：「笨手笨脚的！」",
       "choices": [
         {
           "id": "bind",

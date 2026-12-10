@@ -273,8 +273,9 @@ try {
   const afterDetailKey = await ev(`window.__SG.state().currentNode`);
   record('A7c', '详情模态打开时按 1 不推进主线',
     afterDetailKey === mainChoiceNode, `${mainChoiceNode} -> ${afterDetailKey}`);
-  // 关闭后恢复
+  // 关闭后恢复（详情→人物菜单→整层：逐级退出，直到模态真的消失）
   await closeModal();
+  if (await ev(`window.__SG.app.modalOpen`)) await closeModal();
   await sleep(80);
   await digit(1);
   await sleep(180);
@@ -512,17 +513,21 @@ try {
   record('E3', 'showIf 每次渲染实时求值：flag 翻转即时增删刘备卡',
     e3a && !e3b && e3c, `${e3a} -> ${e3b} -> ${e3c}`);
 
-  // E4a 关闭详情的返回路径（规格 §3.2 / §4.4：关详情回人物菜单）
+  // E4a 关闭详情的返回路径（规格 §3.2 / §4.4：关详情回人物菜单，再关才关整层）
   await setupClinicWithLiubei();
   await ev(`(function(){ window.__SG.state().items.medicine = 1; window.__SG.renderPresentStrip(); })()`);
   await sleep(60);
   await openLiubeiMenu();
   await ev(`document.querySelector('#modal-body [data-act="detail"]').click()`);
   await sleep(100);
+  const e4detail = await evJson(`({ modalOpen: window.__SG.app.modalOpen, detail: !!document.querySelector('#modal-body .present-detail'), bars: document.querySelectorAll('#modal-body .present-bar').length })`);
   await closeModal();
-  const e4a = await evJson(`({ modalOpen: window.__SG.app.modalOpen, menuBack: !!document.querySelector('#modal-body [data-act="talk"]') })`);
-  record('E4a', '关闭详情后回到人物菜单（规格 §3.2/§4.4）',
-    e4a.menuBack && !e4a.modalOpen, JSON.stringify(e4a));
+  const e4a = await evJson(`({ modalOpen: window.__SG.app.modalOpen, menuBack: !!document.querySelector('#modal-body [data-act="talk"]') && !!document.querySelector('#modal-body [data-act="detail"]') })`);
+  await closeModal();
+  const e4shut = await evJson(`({ modalOpen: window.__SG.app.modalOpen, bodyLen: document.getElementById('modal-body').innerHTML.length, hidden: document.getElementById('modal').hidden })`);
+  record('E4a', '关闭详情回人物菜单，再关一次才关整层（规格 §3.2/§4.4）',
+    e4detail.modalOpen && e4detail.detail && e4detail.bars === 2 && e4a.modalOpen && e4a.menuBack && !e4shut.modalOpen && e4shut.hidden && e4shut.bodyLen === 0,
+    `detail=${JSON.stringify(e4detail)} back=${JSON.stringify(e4a)} shut=${JSON.stringify(e4shut)}`);
 
   // E4b 拜访态 Esc = 告辞
   await openLiubeiMenu();

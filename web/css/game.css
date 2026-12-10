@@ -2072,7 +2072,7 @@ body.is-modal-open .present-strip {
   }
 }
 
-/* 横屏矮屏：压到最矮，保证不遮挡对话卡（触摸目标仍在 44px 左右） */
+/* 横屏矮屏：压到最矮，保证不遮挡对话卡；触摸目标仍守 44×44 下限 */
 @media (max-height: 520px) and (orientation: landscape) {
   .present-strip {
     top: calc(env(safe-area-inset-top, 0px) + 6px);
@@ -2084,6 +2084,7 @@ body.is-modal-open .present-strip {
     flex-direction: row;
     gap: 5px;
     padding: 3px 6px;
+    min-height: 44px;
     border-radius: 8px;
   }
 

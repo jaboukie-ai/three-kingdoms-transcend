@@ -44,6 +44,7 @@
     // 在场人物系统
     presentEntries: [], // 当前渲染的在场项（SG.presentList 结果）
     presentFor: null, // 人物菜单/送礼/详情当前服务的在场项
+    detailReturnEntry: null, // 详情是人物菜单的下一级，关闭时据此回退（规格 §3.2/§4.4）
   };
 
   const E = {};
@@ -729,6 +730,8 @@
       </div>`;
     openModal(escapeHtml(name) + ' · 详情', body, 'modal--present-detail');
     bindPortraitFallback(E.modalBody);
+    // 详情从人物菜单点进来，关掉时退回菜单而不是把整层模态都关掉。
+    app.detailReturnEntry = entry;
   }
 
   /** 进入拜访态：关闭人物菜单，调用引擎 visit，显示对话卡。 */
@@ -1552,6 +1555,8 @@
   }
 
   function openModal(title, bodyHtml, extraClass) {
+    // 换一扇窗就等于离开上一级：详情回退标记只在 openDetailModal 里重新种下。
+    app.detailReturnEntry = null;
     // 只在首次打开时记下真正的触发元素；连续刷新同一弹窗不会覆盖它。
     const active = document.activeElement;
     const visibleOpener =
@@ -1573,10 +1578,20 @@
   }
 
   function closeModal() {
+    const back = app.detailReturnEntry;
+    app.detailReturnEntry = null;
     app.modalOpen = false;
     E.modal.hidden = true;
     E.modalBody.innerHTML = '';
     syncModalChrome();
+    // 详情 → 人物菜单：退回上一级，菜单仍在（规格 §3.2/§4.4）。
+    // 角色已不在场（换地点/剧情推进）就不回退，直接关闭整层。
+    if (back && app.mode === 'game' && (app.presentEntries || []).some((e) => e.char === back.char)) {
+      const keepFocus = modalReturnFocus;
+      openCharacterMenu(back);
+      modalReturnFocus = keepFocus;
+      return;
+    }
     if (modalReturnFocus && document.contains(modalReturnFocus)) modalReturnFocus.focus();
     modalReturnFocus = null;
   }

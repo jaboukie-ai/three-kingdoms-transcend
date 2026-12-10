@@ -53,6 +53,8 @@ python -m http.server 8080
 - **旁白不挂签、不显示立绘、不显示对话框**：旁白卡出现在屏幕中央偏下，整组对话框（立绘 + 签 + 卡）隐藏。
 - **内心独白（节点 `voice: "thought"`）也不挂签、不显示立绘**：文字浮在画面中央，**无对话框边框、无底色、无投影**，用浅灰月色斜体楷体（`--font-display`）+ 柔光墨影；独白出现时场景会压暗一档（`body.is-thought`），像退进回忆里，浅灰字才读得清；心声整段浮现、不逐字打字，中文断行不会在打字过程中来回跳。与旁白卡的区别就是“没框 + 灰字斜体 + 画面变暗”，一眼能分清“在想”还是“在说”。
 - 对话框组、独白卡、旁白卡**同一时刻最多出现一个**；三者都没有时只显示场景。
+- **模态是分层的**：人物菜单 → 送礼、人物菜单 → 详情，关掉下一级回到上一级，再关一次才收起整层（`Esc`、右上角 ✕、点遮罩同此规则）。深链式的“一关到底”会让玩家刚看完详情就被丢回场景。
+- 在场人物卡片条在横屏矮屏（`max-height: 520px`）也守 44×44 的触摸目标，不为了不挡卡把卡片压到点不准。
 - 选项 / 挑战按钮固定在卡片底部动作区，正文再长也不会把选项滚出屏幕。
 
 美术方向参考《太阁立志传 5》：
@@ -221,7 +223,7 @@ web/
 
 | 项 | 内容 |
 | --- | --- |
-| 职责 | 所有界面行为：打字机、对话/独白/旁白三卡互斥（`setCard()` 收 `dialogue` / `thought` / `narration`）、立绘与说话人签、选项/挑战、标题、创建、结局、功能菜单、存档/人物/日志弹窗、输入绑定、自动存档、调试参数；演出编排（先解析 `effects.js`，纯演出节点收卡自动前进）；街景招牌（`syncEntrances()` 在 `showNode()` 里切成招牌模式，`renderActions()` 只把数字键映射接上）；送礼只调用引擎 `availableGifts()` / `giveGift()`，UI 不再拼效果；场景切换与读档时 `resetNodeFlow()` 作废旧演出，弹窗有焦点进入 / 归还与 Tab 陷阱 |
+| 职责 | 所有界面行为：打字机、对话/独白/旁白三卡互斥（`setCard()` 收 `dialogue` / `thought` / `narration`）、立绘与说话人签、选项/挑战、标题、创建、结局、功能菜单、存档/人物/日志弹窗、输入绑定、自动存档、调试参数；演出编排（先解析 `effects.js`，纯演出节点收卡自动前进）；街景招牌（`syncEntrances()` 在 `showNode()` 里切成招牌模式，`renderActions()` 只把数字键映射接上）；送礼只调用引擎 `availableGifts()` / `giveGift()`，UI 不再拼效果；场景切换与读档时 `resetNodeFlow()` 作废旧演出，弹窗有焦点进入 / 归还与 Tab 陷阱；人物菜单／送礼／详情是一叠模态，`app.detailReturnEntry` 让详情关闭时退回菜单而不是把整层都收起 |
 | 对外接口 | `SG.boot()`；调试用 `window.__SG`（`app`、`choose`、`advance`、`goNode`、`pendingToken()`、`commitChallenge(token)` 等） |
 | 依赖 | `core.js`、`save.js`、`scenes.js`、`entrances.js`、`audio.js`、`effects.js`；`boot()` 会把 `manifest.theme` 映射为 CSS 变量并调用 `SG.Scenes.configure(app.pack)` |
 | 数据 | 只经 `SaveStore` 读写存档；不直接碰 localStorage；主题与背景映射只在内存 / CSS 变量中 |
@@ -287,7 +289,7 @@ web/
 | `tools/verify-effects.mjs` | 剧情文本体检：统计纯演出节点、纯选项节点、特效与场景分布，报出无效种类和会漏到正文的标记 | `node tools/verify-effects.mjs` |
 | `tools/verify-performance.mjs` | 真实 Chrome 演出验收：黑幕淡入白光、场景出现、纯演出节点不显示空白卡、制作标记不外泄、连点 70 次无空白卡/无报错 | `node tools/verify-performance.mjs` |
 | `tools/qa-routes.mjs` | 真实点击：从标题开新档，按「路线要点 + 好感最大/最小」自动选择，走通桃园四档结局（四结义 / 三结义 / 关羽为长 / 独立行事）并核对 `ending`、档位、身份、关键 flag 与历史偏移 | `node tools/qa-routes.mjs` |
-| `tools/qa-acceptance.mjs` | 在场人物系统验收：卡片条、人物菜单、拜访态、送礼、详情、模态互斥、三端布局（47/49，2 项历史失败见脚本输出） | `node tools/qa-acceptance.mjs` |
+| `tools/qa-acceptance.mjs` | 在场人物系统验收：卡片条、人物菜单、拜访态、送礼、详情、模态互斥、三端布局（49/49） | `node tools/qa-acceptance.mjs` |
 | `tools/qa-save-fix.mjs` | 存档隔离 / 写入结果 / 挑战原子提交 / 日期唯一源验收 | `node tools/qa-save-fix.mjs` |
 | `tools/qa-batch-d.mjs` | 批次 D 质量门：新增能力复核 + 四项重试 + 打包校验反例 | `node tools/qa-batch-d.mjs` |
 | `tools/cdp.mjs` | 极简 Chrome DevTools Protocol 封装，供上面几个浏览器测试复用 | 被调用 |
@@ -300,7 +302,8 @@ web/
 
 - 内容包：`content/sanguo/manifest.json`，`story/` 下按章分文件。
 - 节点字段：`id`、`speaker`、`portrait`、`text`、`choices`、`next`、`effects`、`conditions`、`challenge`、`ending` 等，完整契约见 `docs/内容格式v0.1.md` 与 `schema/`。
-- 序章共 182 个节点、4 个结局节点。救人线接桃园；拦官军线以「野民」身份入城，走专属的第二三日（`story/07_dead_course.json`）再进桃园。桃园按「刘备活/死 × 关张情分够/不够」四档收束：桃园四结义 / 桃园三结义 / 关羽为长 / 独立行事。乞所休息后会经过 `shelter_clothes_change` 节点，主角由现代短袖换成破旧布衣。
+- 序章共 183 个节点、4 个结局节点。救人线接桃园；拦官军线以「野民」身份入城，走专属的第二三日（`story/07_dead_course.json`）再进桃园。桃园按「刘备活/死 × 关张情分够/不够」四档收束：桃园四结义 / 桃园三结义 / 关羽为长 / 独立行事。乞所休息后会经过 `shelter_clothes_change` 节点，主角由现代短袖换成破旧布衣。
+- **正文节奏硬约束**：一个节点是卡片上的一屏字，不是小说段落。按去掉制作标记后的可见字数算，单个自然段 ≤48 字、整节点 ≤100 字；`build-web-content.mjs` 超限直接报错并指出节点，要写长场景就拆节点（进门 / 看清 / 听到话各一屏）。结局正文走 `ending.text`，不在这条限制内，由结局卡的正文滚动承接。
 - 玩家姓名与性别只影响称呼和少量分支，不改变主线。
 - 条件 / 效果语义由 `core.js` 实现；`skill levelGte` 按技能等级比较（不是经验值）。
 

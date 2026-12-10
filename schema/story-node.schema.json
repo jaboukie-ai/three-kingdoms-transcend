@@ -38,7 +38,7 @@
       "pattern": "^[a-z][a-z0-9_]*$",
       "description": "说话人立绘的变体 id（见 characters.portraits）；缺省用该角色的 default 立绘。旁白与 player 不能指定"
     },
-    "text": { "type": "string", "description": "正文，支持占位符，\\n 分段" },
+    "text": { "type": "string", "description": "正文，支持占位符，\\n 分段。正文节奏硬约束：单段 ≤ 48 字、整节点 ≤ 100 字（去标记后的可见字数），超长请拆段或拆节点（见 docs/内容格式v0.1.md §5.1）" },
     "onEnter": {
       "type": ["array", "null"],
       "items": { "$ref": "effect.schema.json" },
