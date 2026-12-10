@@ -39,6 +39,9 @@
     speed: 'normal',
     _swallowAdvance: false,
     _storageWarned: false,
+    // 在场人物系统
+    presentEntries: [], // 当前渲染的在场项（SG.presentList 结果）
+    presentFor: null, // 人物菜单/送礼/详情当前服务的在场项
   };
 
   const E = {};
@@ -384,6 +387,291 @@
     }
   }
 
+  // ---------- 在场人物系统 ----------
+  // 卡片条是独立 HUD 层，不进 CARD_KINDS、不参与 setCard() 互斥；
+  // 人物菜单 / 送礼 / 详情复用同一层 openModal，任一时刻最多一个。
+
+  function presentStripVisible() {
+    return app.mode === 'game' && !!app.presentEntries.length && !app.menuOpen && !app.modalOpen && !app.confirmOpen && !app.ending;
+  }
+
+  /** 根据当前模式/模态/拜访态同步卡片条显隐与置灰。 */
+  function syncPresentStrip() {
+    const el = E.presentStrip;
+    if (!el) return;
+    const visible = presentStripVisible();
+    el.hidden = !visible;
+    document.body.classList.toggle('is-visiting', !!(app.engine && app.engine.visiting));
+    if (visible) {
+      // 拜访态 / 独白时不可点：置灰并撤掉 Tab 焦点
+      const inert = !!(app.engine && app.engine.visiting) || app.cardKind === 'thought';
+      el.classList.toggle('is-inert', inert);
+      el.querySelectorAll('.present-card').forEach((b) => {
+        b.tabIndex = inert ? -1 : 0;
+      });
+    }
+  }
+
+  /** 求当前在场列表并重绘卡片条（每次渲染 / 状态变化都会调用）。 */
+  function renderPresentStrip() {
+    if (!app.engine || !app.pack) {
+      app.presentEntries = [];
+      syncPresentStrip();
+      return;
+    }
+    const entries = SG.presentList(app.pack, app.engine.state);
+    app.presentEntries = entries;
+    const el = E.presentStrip;
+    if (!el) return;
+    if (!entries.length) {
+      el.innerHTML = '';
+      syncPresentStrip();
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    for (const entry of entries) {
+      frag.appendChild(makePresentCard(entry));
+    }
+    el.innerHTML = '';
+    el.appendChild(frag);
+    syncPresentStrip();
+  }
+
+  function makePresentCard(entry) {
+    const char = app.pack.characters.get(entry.char);
+    const name = char ? char.name : entry.char;
+    const label = entry.label || (char && char.title) || '';
+    const color = (char && char.color) || '';
+    const medalChar = firstChar(name);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'present-card';
+    btn.dataset.char = entry.char;
+    btn.setAttribute('aria-label', `与${name}互动`);
+
+    const face = document.createElement('span');
+    face.className = 'present-card__face';
+    const url = char ? resolvePortrait(char, entry.portrait) : null;
+    if (url) {
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = '';
+      img.decoding = 'async';
+      img.addEventListener(
+        'error',
+        () => {
+          face.innerHTML = '';
+          face.appendChild(makeMedallion(medalChar, color));
+        },
+        { once: true }
+      );
+      face.appendChild(img);
+    } else {
+      face.appendChild(makeMedallion(medalChar, color));
+    }
+    btn.appendChild(face);
+
+    const meta = document.createElement('span');
+    meta.className = 'present-card__meta';
+    const nameEl = document.createElement('span');
+    nameEl.className = 'present-card__name';
+    nameEl.textContent = name;
+    meta.appendChild(nameEl);
+    if (label) {
+      const labelEl = document.createElement('span');
+      labelEl.className = 'present-card__label';
+      labelEl.textContent = label;
+      meta.appendChild(labelEl);
+    }
+    btn.appendChild(meta);
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (app.engine && app.engine.visiting) return; // 拜访态卡片条不可点
+      app.audio && app.audio.choice();
+      openCharacterMenu(entry);
+    });
+    return btn;
+  }
+
+  /** 在场项当前可送的礼物（背包 count>0、showIf 成立、未被 once 锁死）。 */
+  function availableGifts(entry) {
+    if (!app.engine) return [];
+    const state = app.engine.state;
+    return SG.giftsFor(app.pack, entry).filter((g) => {
+      if (!g || !g.item) return false;
+      if ((state.items[g.item] || 0) <= 0) return false;
+      // once 礼物送过后锁死
+      if (g.once && state.flags['gift_' + entry.char + '_' + g.item]) return false;
+      return SG.evalCondition(app.pack, state, g.showIf);
+    });
+  }
+
+  function relationOfEntry(charId) {
+    if (!app.engine) return { familiarity: 0, friendliness: 0 };
+    const rel = app.engine.state.relations[charId] || {};
+    return { familiarity: rel.familiarity || 0, friendliness: rel.friendliness || 0 };
+  }
+
+  function portraitHtml(entry, big) {
+    const char = app.pack.characters.get(entry.char);
+    const name = char ? char.name : entry.char;
+    const color = (char && char.color) || '';
+    const url = char ? resolvePortrait(char, entry.portrait) : null;
+    if (!url) return `<div class="present-detail__medallion"><div class="medallion" style="border-color:${escapeHtml(color)}"><span>${escapeHtml(firstChar(name))}</span></div></div>`;
+    const cls = big ? 'present-detail__portrait present-detail__portrait--big' : 'present-detail__portrait';
+    return `<div class="${cls}"><img src="${escapeHtml(url)}" alt="${escapeHtml(name)}" data-fallback-char="${escapeHtml(firstChar(name))}" data-fallback-color="${escapeHtml(color)}"></div>`;
+  }
+
+  function bindPortraitFallback(scope) {
+    scope.querySelectorAll('.present-detail__portrait img').forEach((img) => {
+      img.addEventListener(
+        'error',
+        () => {
+          const wrap = img.parentElement;
+          if (!wrap) return;
+          wrap.innerHTML = `<div class="medallion" style="border-color:${img.dataset.fallbackColor || ''}"><span>${escapeHtml(img.dataset.fallbackChar || '？')}</span></div>`;
+        },
+        { once: true }
+      );
+    });
+  }
+
+  /** 人物菜单：标题＝角色名，头部＝立绘＋身份＋关系一行。 */
+  function openCharacterMenu(entry) {
+    const char = app.pack.characters.get(entry.char);
+    if (!char) return;
+    app.presentFor = entry;
+    const name = char.name;
+    const title = entry.label || char.title || '';
+    const rel = relationOfEntry(entry.char);
+    const hasTalk = !!(entry.talkNode && app.pack.nodes.has(entry.talkNode));
+    const gifts = availableGifts(entry);
+
+    const talkDisabled = !hasTalk;
+    const giftDisabled = gifts.length === 0;
+    const body = `
+      <div class="present-menu__head">
+        ${portraitHtml(entry, false)}
+        <div class="present-menu__id">
+          <div class="present-menu__name">${escapeHtml(name)}</div>
+          <div class="present-menu__title">${escapeHtml(title)}</div>
+          <div class="present-menu__rel">熟悉 ${rel.familiarity} · 友好 ${rel.friendliness}</div>
+        </div>
+      </div>
+      <div class="present-menu__actions">
+        <button class="btn btn--wide present-menu__btn" type="button" data-act="talk" ${talkDisabled ? 'disabled' : ''}>
+          <span>聊天</span>${talkDisabled ? '<small>此刻无话可说</small>' : ''}
+        </button>
+        <button class="btn btn--wide present-menu__btn" type="button" data-act="gift" ${giftDisabled ? 'disabled' : ''}>
+          <span>送礼</span>${giftDisabled ? '<small>囊中羞涩</small>' : ''}
+        </button>
+        <button class="btn btn--wide btn--ghost present-menu__btn" type="button" data-act="detail"><span>查看详情</span></button>
+      </div>`;
+    openModal(escapeHtml(name), body, 'modal--present');
+    bindPortraitFallback(E.modalBody);
+    E.modalBody.querySelectorAll('[data-act]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const act = b.dataset.act;
+        if (act === 'talk') startVisit(entry);
+        else if (act === 'gift') openGiftModal(entry);
+        else if (act === 'detail') openDetailModal(entry);
+      });
+    });
+  }
+
+  /** 送礼模态：列出本次可送物品（每件送 1），二次确认后结算。 */
+  function openGiftModal(entry) {
+    const char = app.pack.characters.get(entry.char);
+    const gifts = availableGifts(entry);
+    app.presentFor = entry;
+    if (!char) return;
+    if (!gifts.length) {
+      toast('囊中羞涩，没有可送的东西', false);
+      openCharacterMenu(entry);
+      return;
+    }
+    const rows = gifts
+      .map((g) => {
+        const item = app.pack.items.get(g.item);
+        const count = app.engine.state.items[g.item] || 0;
+        const name = item ? item.name : g.item;
+        const fx = [];
+        if (g.friendliness) fx.push(`友好 +${g.friendliness}`);
+        if (g.familiarity) fx.push(`熟悉 +${g.familiarity}`);
+        const once = g.once ? ' · 仅此一次' : '';
+        return `<button class="gift-row" type="button" data-item="${escapeHtml(g.item)}">
+          <span class="gift-row__name">${escapeHtml(name)} <small>×${count} · 送 1</small></span>
+          <span class="gift-row__fx">${escapeHtml(fx.join('，') + once)}</span>
+        </button>`;
+      })
+      .join('');
+    const body = `<p class="modal-intro">挑一件送给${escapeHtml(char.name)}。每次只送一件。</p><div class="gift-list">${rows}</div>`;
+    openModal('送礼 · ' + escapeHtml(char.name), body, 'modal--gift');
+    E.modalBody.querySelectorAll('.gift-row').forEach((b) => {
+      b.addEventListener('click', () => {
+        const itemId = b.dataset.item;
+        const g = gifts.find((x) => x.item === itemId);
+        if (!g) return;
+        const item = app.pack.items.get(itemId);
+        askConfirm(`把「${item ? item.name : itemId}」送给${char.name}？`, '送').then((ok) => {
+          if (!ok) return;
+          const effects = [
+            { op: 'removeItem', item: itemId, count: 1 },
+            { op: 'addRelation', char: entry.char, friendliness: Number(g.friendliness) || 0, familiarity: Number(g.familiarity) || 0 },
+          ];
+          if (g.once) effects.push({ op: 'setFlag', name: 'gift_' + entry.char + '_' + itemId });
+          app.engine.apply(effects);
+          renderPresentStrip(); // 本次交互完成后统一重算，避免点击目标中途消失（规格 §6.8）
+          openCharacterMenu(entry); // 回人物菜单便于查看变化 / 连送
+        });
+      });
+    });
+  }
+
+  /** 查看详情：大立绘 + 简介 + 好感进度条（纯展示，不改状态）。 */
+  function openDetailModal(entry) {
+    const char = app.pack.characters.get(entry.char);
+    if (!char) return;
+    app.presentFor = entry;
+    const name = char.name;
+    const title = entry.label || char.title || '';
+    const desc = char.desc || '';
+    const rel = relationOfEntry(entry.char);
+    const max = app.pack.rules.relationMax || 100;
+    const familiarPct = Math.max(0, Math.min(100, (rel.familiarity / max) * 100));
+    const friendPct = Math.max(0, Math.min(100, (rel.friendliness / max) * 100));
+    const body = `
+      <div class="present-detail">
+        ${portraitHtml(entry, true)}
+        <div class="present-detail__info">
+          <div class="present-detail__name">${escapeHtml(name)}</div>
+          <div class="present-detail__title">${escapeHtml(title)}</div>
+          <p class="present-detail__desc">${escapeHtml(desc)}</p>
+          <div class="present-detail__bars">
+            <div class="present-bar"><span class="present-bar__k">熟悉</span><span class="present-bar__track"><span class="present-bar__fill" style="--v:${familiarPct.toFixed(1)}%"></span></span><span class="present-bar__v">${rel.familiarity}</span></div>
+            <div class="present-bar"><span class="present-bar__k">友好</span><span class="present-bar__track"><span class="present-bar__fill present-bar__fill--red" style="--v:${friendPct.toFixed(1)}%"></span></span><span class="present-bar__v">${rel.friendliness}</span></div>
+          </div>
+        </div>
+      </div>`;
+    openModal(escapeHtml(name) + ' · 详情', body, 'modal--present-detail');
+    bindPortraitFallback(E.modalBody);
+  }
+
+  /** 进入拜访态：关闭人物菜单，调用引擎 visit，显示对话卡。 */
+  function startVisit(entry) {
+    if (!entry.talkNode || !app.engine) return;
+    closeModal();
+    app.presentFor = null;
+    app.engine.visit(entry.talkNode);
+  }
+
+  /** 告辞：退出拜访态。 */
+  function leaveVisit() {
+    if (app.engine && app.engine.visiting) app.engine.endVisit();
+  }
+
   // ---------- 节点渲染 ----------
 
   function engineOf() {
@@ -395,6 +683,7 @@
     if (!E.functionBtn) return;
     E.functionBtn.hidden = !visible;
     if (!visible) toggleMenu(false);
+    syncPresentStrip();
   }
 
   async function showNode(node) {
@@ -407,8 +696,9 @@
     app.mode = 'game';
 
     const state = app.engine.state;
+    const visiting = !!(app.engine && app.engine.visiting);
     const loc = node.location || state.location;
-    if (loc) {
+    if (loc && !visiting) {
       if (loc !== app.lastLocation) {
         SG.Scenes.show(loc);
         app.lastLocation = loc;
@@ -549,6 +839,26 @@
     if (!node || !box) return;
     box.innerHTML = '';
     app.choiceButtons = [];
+
+    // 拜访态：选项区顶部常驻【告辞】按钮，点击退出拜访回场景。
+    if (app.engine && app.engine.visiting) {
+      const leave = document.createElement('button');
+      leave.type = 'button';
+      leave.className = 'btn btn--ghost btn--wide visit-leave';
+      leave.textContent = '告辞 · 离开对话';
+      leave.addEventListener('click', (e) => {
+        e.stopPropagation();
+        app.audio && app.audio.choice();
+        leaveVisit();
+      });
+      box.appendChild(leave);
+      // 拜访终点叶子只有告辞一个动作，直接返回
+      if (node.visitEnd) {
+        setHint('点击告辞回到场景 · 按 Esc 亦可');
+        setNext(false);
+        return;
+      }
+    }
 
     if (node.ending) {
       const btn = document.createElement('button');
@@ -776,6 +1086,15 @@
     }
     const node = app.node;
     if (!node) return;
+    // 拜访态：终点叶子点画面＝告辞；其余节点照常推进（引擎走 visitEnter，不写主线存档）
+    if (app.engine && app.engine.visiting) {
+      if (node.visitEnd) {
+        leaveVisit();
+        return;
+      }
+      if (node.next) app.engine.continue();
+      return;
+    }
     if (node.ending) {
       showEnding(node.ending);
       return;
@@ -825,6 +1144,9 @@
     app.lastLocation = null;
     app.lastDay = null;
     app.ending = null;
+    app.presentEntries = [];
+    app.presentFor = null;
+    document.body.classList.remove('is-visiting');
     resetNodeFlow();
     app.engine.start();
     autosave();
@@ -832,6 +1154,8 @@
 
   function loadState(data) {
     const state = data.state;
+    // 防御：临时班底与存档场景不符时清空，防止跨场景残留（规格 §5.2）
+    if (state.presentTemp && state.presentTemp.location !== state.location) state.presentTemp = null;
     app.playerName = SG.playerNameOf(state) || '无名客';
     app.gender = state.vars['player.gender'] || 'male';
     app.engine = new SG.StoryEngine(app.pack, state);
@@ -843,6 +1167,9 @@
     app.mode = 'game';
     app.lastLocation = null;
     app.lastDay = null;
+    app.presentEntries = [];
+    app.presentFor = null;
+    document.body.classList.remove('is-visiting');
     app.ending = state.currentNode && app.pack.nodes.get(state.currentNode)?.ending;
     resetNodeFlow();
     const ok = app.engine.restoreTo(state.currentNode);
@@ -856,8 +1183,32 @@
 
   function bindEngine(engine) {
     engine.on('nodeEntered', (node) => {
+      // 主线节点才自动存档；拜访态不走这里（走 visitNodeEntered），存档位置永远写主线。
       showNode(node);
+      renderPresentStrip();
       autosave();
+    });
+    engine.on('visitStarted', () => {
+      syncPresentStrip();
+    });
+    engine.on('visitNodeEntered', (node) => {
+      // 拜访态：渲染对话卡，但不自动存档、不改场景横幅逻辑外的状态
+      showNode(node);
+      syncPresentStrip();
+    });
+    engine.on('visitReachedEnd', () => {
+      // 终点叶子：确保卡片条保持置灰，告辞按钮由 renderActions 渲染
+      syncPresentStrip();
+    });
+    engine.on('visitEnded', () => {
+      syncPresentStrip();
+    });
+    engine.on('presentChanged', () => {
+      renderPresentStrip();
+    });
+    engine.on('stateChanged', () => {
+      // 送礼/聊天效果可能改变 showIf（flag/物品/关系）→ 重算在场列表
+      if (app.engine) renderPresentStrip();
     });
     engine.on('notice', (n) => toast(n.text, n.important));
     engine.on('blocked', (message) => toast(message, true));
@@ -945,11 +1296,20 @@
 
   function returnToTitle() {
     const go = () => {
+      // 先退出拜访态（规格 §6.7）：静默清理，不触发 restoreTo 的重绘
+      if (app.engine && app.engine.visiting) {
+        app.engine.visiting = false;
+        app.engine.visitNode = null;
+        app.engine.mainNodeId = null;
+      }
+      document.body.classList.remove('is-visiting');
       if (app.engine) autosave();
       app.engine = null;
       app.node = null;
       app.ending = null;
       app.mode = 'title';
+      app.presentEntries = [];
+      app.presentFor = null;
       setGameChrome(false);
       resetNodeFlow();
       hideCards();
@@ -1309,6 +1669,11 @@
       toggleMenu(false);
       return;
     }
+    // 拜访态 Esc = 告辞（规格 §4.4）；在人物菜单/送礼/详情模态时，先由上面的 modalOpen 分支关闭模态
+    if (app.engine && app.engine.visiting) {
+      leaveVisit();
+      return;
+    }
     if (app.mode === 'creation') {
       hideOverlay('creation-screen');
       app.mode = 'title';
@@ -1450,6 +1815,7 @@
   function cacheEls() {
     E.app = document.getElementById('app');
     E.sceneRoot = document.getElementById('scene-root');
+    E.presentStrip = document.getElementById('present-strip');
     E.sceneBanner = document.getElementById('scene-banner');
     E.bannerName = E.sceneBanner.querySelector('.scene-banner__name');
     E.bannerMeta = E.sceneBanner.querySelector('.scene-banner__meta');
@@ -1540,6 +1906,23 @@
       },
       node() {
         return app.node;
+      },
+      // 在场人物系统调试接口（供冒烟测试）
+      renderPresentStrip,
+      presentList() {
+        return app.engine ? SG.presentList(app.pack, app.engine.state).map((e) => e.char) : [];
+      },
+      openCharacterMenu,
+      startVisit,
+      leaveVisit,
+      isVisiting() {
+        return !!(app.engine && app.engine.visiting);
+      },
+      /** 测试用：把玩家直接置入某地点节点并执行其 present（走正常 enterNode 流程）。 */
+      goNode(id) {
+        if (!app.engine || !app.pack.nodes.has(id)) return false;
+        app.engine.enterNode(id);
+        return true;
       },
     };
   }

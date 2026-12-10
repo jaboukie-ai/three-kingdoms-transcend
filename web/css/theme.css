@@ -571,3 +571,327 @@
     opacity: 1;
   }
 }
+
+/* ---------- 在场人物卡片（皮肤）---------- */
+
+.present-card {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 5px 7px;
+  border: 1px solid rgba(143, 106, 47, 0.55);
+  border-radius: 10px;
+  background: linear-gradient(180deg, var(--paper-0), var(--paper-1));
+  box-shadow:
+    inset 0 0 0 2px rgba(217, 178, 106, 0.3),
+    0 6px 16px rgba(46, 26, 10, 0.22);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), border-color 0.18s var(--ease-out);
+}
+
+.present-card:hover:not(:disabled) {
+  transform: translateY(-3px);
+  border-color: var(--vermillion-2);
+  box-shadow:
+    inset 0 0 0 2px rgba(217, 178, 106, 0.5),
+    0 10px 22px rgba(46, 26, 10, 0.3);
+}
+
+.present-card:active:not(:disabled) {
+  transform: translateY(-1px) scale(0.98);
+}
+
+.present-card:focus-visible {
+  outline: 2px solid var(--gold-2);
+  outline-offset: 2px;
+}
+
+.present-card__face {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(143, 106, 47, 0.5);
+  background: radial-gradient(circle at 38% 30%, #fdf8ec 0%, #f0e2c6 55%, #e0c9a2 100%);
+  box-shadow: inset 0 0 0 2px rgba(185, 139, 69, 0.22);
+}
+
+.present-card__face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  mix-blend-mode: multiply;
+}
+
+/* 卡片内的小型文字圆章：复用 medallion 配色，但压到头像尺寸 */
+.present-card__face .medallion {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  animation: none;
+}
+
+.present-card__face .medallion span {
+  font-size: 24px;
+}
+
+.present-card__name {
+  max-width: 68px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.present-card__label {
+  max-width: 68px;
+  font-size: 10px;
+  line-height: 1.1;
+  color: var(--ink-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- 在场人物模态（皮肤）---------- */
+
+.present-menu__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(143, 106, 47, 0.35);
+}
+
+.present-detail__portrait,
+.present-menu__head .present-detail__portrait {
+  flex: 0 0 auto;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(143, 106, 47, 0.55);
+  background: var(--paper-1);
+}
+
+.present-detail__portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  mix-blend-mode: multiply;
+}
+
+.present-detail__portrait--big {
+  width: clamp(140px, 22vw, 210px);
+  height: clamp(180px, 30vw, 280px);
+  border-radius: 12px;
+}
+
+.present-detail__portrait--big img {
+  object-fit: contain;
+}
+
+.present-detail__medallion {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.present-menu__id {
+  min-width: 0;
+}
+
+.present-menu__name,
+.present-detail__name {
+  font-family: var(--font-display);
+  font-size: 22px;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.present-menu__title,
+.present-detail__title {
+  margin-top: 2px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.present-menu__rel {
+  margin-top: 8px;
+  display: inline-block;
+  padding: 3px 10px;
+  border: 1px solid rgba(143, 106, 47, 0.5);
+  border-radius: 20px;
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  background: rgba(217, 178, 106, 0.12);
+}
+
+.present-menu__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.present-menu__btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.present-menu__btn small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.present-detail {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+}
+
+.present-detail__info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.present-detail__desc {
+  margin: 14px 0 20px;
+  font-family: var(--font-body, var(--font-ui));
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--ink-soft);
+}
+
+.present-detail__bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.present-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+.present-bar__k {
+  flex: 0 0 28px;
+}
+
+.present-bar__track {
+  flex: 1 1 auto;
+  height: 9px;
+  border-radius: 6px;
+  background: rgba(143, 106, 47, 0.18);
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(46, 26, 10, 0.2);
+}
+
+.present-bar__fill {
+  display: block;
+  height: 100%;
+  width: var(--v, 0%);
+  background: linear-gradient(90deg, var(--gold-3), var(--gold-2));
+  border-radius: 6px;
+}
+
+.present-bar__fill--red {
+  background: linear-gradient(90deg, var(--vermillion-3), var(--vermillion-2));
+}
+
+.present-bar__v {
+  flex: 0 0 32px;
+  text-align: right;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.gift-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gift-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid rgba(143, 106, 47, 0.45);
+  border-radius: 8px;
+  background: linear-gradient(180deg, var(--paper-0), var(--paper-1));
+  color: var(--ink);
+  font-family: var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s var(--ease-out), transform 0.16s var(--ease-out);
+}
+
+.gift-row:hover {
+  border-color: var(--vermillion-2);
+  transform: translateY(-2px);
+}
+
+.gift-row__name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.gift-row__name small {
+  font-size: 12px;
+  color: var(--ink-faint);
+  font-weight: 400;
+}
+
+.gift-row__fx {
+  font-size: 12px;
+  color: var(--vermillion-2);
+}
+
+.visit-leave {
+  margin-bottom: 6px;
+}
+
+@media (max-width: 560px) {
+  .present-detail {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .present-detail__info {
+    width: 100%;
+  }
+}
+
