@@ -10,9 +10,20 @@
   },
 
   {
+    "id": "county_city_enter_dead",
+    "chapter": "第一日·县城内",
+    "location": "street_market",
+    "day": 1,
+    "time": "夜里",
+    "text": "城门在你身后合上。\n\n暮色里的涿县街市，招幌在风里轻晃。你一身灰土，怀里没有一个钱，也没有一张路引。\n\n街角有个破败的乞所，檐下能避风。",
+    "next": "county_city_hub"
+  },
+
+  {
     "id": "county_city_hub",
     "location": "street_market",
-    "text": "【涿县城内】\n\n你站在街道中央，四下打量。\n\n东首是【客栈】，西首是【青楼】；南边有【酒肆】与【赌场】相邻，再远些是几户【民房】；北边尽头能看见【内城】的高墙，城门方向是【出城】；身后便是你刚出来的【医馆】；街角阴影里，有一座破败的【乞所】。\n\n该去哪里？",
+    "entrances": "street_market",
+    "text": "【涿县城内】\n\n晨雾未散，招幌在风里轻晃。街边各家的招牌都挂在门前——想去哪处，点一下招牌便是。",
     "choices": [
       {
         "id": "go_shelter",
@@ -54,7 +65,10 @@
         "id": "go_casino",
         "text": "进【赌场】",
         "hint": "手气好能翻身，手气不好连裤子都得输",
-        "enabledIf": { "var": "gold", "gte": 5 },
+        "enabledIf": {
+          "var": "gold",
+          "gte": 5
+        },
         "disabledHint": "需要钱财 ≥ 5 才敢进场",
         "goto": "casino_enter"
       },
@@ -485,6 +499,16 @@
     "speaker": "player",
     "portrait": "ragged_cloth",
     "text": "天将亮时，你在草席上翻了个身。\n\n身旁的老乞丐已经起身，把一件叠得歪歪扭扭的旧布衣丢在你脚边——上头打着七八个补丁，领口磨得起了毛，凑近还有一股酸腐气。\n\n「穿着吧。」他含混地嘟囔，「你这身怪衣裳，出去要招人盯上的。」\n\n你捏了捏鼻尖，脱下那件现代短袖，换上了破布衣。衣服不合身，却比原先那身惹眼的打扮安全得多。",
-    "next": "day2_arrive"
+    "next": "shelter_day_route"
+  },
+  {
+    "id": "shelter_day_route",
+    "location": "county_shelter",
+    "time": "清晨",
+    "branches": [
+      { "if": { "flag": "nameless_wanderer" }, "goto": "dead2_board" }
+    ],
+    "next": "day2_arrive",
+    "text": "天亮了。"
   }
 ]

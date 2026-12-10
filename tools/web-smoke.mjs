@@ -46,6 +46,22 @@ async function open(query, opts = {}) {
   await sleep(opts.wait || 450);
 }
 
+/** 无参数正式入口：存档语义用例必须走这里，?shot= 深链只用于纯渲染用例。 */
+async function openFormal() {
+  await cdp.send('Page.navigate', { url: baseUrl });
+  await waitFor(`document.readyState === 'complete' && window.__SG && window.__SG.app.mode === 'title'`, 8000);
+}
+async function startFormalGame(nodeId) {
+  await cdp.evalJS(`document.getElementById('title-start').click()`);
+  await sleep(140);
+  await cdp.evalJS(`document.getElementById('creation-start').click()`);
+  await sleep(320);
+  if (nodeId) {
+    await cdp.evalJS(`window.__SG.goNode(${JSON.stringify(nodeId)})`);
+    await sleep(120);
+  }
+}
+
 async function scene() {
   return JSON.parse(
     await cdp.evalJS(`JSON.stringify((() => {
@@ -182,6 +198,11 @@ try {
 
   // ---------- 9. 存档 ----------
   const savedNode = (await scene()).node;
+  // 存档写入必须验证正式 localStorage：切回无参数入口并重建同一剧情位置。
+  await openFormal();
+  await cdp.evalJS(`localStorage.clear()`);
+  await openFormal();
+  await startFormalGame(savedNode);
   await cdp.evalJS(`document.getElementById('function-btn').click()`);
   await sleep(150);
   await cdp.evalJS(`document.querySelector('#function-menu [data-action="save"]').click()`);
@@ -214,7 +235,9 @@ try {
   await sleep(200);
 
   // ---------- 10. 读档 ----------
-  await open('?shot=intro_wake&instant=1');
+  // 读档同样验证正式槽：从无参数入口重新开局，再打开读档弹窗。
+  await openFormal();
+  await startFormalGame();
   await cdp.evalJS(`document.getElementById('function-btn').click()`);
   await sleep(150);
   await cdp.evalJS(`document.querySelector('#function-menu [data-action="load"]').click()`);
@@ -230,7 +253,7 @@ try {
   check('读档回到存档所在节点', s.node === savedNode, `${s.node}（存于 ${savedNode}）`);
 
   // ---------- 11. 结局 ----------
-  await open('?shot=ending_demo&instant=1&ending=1');
+  await open('?shot=ending_four&instant=1&ending=1');
   s = await scene();
   await cdp.screenshot(path.join(shots, 'desktop-10-ending.png'));
   const ending = JSON.parse(
@@ -238,15 +261,50 @@ try {
   );
   check('结局画面出现并渲染标题/正文', !ending.hidden && ending.title.includes('序章') && ending.text.length > 5, JSON.stringify(ending));
 
-  // ---------- 11.5 涿县城 hub（9 个去处） ----------
+  // ---------- 11.5 涿县城 hub（9 块招牌） ----------
+  // 这里的地点是“抬头看街，点招牌进店”：选项不再列在卡上，而是叠到街景建筑上。
+  const SIGN_PROBE = `(() => {
+    const signs = [...document.querySelectorAll('.entrance-sign')];
+    const card = document.getElementById('narration-panel').getBoundingClientRect();
+    const rectOf = (el) => el.getBoundingClientRect();
+    const hits = (r, c) => r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top;
+    return {
+      signs: signs.length,
+      ids: signs.map((el) => el.dataset.choice),
+      labels: signs.map((el) => el.textContent),
+      plainChoices: document.querySelectorAll('.story-actions .choice').length,
+      isHub: document.body.classList.contains('is-hub'),
+      layerShown: !document.querySelector('.entrance-layer').hidden,
+      offscreen: signs.filter((el) => { const r = rectOf(el); return r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5; }).map((el) => el.dataset.choice),
+      unhittable: signs.filter((el) => { const r = rectOf(el); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !hit || !hit.closest('.entrance-sign'); }).map((el) => el.dataset.choice),
+      overCard: signs.filter((el) => hits(rectOf(el), card)).map((el) => el.dataset.choice),
+      locked: signs.filter((el) => el.classList.contains('is-locked')).map((el) => el.dataset.choice),
+      scrollX: document.documentElement.scrollWidth - innerWidth,
+      scrollY: document.documentElement.scrollHeight - innerHeight,
+    };
+  })()`;
+
   await open('?shot=county_city_hub&instant=1');
   s = await scene();
   await cdp.screenshot(path.join(shots, 'desktop-11-county-hub.png'));
-  const hub = JSON.parse(
-    await cdp.evalJS(`JSON.stringify({choices: document.querySelectorAll('#narration-actions .choice').length, scrollY: window.scrollY, actionsScroll: (() => { const a = document.getElementById('narration-actions'); return a.scrollHeight > a.clientHeight; })()})`)
-  );
-  check('涿县城 hub 渲染 9 个去处', hub.choices === 9, JSON.stringify(hub));
-  check('涿县城 hub 页面无滚动', hub.scrollY <= 0, JSON.stringify(hub));
+  const hub = JSON.parse(await cdp.evalJS(`JSON.stringify(${SIGN_PROBE})`));
+  check('涿县城 hub：9 块招牌取代选项列表', hub.signs === 9 && hub.plainChoices === 0 && hub.isHub && hub.layerShown, JSON.stringify({ n: hub.signs, c: hub.plainChoices, labels: hub.labels }));
+  check('涿县城 hub：招牌都在屏幕内且可点中', hub.offscreen.length === 0 && hub.unhittable.length === 0, JSON.stringify({ off: hub.offscreen, hit: hub.unhittable }));
+  check('涿县城 hub：招牌不压旁白卡', hub.overCard.length === 0, JSON.stringify(hub.overCard));
+  check('涿县城 hub：没钱时只有赌场锁定', hub.locked.length === 1 && hub.locked[0] === 'go_casino', JSON.stringify(hub.locked));
+  check('涿县城 hub 页面无滚动', hub.scrollX <= 0 && hub.scrollY <= 0, `${hub.scrollX}/${hub.scrollY}`);
+
+  // 锁着的招牌点下去只给提示，不推进
+  await cdp.evalJS(`document.querySelector('.entrance-sign[data-choice="go_casino"]').click()`);
+  await sleep(260);
+  const casinoBlocked = JSON.parse(await cdp.evalJS(`JSON.stringify({node: window.__SG.app.node && window.__SG.app.node.id, toast: (document.querySelector('.toast-layer') || {}).textContent})`));
+  check('点锁着的赌场招牌：停在原地并提示', casinoBlocked.node === 'county_city_hub' && /钱财/.test(casinoBlocked.toast || ''), JSON.stringify(casinoBlocked));
+
+  // 点「酒肆」招牌 → 走原来那条 goto（tavern_enter），只换了入口呈现
+  await cdp.evalJS(`document.querySelector('.entrance-sign[data-choice="go_tavern"]').click()`);
+  await sleep(500);
+  const tavern = JSON.parse(await cdp.evalJS(`JSON.stringify({node: window.__SG.app.node && window.__SG.app.node.id, signs: document.querySelectorAll('.entrance-sign').length, isHub: document.body.classList.contains('is-hub')})`));
+  check('点「酒肆」招牌 → 原酒肆剧情线，招牌同时收起', tavern.node === 'tavern_enter' && tavern.signs === 0 && !tavern.isHub, JSON.stringify(tavern));
 
   // ---------- 12. 手机竖屏 ----------
   await open('?shot=day3_plan&instant=1', { width: 390, height: 844, mobile: true });
@@ -281,11 +339,10 @@ try {
   await open('?shot=county_city_hub&instant=1', { width: 390, height: 844, mobile: true });
   s = await scene();
   await cdp.screenshot(path.join(shots, 'mobile-07-county-hub.png'));
-  const mobileHub = JSON.parse(
-    await cdp.evalJS(`JSON.stringify({choices: document.querySelectorAll('#narration-actions .choice').length, scrollY: window.scrollY, narration: (() => { const r = document.getElementById('narration-panel').getBoundingClientRect(); return {top: r.top, bottom: r.bottom}; })()})`)
-  );
-  check('手机：涿县城 9 个去处在卡内可滚动', mobileHub.choices === 9 && mobileHub.narration.top >= -0.5 && mobileHub.narration.bottom <= 844.5, JSON.stringify(mobileHub));
-  check('手机：涿县城页面无滚动', mobileHub.scrollY <= 0, JSON.stringify(mobileHub));
+  const mobileHub = JSON.parse(await cdp.evalJS(`JSON.stringify(${SIGN_PROBE})`));
+  check('手机：涿县城 9 块招牌都在屏内且可点中', mobileHub.signs === 9 && mobileHub.offscreen.length === 0 && mobileHub.unhittable.length === 0, JSON.stringify({ n: mobileHub.signs, off: mobileHub.offscreen, hit: mobileHub.unhittable }));
+  check('手机：招牌不压旁白卡', mobileHub.overCard.length === 0, JSON.stringify(mobileHub.overCard));
+  check('手机：涿县城页面无滚动', mobileHub.scrollX <= 0 && mobileHub.scrollY <= 0, `${mobileHub.scrollX}/${mobileHub.scrollY}`);
 
   // ---------- 13. 在场人物系统 ----------
   // 用 goNode 进入医馆节点（restoreTo 深链不设 location，故用 enterNode 正常进入）
@@ -329,7 +386,11 @@ try {
 
   // 拜访中存档：写的是主线 currentNode；读档回场景、拜访态结束
   await cdp.evalJS(`window.SG.SaveStore.write(window.__SG.app.pack, 'auto', window.__SG.state(), '')`);
-  const visitSavedNode = JSON.parse(await cdp.evalJS(`JSON.stringify(JSON.parse(localStorage.getItem('sanguo.web.save.v1.auto')).state.currentNode)`));
+  // 本段在 ?shot= 预览态：断言应读预览内存槽，而不是正式 localStorage。
+  const visitSavedNode = JSON.parse(await cdp.evalJS(`JSON.stringify((() => {
+    const g = window.SG.SaveStore.read(window.__SG.app.pack, 'auto', { mode: 'preview' });
+    return g.data ? g.data.state.currentNode : null;
+  })())`));
   check('拜访态存档写主线节点', visitSavedNode === mainBefore, `${visitSavedNode} vs ${mainBefore}`);
   await cdp.evalJS(`window.__SG.leaveVisit()`);
   await sleep(150);

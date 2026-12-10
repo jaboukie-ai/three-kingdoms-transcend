@@ -27,10 +27,153 @@ function fail(msg) {
   process.exit(1);
 }
 
+// ---------- 零依赖 JSON Schema 轻量校验器 ----------
+// 只覆盖本项目 schema/ 实际用到的关键字；跨文件 $ref 映射到本地目录，不发网络请求。
+const schemaDir = path.join(root, 'schema');
+const SCHEMA_URL_PREFIX = 'https://sanguochuanyuelu.local/schema/';
+const schemaCache = new Map();
+const issues = [];
+
+function loadSchema(file) {
+  if (!schemaCache.has(file)) schemaCache.set(file, readJson(file));
+  return schemaCache.get(file);
+}
+
+function pointerGet(rootDoc, pointer) {
+  if (!pointer) return rootDoc;
+  let cur = rootDoc;
+  for (const raw of pointer.split('/').slice(1)) {
+    const key = raw.replace(/~1/g, '/').replace(/~0/g, '~');
+    if (cur == null || typeof cur !== 'object' || !Object.prototype.hasOwnProperty.call(cur, key)) return undefined;
+    cur = cur[key];
+  }
+  return cur;
+}
+
+function isPlainObject(value) {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function typeMatches(value, type) {
+  switch (type) {
+    case 'object': return isPlainObject(value);
+    case 'array': return Array.isArray(value);
+    case 'integer': return typeof value === 'number' && Number.isInteger(value);
+    case 'number': return typeof value === 'number' && Number.isFinite(value);
+    case 'null': return value === null;
+    case 'string': return typeof value === 'string';
+    case 'boolean': return typeof value === 'boolean';
+    default: return true; // 未知类型不误判，交给其余关键字继续校验
+  }
+}
+
+function schemaErrors(schema, value, at, ctx) {
+  if (schema === true || schema == null) return [];
+  if (schema === false) return [`${at} 不允许任何值`];
+  if (typeof schema !== 'object') return [];
+  const errors = [];
+
+  // $ref 优先：本地 #/$defs 或映射到 schema/ 的文件引用。
+  if (typeof schema.$ref === 'string') {
+    const ref = schema.$ref;
+    if (ref.startsWith('#')) {
+      const target = pointerGet(ctx.root, ref.slice(1));
+      if (target === undefined) errors.push(`${at} 找不到 schema 定义 ${ref}`);
+      else errors.push(...schemaErrors(target, value, at, ctx));
+      return errors;
+    }
+    const file = ref.startsWith(SCHEMA_URL_PREFIX)
+      ? path.join(schemaDir, ref.slice(SCHEMA_URL_PREFIX.length))
+      : path.resolve(path.dirname(ctx.baseFile), ref);
+    if (!exists(file)) {
+      errors.push(`${at} 找不到 schema 文件 ${ref}`);
+      return errors;
+    }
+    const doc = loadSchema(file);
+    errors.push(...schemaErrors(doc, value, at, { baseFile: file, root: doc }));
+    return errors;
+  }
+
+  if (schema.type != null) {
+    const types = Array.isArray(schema.type) ? schema.type : [schema.type];
+    if (!types.some((t) => typeMatches(value, t))) {
+      errors.push(`${at} 类型应为 ${types.join(' / ')}，实际为 ${Array.isArray(value) ? 'array' : value === null ? 'null' : typeof value}`);
+      return errors; // 类型不符时后续关键字没有意义
+    }
+  }
+  if (schema.enum && !schema.enum.some((v) => v === value)) errors.push(`${at} 必须为 ${schema.enum.map((v) => JSON.stringify(v)).join(' / ')} 之一`);
+  if (Object.prototype.hasOwnProperty.call(schema, 'const') && value !== schema.const) {
+    errors.push(`${at} 必须等于 ${JSON.stringify(schema.const)}`);
+  }
+  if (typeof value === 'string' && schema.pattern && !new RegExp(schema.pattern).test(value)) {
+    errors.push(`${at} 不匹配格式 ${schema.pattern}`);
+  }
+  if (typeof value === 'number') {
+    if (schema.minimum != null && value < schema.minimum) errors.push(`${at} 不能小于 ${schema.minimum}`);
+    if (schema.maximum != null && value > schema.maximum) errors.push(`${at} 不能大于 ${schema.maximum}`);
+  }
+
+  if (Array.isArray(value)) {
+    if (schema.items) {
+      value.forEach((item, i) => errors.push(...schemaErrors(schema.items, item, `${at}[${i}]`, ctx)));
+    }
+    if (schema.minItems != null && value.length < schema.minItems) errors.push(`${at} 至少 ${schema.minItems} 项`);
+    if (schema.maxItems != null && value.length > schema.maxItems) errors.push(`${at} 至多 ${schema.maxItems} 项`);
+    if (schema.contains && !value.some((item) => schemaErrors(schema.contains, item, at, ctx).length === 0)) {
+      errors.push(`${at} 至少需要一项满足 contains 约束`);
+    }
+  }
+
+  if (isPlainObject(value)) {
+    const props = schema.properties || {};
+    for (const key of schema.required || []) {
+      if (!Object.prototype.hasOwnProperty.call(value, key)) errors.push(`${at}.${key} 为必填项`);
+    }
+    for (const key of Object.keys(props)) {
+      if (Object.prototype.hasOwnProperty.call(value, key)) {
+        errors.push(...schemaErrors(props[key], value[key], `${at}.${key}`, ctx));
+      }
+    }
+    // draft 2020-12 的 unevaluatedProperties 在本项目里与 additionalProperties:false 用法一致。
+    const extraRule = Object.prototype.hasOwnProperty.call(schema, 'additionalProperties')
+      ? schema.additionalProperties
+      : schema.unevaluatedProperties;
+    if (extraRule === false) {
+      for (const key of Object.keys(value)) {
+        if (!Object.prototype.hasOwnProperty.call(props, key)) errors.push(`${at}.${key} 不是允许字段`);
+      }
+    }
+  }
+
+  if (schema.allOf) for (const sub of schema.allOf) errors.push(...schemaErrors(sub, value, at, ctx));
+  if (schema.anyOf && !schema.anyOf.some((sub) => schemaErrors(sub, value, at, ctx).length === 0)) {
+    errors.push(`${at} 不满足 anyOf 中的任一分支`);
+  }
+  if (schema.oneOf) {
+    const matched = schema.oneOf.filter((sub) => schemaErrors(sub, value, at, ctx).length === 0).length;
+    if (matched !== 1) errors.push(`${at} 必须且仅能满足 oneOf 中的一个分支（实际 ${matched} 个）`);
+  }
+  if (schema.not && schemaErrors(schema.not, value, at, ctx).length === 0) errors.push(`${at} 不应满足 not 约束`);
+  return errors;
+}
+
+function schemaCheck(label, data, schemaFile) {
+  const file = path.join(schemaDir, schemaFile);
+  if (!exists(file)) {
+    issues.push(`schema 校验 ${label}：找不到 ${path.relative(root, file)}`);
+    return;
+  }
+  const doc = loadSchema(file);
+  for (const err of schemaErrors(doc, data, label, { baseFile: file, root: doc })) {
+    issues.push(`schema 校验 ${label}（${schemaFile}）：${err}`);
+  }
+}
+
 const manifestPath = path.join(packDir, 'manifest.json');
 if (!exists(manifestPath)) fail('找不到 content/sanguo/manifest.json');
 
 const manifest = readJson(manifestPath);
+schemaCheck('manifest.json', manifest, 'manifest.schema.json');
 const files = manifest.files || {};
 const loadList = (rel) => {
   const p = path.join(packDir, rel);
@@ -42,6 +185,15 @@ const characters = loadList(files.characters);
 const skills = loadList(files.skills);
 const items = loadList(files.items);
 const locations = loadList(files.locations);
+
+function checkTableRows(rows, rel) {
+  if (!Array.isArray(rows)) return; // 顶层数组类型由后续引用校验报错
+  rows.forEach((row, i) => schemaCheck(`${rel}[${i}]`, row, 'tables.schema.json'));
+}
+checkTableRows(characters, files.characters);
+checkTableRows(skills, files.skills);
+checkTableRows(items, files.items);
+checkTableRows(locations, files.locations);
 
 // ---------- 场景背景图：检查并复制到 web/assets/backgrounds/ ----------
 // 三端规格（desktop/tablet/phone）由 tools/prepare-web-backgrounds.py 生成，
@@ -88,21 +240,27 @@ const story = [];
 for (const rel of storyFiles) {
   const nodes = loadList(rel);
   if (!Array.isArray(nodes)) fail(`${rel} 顶层必须是数组`);
-  nodes.forEach((n) => {
+  nodes.forEach((n, i) => {
     n.__source = rel;
+    schemaCheck(`${rel}[${i}]`, n, 'story-node.schema.json');
     story.push(n);
   });
 }
 
 // ---------- 基本完整性检查（不替代 SDK 的完整校验，但拦得住会让网页白屏的低级错误） ----------
 
-const issues = [];
 const legacyThoughtTags = [];
 const nodeIds = new Set();
 for (const n of story) {
   if (!n.id) issues.push(`剧情节点缺少 id（来自 ${n.__source}）`);
   else if (nodeIds.has(n.id)) issues.push(`剧情节点 id 重复：${n.id}`);
   else nodeIds.add(n.id);
+}
+// 显式检查入口节点：可达性 BFS 从 startNode 开始，节点不存在时会静默跳过。
+if (!manifest.startNode || typeof manifest.startNode !== 'string') {
+  issues.push('manifest.startNode 缺失或不是字符串');
+} else if (!nodeIds.has(manifest.startNode)) {
+  issues.push(`manifest.startNode 指向不存在的节点 "${manifest.startNode}"`);
 }
 
 const charIds = new Set(characters.map((c) => c.id));

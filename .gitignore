@@ -36,3 +36,6 @@ build/web-shots/
 
 # 演出验收截图（可随时重跑 tools/verify-performance.mjs 生成）
 build/perf-shots/
+
+# 独立验收套件（qa-acceptance / qa-save-fix / qa-batch-d）的截图与结果（可重跑生成）
+build/qa-shots/

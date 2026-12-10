@@ -8,6 +8,8 @@
 (function (root) {
   'use strict';
   const SG = (root.SG = root.SG || {});
+  // 地点 ID -> 背景图目录名，由内容包 locations[].backgroundImage 注入。
+  const backgroundDirs = new Map();
 
   function mulberry32(seed) {
     let a = seed >>> 0;
@@ -528,6 +530,15 @@
 
   const Scenes = {
     specFor: artFor,
+    /** 注入内容包：locations[].backgroundImage 决定背景图目录，缺省回退到地点 ID。 */
+    configure(pack) {
+      backgroundDirs.clear();
+      for (const loc of (pack && pack.locations && pack.locations.values()) || []) {
+        if (loc && loc.id && loc.backgroundImage) backgroundDirs.set(loc.id, String(loc.backgroundImage));
+      }
+      // configure 后下一幕必须重新探测，不能沿用旧的 currentId。
+      this.currentId = null;
+    },
     init(container) {
       this.container = container;
       this.currentId = null;
@@ -544,8 +555,11 @@
       layer.style.setProperty('--sky-top', spec.sky[0]);
       layer.style.setProperty('--sky-bottom', spec.sky[1]);
 
-      // 先尝试背景图模式：按设备选 desktop / tablet / phone 三端规格
-      const bgDir = `${BG_BASE}${locationId}/`;
+      // 先探测三端实际会用的全部变体：任一缺图就整体回退 SVG，
+      // 避免只有桌面图时手机端 <source> 指向失败的 phone.png。
+      const bgName = backgroundDirs.get(locationId) || locationId;
+      const bgDir = `${BG_BASE}${bgName}/`;
+      const variants = ['phone', 'tablet', 'desktop'].map((name) => `${bgDir}${name}.png`);
       const particlesHtml = `<div class="scene-particles">${makeParticles(spec.particles)}</div>`;
 
       const pictureHtml =
@@ -555,41 +569,49 @@
         `<img class="scene-bg-image" src="${bgDir}desktop.png" alt="" aria-hidden="true" focusable="false">` +
         `</picture>`;
 
-      // 先用桌面版探测是否存在，避免先渲染再回退造成闪烁
-      const probe = new Image();
-      let settled = false;
-      let timer = 0;
-
       const showSvg = () => {
         layer.innerHTML = `${buildSvg(spec)}${particlesHtml}`;
       };
+      // 探测期间先铺 SVG，既不留空白，也保证缺图时天然就是回退结果。
+      showSvg();
+
+      let remaining = variants.length;
+      let failed = false;
+      let settled = false;
+      let timer = 0;
 
       const showPicture = () => {
-        if (settled) return;
+        if (settled || failed || remaining > 0) return;
         settled = true;
         clearTimeout(timer);
         layer.innerHTML = `${pictureHtml}${particlesHtml}`;
       };
 
-      probe.onload = showPicture;
-      probe.onerror = () => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        showSvg();
-      };
-      probe.src = `${bgDir}desktop.png`;
-      if (probe.complete) {
+      variants.forEach((src) => {
+        let done = false;
+        const finish = (ok) => {
+          if (done || settled) return;
+          done = true;
+          if (!ok) {
+            failed = true;
+            settled = true; // 保持已铺好的 SVG，不再替换
+            clearTimeout(timer);
+            return;
+          }
+          remaining--;
+          showPicture();
+        };
+        const probe = new Image();
+        probe.onload = () => finish(true);
+        probe.onerror = () => finish(false);
+        probe.src = src;
         // 缓存命中时 onload 可能不同步触发
-        if (probe.naturalWidth > 0) showPicture();
-        else if (!settled) {
-          settled = true;
-          showSvg();
-        }
-      }
-      // 网络慢时先显示 SVG，图到了再无缝换掉
+        if (probe.complete) finish(probe.naturalWidth > 0);
+      });
+
+      // 探测超时同样保持 SVG；晚到的图片不得覆盖已经切换的新场景。
       timer = setTimeout(() => {
-        if (!settled) showSvg();
+        if (!settled) settled = true;
       }, 1500);
 
       this.container.appendChild(layer);

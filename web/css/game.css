@@ -97,6 +97,135 @@
   }
 }
 
+/* ---------- 街景招牌：地点入口叠在街景建筑上（替代选项列表） ---------- */
+
+/* 铺满画面的画布层：只让招牌本身接鼠标，其余点击照旧落到画面上。
+   z-index 4 → 在纸纹(2)、暗角(3)之上，三张卡片(22–24)与功能菜单之下。 */
+.entrance-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.22s linear;
+}
+
+.entrance-layer.is-out {
+  opacity: 0;
+}
+
+/* 淡出途中不再接点击：防止连点把下一幕的选择也顺手点掉 */
+.entrance-layer.is-out .entrance-sign {
+  pointer-events: none;
+}
+
+.entrance-sign {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.1em;
+  padding: 0.52em 0.4em;
+  font-family: var(--font-display);
+  /* --k 由 entrances.js 按画片换算后写到 .entrance-layer 上：基准图 1px = --k 屏幕 px */
+  font-size: clamp(16px, calc(var(--k, 1) * 28px), 40px);
+  line-height: 1.06;
+  letter-spacing: 0;
+  color: #33210f;
+  background: linear-gradient(168deg, #fdf6e6 0%, #f4e6c8 70%, #e9d5b0 100%);
+  border: max(1px, 0.06em) solid #6f4227;
+  border-radius: 0.16em;
+  box-shadow:
+    0 0.18em 0.5em rgba(48, 28, 12, 0.32),
+    inset 0 0 0 0.05em rgba(125, 76, 44, 0.42),
+    inset 0 0.06em 0 rgba(255, 252, 244, 0.85);
+  transform: translate(-50%, 0);
+  transform-origin: 50% 0;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out), filter 0.16s linear;
+  animation: entrance-in 0.5s var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+
+/* 系在檐下的吊绳：让牌子看着是挂在建筑上，而不是浮在画面里 */
+.entrance-sign::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: max(1px, 0.07em);
+  height: 0.86em;
+  margin-left: max(-1px, -0.035em);
+  background: linear-gradient(180deg, rgba(70, 45, 26, 0.12), rgba(70, 45, 26, 0.66));
+  border-radius: 0.04em;
+}
+
+.entrance-sign__chars {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.02em;
+}
+
+.entrance-sign__chars > span {
+  display: block;
+}
+
+.entrance-sign:hover,
+.entrance-sign:focus-visible {
+  transform: translate(-50%, -0.09em) scale(1.05);
+  box-shadow:
+    0 0.26em 0.62em rgba(48, 28, 12, 0.38),
+    inset 0 0 0 0.05em rgba(125, 76, 44, 0.5),
+    inset 0 0.06em 0 rgba(255, 252, 244, 0.9);
+}
+
+.entrance-sign:focus-visible {
+  outline: 2px solid var(--sg-accent, #a63a2a);
+  outline-offset: 3px;
+}
+
+.entrance-sign:active {
+  transform: translate(-50%, 0) scale(0.97);
+}
+
+/* 条件不满足（如赌场要先有钱）：退成旧木牌，点了给提示 */
+.entrance-sign.is-locked {
+  color: #4b3928;
+  background: linear-gradient(168deg, #eee6d3 0%, #e0d2b8 100%);
+  border-style: dashed;
+  border-color: #7b604a;
+  box-shadow:
+    0 0.14em 0.36em rgba(48, 28, 12, 0.24),
+    inset 0 0 0 0.05em rgba(123, 96, 74, 0.34);
+  cursor: not-allowed;
+}
+
+.entrance-sign.is-locked:hover {
+  transform: translate(-50%, 0);
+}
+
+@keyframes entrance-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 0.55em) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+/* 招牌节点：旁白卡退到最下沿，把街面让给招牌 */
+body.is-hub .panel--narration {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(10px, 2.4vh, 28px));
+  max-height: min(46vh, 420px);
+}
+
 /* ---------- 场景名（转场短暂出现，不常驻） ---------- */
 
 .scene-banner {
@@ -121,7 +250,7 @@
   font-size: clamp(28px, 3vw, 46px);
   line-height: 1.15;
   letter-spacing: 0.24em;
-  color: rgba(42, 31, 22, 0.82);
+  color: var(--sg-text, rgba(42, 31, 22, 0.82));
   text-shadow: 0 1px 0 rgba(255, 248, 232, 0.55), 0 10px 24px rgba(60, 35, 15, 0.12);
 }
 
@@ -669,6 +798,58 @@ body.is-modal-open .present-strip {
   }
 }
 
+/* ---------- 存档状态常驻角标（预览 / 仅内存） ---------- */
+
+.persistent-badge {
+  position: fixed;
+  left: calc(env(safe-area-inset-left, 0px) + 14px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  z-index: 95;
+  max-width: min(360px, 74vw);
+  padding: 6px 11px;
+  border: 1px solid rgba(59, 42, 28, 0.55);
+  border-left: 3px solid var(--gold, #b98b45);
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(252, 247, 237, 0.96), rgba(241, 228, 205, 0.96));
+  box-shadow: 0 8px 22px rgba(46, 26, 10, 0.22);
+  color: var(--ink-soft, #4a3826);
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+.persistent-badge[hidden] {
+  display: none;
+}
+
+.persistent-badge--preview {
+  border-left-color: #8a3b2b;
+  color: #7a2f22;
+  font-weight: 600;
+}
+
+.persistent-badge--memory {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 48px);
+  border-left-color: #9a6b1f;
+  color: #6d4a13;
+}
+
+@media (max-width: 640px) {
+  .persistent-badge {
+    left: calc(env(safe-area-inset-left, 0px) + 8px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+    max-width: min(320px, 86vw);
+    font-size: 11px;
+    padding: 5px 9px;
+  }
+
+  .persistent-badge--memory {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 40px);
+  }
+}
+
 /* ---------- 覆盖层通用 ---------- */
 
 .overlay {
@@ -902,7 +1083,7 @@ body.is-modal-open .present-strip {
   max-height: 88dvh;
   border: 2px solid rgba(59, 42, 28, 0.9);
   border-radius: 3px;
-  background: linear-gradient(168deg, #fcf7ec 0%, #f3e5c9 58%, #ecd9b8 100%);
+  background: linear-gradient(168deg, var(--sg-panel) 0%, var(--sg-bg-bottom) 100%);
   box-shadow: 0 30px 70px rgba(30, 16, 6, 0.45), inset 0 0 0 1px rgba(185, 139, 69, 0.4);
   animation: fade-up 0.26s var(--ease-out) both;
 }
@@ -1240,10 +1421,12 @@ body.is-modal-open .present-strip {
 
 .ending-scroll {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: min(700px, 92vw);
-  max-height: 90dvh;
-  overflow-y: auto;
-  padding: clamp(26px, 4.5vw, 50px) clamp(24px, 5vw, 56px);
+  max-height: 92dvh;
+  overflow: hidden;
+  padding: clamp(22px, 3.4vw, 40px) clamp(24px, 5vw, 56px);
   border: 2px solid rgba(59, 42, 28, 0.92);
   border-radius: 3px;
   background:
@@ -1251,6 +1434,14 @@ body.is-modal-open .present-strip {
   box-shadow: 0 34px 80px rgba(10, 6, 3, 0.55), inset 0 0 0 1px rgba(185, 139, 69, 0.42);
   animation: fade-up 0.4s var(--ease-out) both;
   text-align: center;
+}
+
+.ending-kicker,
+.ending-title,
+.ending-rank,
+.ending-actions,
+.ending-note {
+  flex: 0 0 auto;
 }
 
 .ending-kicker {
@@ -1261,17 +1452,18 @@ body.is-modal-open .present-strip {
 }
 
 .ending-title {
-  margin-top: 12px;
+  margin-top: 10px;
   font-family: var(--font-display);
-  font-size: clamp(30px, 4.6vw, 46px);
-  line-height: 1.3;
+  font-size: clamp(26px, 3.6vw, 40px);
+  line-height: 1.28;
   letter-spacing: 0.14em;
   color: var(--ink);
 }
 
 .ending-rank {
+  align-self: center;
   display: inline-block;
-  margin-top: 12px;
+  margin-top: 10px;
   padding: 4px 14px;
   border: 1px solid rgba(142, 42, 32, 0.7);
   border-radius: 2px;
@@ -1286,14 +1478,22 @@ body.is-modal-open .present-strip {
   display: none;
 }
 
+/* 正文单独滚动：标题与按钮常驻，长结局也不会把「再走一遭」顶到看不见 */
 .ending-text {
-  margin-top: 20px;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 14px;
+  padding-right: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   font-family: var(--font-body);
   font-size: clamp(15px, 1vw + 0.7vh, 18px);
   line-height: 2.05;
   color: var(--ink-soft);
   text-align: justify;
   text-justify: inter-character;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(142, 42, 32, 0.42) transparent;
 }
 
 .ending-text p {
@@ -1304,16 +1504,44 @@ body.is-modal-open .present-strip {
   margin-top: 0.3em;
 }
 
+.ending-text.is-more {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 68px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 68px), transparent 100%);
+}
+
+.ending-text::-webkit-scrollbar {
+  width: 6px;
+}
+
+.ending-text::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: rgba(142, 42, 32, 0.38);
+}
+
+.ending-more {
+  flex: 0 0 auto;
+  margin-top: 8px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  line-height: 1.6;
+  letter-spacing: 0.08em;
+  color: rgba(142, 42, 32, 0.72);
+}
+
+.ending-more[hidden] {
+  display: none;
+}
+
 .ending-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
-  margin-top: 26px;
+  margin-top: 18px;
 }
 
 .ending-note {
-  margin-top: 16px;
+  margin-top: 10px;
   font-family: var(--font-ui);
   font-size: 11px;
   letter-spacing: 0.1em;
@@ -1747,6 +1975,12 @@ body.is-modal-open .present-strip {
 
 /* 横屏手机：矮屏优先保证对话框完整 */
 @media (max-height: 520px) and (orientation: landscape) {
+  /* 横屏矮屏：字号被压到最小，牌子靠最小尺寸保住触摸目标 */
+  .entrance-sign {
+    min-width: 44px;
+    min-height: 46px;
+  }
+
   .portrait-slot img {
     max-height: 30vh;
   }

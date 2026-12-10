@@ -37,14 +37,17 @@
     modalMode: 'save',
     instant: false,
     speed: 'normal',
+    preview: false, // URL 调试深链启动：只读/写独立内存存档，绝不碰正式槽位
     _swallowAdvance: false,
-    _storageWarned: false,
+    _writeDegraded: false, // 正式档写入失败、仅内存保存时常驻提示
+    _memoryReason: '',
     // 在场人物系统
     presentEntries: [], // 当前渲染的在场项（SG.presentList 结果）
     presentFor: null, // 人物菜单/送礼/详情当前服务的在场项
   };
 
   const E = {};
+  let titleNoteDefault = '';
   const $ = (sel, scope) => (scope || document).querySelector(sel);
   const isTouch = () => !!(root.matchMedia && root.matchMedia('(pointer: coarse)').matches);
   const tapText = (desktop, touch) => (isTouch() ? touch : desktop);
@@ -109,6 +112,36 @@
       el.classList.add('is-out');
       setTimeout(() => el.remove(), 320);
     }, 2600);
+  }
+
+  // ---------- 存档状态常驻提示 ----------
+
+  /** 角标常驻，不用一次性 toast：只要写档未落盘就一直提醒玩家。 */
+  function syncSaveBadges() {
+    if (E.previewBadge) E.previewBadge.hidden = !app.preview;
+    if (E.storageBadge) {
+      E.storageBadge.hidden = !app._writeDegraded;
+      if (app._memoryReason) E.storageBadge.textContent = `仅内存保存，关闭页面后丢失（${app._memoryReason}）`;
+    }
+  }
+
+  function markMemoryOnly(reason) {
+    app._writeDegraded = true;
+    app._memoryReason = reason || '本机存储写入失败';
+    syncSaveBadges();
+  }
+
+  function clearMemoryOnly() {
+    app._writeDegraded = false;
+    app._memoryReason = '';
+    syncSaveBadges();
+  }
+
+  function setPreviewMode(on) {
+    app.preview = !!on;
+    SG.SaveStore.setPreviewMode(app.preview);
+    if (app.preview) app.pending = null; // 预览启动等价于换局，旧事务作废
+    syncSaveBadges();
   }
 
   // ---------- 打字机 ----------
@@ -289,6 +322,59 @@
     if (E.thoughtActions) E.thoughtActions.innerHTML = '';
     if (E.narrationActions) E.narrationActions.innerHTML = '';
     app.choiceButtons = [];
+  }
+
+  // ---------- 街景招牌（地点入口叠在建筑上） ----------
+
+  /** 选项文案 -> 招牌上的短名：优先取【】里的地名，没有再退回整句。 */
+  function signLabelOf(choice) {
+    const raw = app.engine ? app.engine.render(choice.text || '') : choice.text || '';
+    const flat = normalize(raw);
+    const m = flat.match(/[【「]([^】」]+)[】」]/);
+    const label = (m ? m[1] : flat).replace(/\s/g, '');
+    // 竖排招牌一到四字最好看，超了就留前四个字
+    return Array.from(label).slice(0, 4).join('') || '去处';
+  }
+
+  function signHintOf(choice, enabled) {
+    const src = !enabled && choice.disabledHint ? choice.disabledHint : choice.hint;
+    return src ? normalize(app.engine.render(src)) : '';
+  }
+
+  function normalize(text) {
+    if (SG.EffectParser && SG.EffectParser.normalizeText) return SG.EffectParser.normalizeText(text);
+    return String(text == null ? '' : text);
+  }
+
+  /**
+   * 节点声明了 entrances 就用招牌当入口，否则收起招牌层。
+   * @returns {boolean} 是否已切成招牌模式
+   */
+  function syncEntrances(node) {
+    const ent = SG.Entrances;
+    if (!ent) return false;
+    const choices = node ? visibleChoices(node) : [];
+    if (!node || !ent.has(node.entrances) || !choices.length) {
+      ent.hide();
+      return false;
+    }
+    const items = choices.map((c) => {
+      const enabled = app.engine ? app.engine.isEnabled(c) : true;
+      return { id: c.id || '', choice: c, label: signLabelOf(c), hint: signHintOf(c, enabled), enabled };
+    });
+    ent.show(node.entrances, items, (item) => {
+      if (!item.enabled) {
+        toast(item.hint || '此处眼下还去不得', true);
+        return;
+      }
+      app.audio.choice();
+      app.engine.choose(item.choice);
+    });
+    return true;
+  }
+
+  function entrancesActive() {
+    return !!(SG.Entrances && SG.Entrances.isActive());
   }
 
   function scrollCardTop() {
@@ -495,19 +581,6 @@
     return btn;
   }
 
-  /** 在场项当前可送的礼物（背包 count>0、showIf 成立、未被 once 锁死）。 */
-  function availableGifts(entry) {
-    if (!app.engine) return [];
-    const state = app.engine.state;
-    return SG.giftsFor(app.pack, entry).filter((g) => {
-      if (!g || !g.item) return false;
-      if ((state.items[g.item] || 0) <= 0) return false;
-      // once 礼物送过后锁死
-      if (g.once && state.flags['gift_' + entry.char + '_' + g.item]) return false;
-      return SG.evalCondition(app.pack, state, g.showIf);
-    });
-  }
-
   function relationOfEntry(charId) {
     if (!app.engine) return { familiarity: 0, friendliness: 0 };
     const rel = app.engine.state.relations[charId] || {};
@@ -547,7 +620,7 @@
     const title = entry.label || char.title || '';
     const rel = relationOfEntry(entry.char);
     const hasTalk = !!(entry.talkNode && app.pack.nodes.has(entry.talkNode));
-    const gifts = availableGifts(entry);
+    const gifts = app.engine ? app.engine.availableGifts(entry) : [];
 
     const talkDisabled = !hasTalk;
     const giftDisabled = gifts.length === 0;
@@ -584,7 +657,7 @@
   /** 送礼模态：列出本次可送物品（每件送 1），二次确认后结算。 */
   function openGiftModal(entry) {
     const char = app.pack.characters.get(entry.char);
-    const gifts = availableGifts(entry);
+    const gifts = app.engine ? app.engine.availableGifts(entry) : [];
     app.presentFor = entry;
     if (!char) return;
     if (!gifts.length) {
@@ -617,12 +690,11 @@
         const item = app.pack.items.get(itemId);
         askConfirm(`把「${item ? item.name : itemId}」送给${char.name}？`, '送').then((ok) => {
           if (!ok) return;
-          const effects = [
-            { op: 'removeItem', item: itemId, count: 1 },
-            { op: 'addRelation', char: entry.char, friendliness: Number(g.friendliness) || 0, familiarity: Number(g.familiarity) || 0 },
-          ];
-          if (g.once) effects.push({ op: 'setFlag', name: 'gift_' + entry.char + '_' + itemId });
-          app.engine.apply(effects);
+          const res = app.engine.giveGift(entry, itemId);
+          if (!res.ok) {
+            toast(res.reason || '送礼失败', true);
+            return;
+          }
           renderPresentStrip(); // 本次交互完成后统一重算，避免点击目标中途消失（规格 §6.8）
           openCharacterMenu(entry); // 回人物菜单便于查看变化 / 连送
         });
@@ -682,16 +754,20 @@
   function setGameChrome(visible) {
     if (!E.functionBtn) return;
     E.functionBtn.hidden = !visible;
-    if (!visible) toggleMenu(false);
+    if (!visible) {
+      toggleMenu(false);
+      if (SG.Entrances) SG.Entrances.hide();
+    }
     syncPresentStrip();
   }
 
   async function showNode(node) {
     if (!node || !app.engine) return;
-    const seq = ++app.nodeSeq;
+    let seq = ++app.nodeSeq;
     setGameChrome(true);
     app.node = node;
-    app.pending = null;
+    // 不在这里清 app.pending：挑战结果等待提交时，旧演出的收尾节点不得把它误清。
+    // 换局 / 读档 / 提交 / 回标题等明确路径已各自清理。
     app.ending = node.ending || app.ending;
     app.mode = 'game';
 
@@ -700,14 +776,18 @@
     const loc = node.location || state.location;
     if (loc && !visiting) {
       if (loc !== app.lastLocation) {
+        // 场景切换即作废上一场景的在途演出：递增 seq、停 typewriter、清 beat/typing。
+        // 当前 showNode 同步接续，不受影响（seq 跟进新值）。
+        resetNodeFlow();
+        seq = app.nodeSeq;
         SG.Scenes.show(loc);
         app.lastLocation = loc;
         showSceneBanner(node);
-      } else if (state.day !== app.lastDay) {
+      } else if (app.engine.gameDay !== app.lastDay) {
         showSceneBanner(node);
       }
     }
-    app.lastDay = state.day;
+    app.lastDay = app.engine.gameDay;
 
     // 先解析演出：去掉标记后正文可能整段为空，这类节点不该留下空白卡片
     const parsed = SG.EffectParser.parseEffects(app.engine.render(node.text || ''));
@@ -718,6 +798,8 @@
     const hasInteraction = !!(node.ending || node.challenge || hasChoices);
 
     clearActions();
+    // 街上的去处：有 entrances 的节点把选项换成建筑上的招牌，正文先打着字，招牌已在画上
+    syncEntrances(node);
 
     // 纯演出节点（只有音效/画面/动作提示，没有正文也没有选项）：
     // 收起卡片，让画面和声音自己说话，演出完自动翻到下一节点。
@@ -759,7 +841,10 @@
     return (node.choices || []).filter((c) => !app.engine || app.engine.isVisible(c));
   }
 
-  /** 执行一节点的演出；失败只告警，不阻塞剧情。 */
+  /**
+   * 执行一节点的演出；失败只告警，不阻塞剧情。
+   * EffectParser 内部是 setTimeout / rAF，没有取消接口；调用方必须用 nodeSeq 守卫丢弃过期续段。
+   */
   function runEffects(effects) {
     if (!effects || !effects.length) return Promise.resolve();
     return SG.EffectParser.executeEffects(effects, {
@@ -885,6 +970,15 @@
 
     const visible = (node.choices || []).filter((c) => app.engine.isVisible(c));
     if (visible.length) {
+      // 招牌模式：按钮在画上，这里只把数字键 1–9 的映射接好
+      if (entrancesActive()) {
+        app.choiceButtons = SG.Entrances.buttons();
+        setHint(tapText('点街上的招牌 · 数字键亦可', '轻点招牌进店'));
+        setNext(false);
+        // 正文打完卡片才到最终高度，这时再钉一次招牌，免得压在字上
+        SG.Entrances.place();
+        return;
+      }
       visible.forEach((choice, i) => {
         box.appendChild(makeChoiceButton(choice, i));
       });
@@ -1003,17 +1097,20 @@
     const ch = app.node && app.node.challenge;
     if (!ch) return;
     app.audio.choice();
+    // 此时引擎只登记待提交事务：不发奖、不跳节点、不写档。
     const result = app.engine.answerChallenge(index, { deferGoto: true });
     if (!result) return;
     const outcome = result.outcome;
-    if (!outcome) return;
+    if (!outcome || !result.token) return;
 
+    // 没有结果文字：点击选项即视为“继续”，立刻原子提交。
     if (!outcome.text) {
-      app.engine.goTo(outcome.goto);
+      app.pending = null;
+      app.engine.commitChallenge(result.token);
       return;
     }
 
-    app.pending = { goto: outcome.goto };
+    app.pending = { token: result.token, goto: outcome.goto };
     clearActions();
     const el = activeText();
     el.innerHTML = '';
@@ -1059,7 +1156,8 @@
     const name = loc ? loc.name : state.chapter || '';
     if (!name) return;
     const meta = [];
-    if (state.day != null) meta.push(`第${state.day}日`);
+    const day = app.engine.gameDay;
+    if (day != null) meta.push(`第${day}日`);
     if (state.time) meta.push(state.time);
     E.bannerName.textContent = name;
     E.bannerMeta.textContent = meta.join(' · ');
@@ -1079,9 +1177,9 @@
       return;
     }
     if (app.pending) {
-      const goto = app.pending.goto;
+      const token = app.pending.token;
       app.pending = null;
-      app.engine.goTo(goto);
+      if (!app.engine.commitChallenge(token)) toast('该挑战结果已失效，请重新答题', true);
       return;
     }
     const node = app.node;
@@ -1104,6 +1202,15 @@
 
   // ---------- 结局 ----------
 
+  /** 结局正文比卡片高时，底部留一层淡出，让“下面还有”看得出来。 */
+  function syncEndingFade() {
+    const box = E.endingText;
+    if (!box) return;
+    const rest = box.scrollHeight - box.clientHeight - box.scrollTop;
+    box.classList.toggle('is-more', rest > 6);
+    if (E.endingMore) E.endingMore.hidden = rest <= 6;
+  }
+
   function showEnding(ending) {
     if (!ending) return;
     app.mode = 'ending';
@@ -1114,7 +1221,11 @@
     const rank = ending.rank ? eng.render(ending.rank) : '';
     E.endingRank.textContent = rank;
     E.endingText.innerHTML = paragraphsHtml(eng.render(ending.text || ''));
+    E.endingText.scrollTop = 0;
     showOverlay('ending-screen');
+    syncEndingFade();
+    requestAnimationFrame(syncEndingFade);
+    setTimeout(syncEndingFade, 150);
     app.audio.stamp();
     autosave();
   }
@@ -1129,6 +1240,9 @@
   }
 
   function startNewGame(name, gender) {
+    // 若由调试深链进入，预览开关必须已在 handleQuery 中设置；这里兜底同步给 SaveStore。
+    SG.SaveStore.setPreviewMode(app.preview);
+    app.pending = null;
     const pc = app.pack.playerCreation || {};
     const finalName = (name || '').trim() || pc.defaultName || '无名客';
     app.playerName = finalName;
@@ -1154,6 +1268,13 @@
 
   function loadState(data) {
     const state = data.state;
+    app.pending = null; // 读档即作废任何未提交挑战
+    // 先失效旧局的所有在途演出，再改状态 / 换引擎，避免旧续段把读档后的画面拖走。
+    resetNodeFlow();
+    // 老档若缺少 state.day，用镜像值做一次性迁移；之后界面只读 state.day。
+    if (state.day == null && typeof state.vars.day === 'number' && Number.isFinite(state.vars.day) && state.vars.day > 0) {
+      state.day = state.vars.day;
+    }
     // 防御：临时班底与存档场景不符时清空，防止跨场景残留（规格 §5.2）
     if (state.presentTemp && state.presentTemp.location !== state.location) state.presentTemp = null;
     app.playerName = SG.playerNameOf(state) || '无名客';
@@ -1171,7 +1292,6 @@
     app.presentFor = null;
     document.body.classList.remove('is-visiting');
     app.ending = state.currentNode && app.pack.nodes.get(state.currentNode)?.ending;
-    resetNodeFlow();
     const ok = app.engine.restoreTo(state.currentNode);
     if (!ok) {
       toast('读档失败：找不到存档所在的剧情节点', true);
@@ -1224,32 +1344,41 @@
 
   function autosave() {
     if (!app.engine) return;
+    // 挑战结果待提交：状态尚未结算，写档会把“已答未领奖”固化，刷新后可重复领奖。
+    if (app.pending) return;
     try {
-      SG.SaveStore.write(app.pack, 'auto', app.engine.state, currentSummary());
-    } catch (err) {
-      if (!app._storageWarned) {
-        app._storageWarned = true;
-        toast('浏览器不允许本地存储，本局存档只保留在内存中', true);
+      const res = SG.SaveStore.write(app.pack, 'auto', app.engine.state, currentSummary());
+      if (!res || !res.ok || res.persisted === false) {
+        if (!app.preview) markMemoryOnly((res && res.error) || '本机存储写入失败');
+      } else if (!app.preview) {
+        clearMemoryOnly();
       }
+    } catch (err) {
+      if (!app.preview) markMemoryOnly((err && err.message) || '本机存储写入失败');
     }
   }
 
   // ---------- 标题 / 创建 ----------
 
   function refreshTitle() {
-    const latest = SG.SaveStore.latest(app.pack);
+    // “继续上次”只认正式槽位；预览态下也绝不把内存预览档显示为正式进度。
+    const latest = SG.SaveStore.latest(app.pack, { mode: 'formal' });
     const btn = E.titleContinue;
     if (latest) {
       btn.disabled = false;
-      btn.textContent = latest.day ? `继续上次 · 第${latest.day}日` : '继续上次';
+      btn.textContent = latest.day != null ? `继续上次 · 第${latest.day}日` : '继续上次';
       btn.dataset.slot = latest.slot;
     } else {
       btn.disabled = true;
       btn.textContent = '继续上次';
       delete btn.dataset.slot;
     }
-    if (!SG.SaveStore.available) {
+    if (app.preview) {
+      E.titleNote.textContent = '预览模式 · 仅内存保存 · 不影响正式存档；「继续上次」只读取正式存档。';
+    } else if (!SG.SaveStore.available) {
       E.titleNote.textContent = '当前浏览器禁用了本地存储；本次游玩可用，但关掉页面后存档会丢失。';
+    } else {
+      E.titleNote.textContent = titleNoteDefault;
     }
   }
 
@@ -1303,7 +1432,9 @@
         app.engine.mainNodeId = null;
       }
       document.body.classList.remove('is-visiting');
-      if (app.engine) autosave();
+      // 待提交挑战尚未结算：跳过自动存档，回标题后旧事务随引擎一起丢弃，绝不发奖。
+      if (app.engine && !app.pending) autosave();
+      app.pending = null;
       app.engine = null;
       app.node = null;
       app.ending = null;
@@ -1327,7 +1458,12 @@
       refreshTitle();
     };
     if (app.engine) {
-      askConfirm('返回标题？当前进度会写入自动存档。', '返回标题').then((ok) => {
+      const msg = app.pending
+        ? '返回标题？挑战结果尚未确认，本次答题不会发奖，也不会写入自动存档。'
+        : app.preview
+          ? '返回标题？预览进度只保存在内存中，不会写入正式存档。'
+          : '返回标题？当前进度会写入自动存档。';
+      askConfirm(msg, '返回标题').then((ok) => {
         if (ok) go();
       });
     } else {
@@ -1381,18 +1517,59 @@
 
   // ---------- 弹窗 ----------
 
+  const FOCUSABLE_SELECTOR =
+    'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  let modalReturnFocus = null;
+
+  /** 把 Tab 限制在当前面板内；Esc 仍交给全局 onEsc 处理。 */
+  function trapModalTab(e) {
+    if (!app.modalOpen || app.confirmOpen || e.key !== 'Tab') return;
+    const items = Array.from(E.modalPanel.querySelectorAll(FOCUSABLE_SELECTOR))
+      .filter((el) => !el.disabled && el.getClientRects().length > 0);
+    if (!items.length) {
+      e.preventDefault();
+      E.modalPanel.focus();
+      return;
+    }
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement;
+    if (!E.modalPanel.contains(active)) {
+      e.preventDefault();
+      first.focus();
+    } else if (e.shiftKey && (active === first || active === E.modalPanel)) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && active === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
   function syncModalChrome() {
     document.body.classList.toggle('is-modal-open', !!(app.modalOpen || app.confirmOpen));
     if (E.presentStrip) syncPresentStrip();
   }
 
   function openModal(title, bodyHtml, extraClass) {
+    // 只在首次打开时记下真正的触发元素；连续刷新同一弹窗不会覆盖它。
+    const active = document.activeElement;
+    const visibleOpener =
+      active && active !== document.body && !E.modal.contains(active) && !E.confirm.contains(active) && active.getClientRects().length > 0
+        ? active
+        : E.functionBtn && !E.functionBtn.hidden
+          ? E.functionBtn
+          : null;
+    if (!app.modalOpen && visibleOpener) modalReturnFocus = visibleOpener;
     E.modalTitle.innerHTML = title;
     E.modalBody.innerHTML = bodyHtml || '';
     E.modalPanel.className = 'modal__panel' + (extraClass ? ' ' + extraClass : '');
+    if (!E.modalPanel.hasAttribute('tabindex')) E.modalPanel.setAttribute('tabindex', '-1');
     app.modalOpen = true;
     E.modal.hidden = false;
     syncModalChrome();
+    const first = E.modalPanel.querySelector(FOCUSABLE_SELECTOR);
+    (first || E.modalPanel).focus();
   }
 
   function closeModal() {
@@ -1400,6 +1577,8 @@
     E.modal.hidden = true;
     E.modalBody.innerHTML = '';
     syncModalChrome();
+    if (modalReturnFocus && document.contains(modalReturnFocus)) modalReturnFocus.focus();
+    modalReturnFocus = null;
   }
 
   function openStats() {
@@ -1497,6 +1676,8 @@
       return;
     }
     app.modalMode = mode;
+    // 正式档写入失败时，槽位里的数据其实只在内存里；弹窗必须如实说明。
+    const degraded = !!app._writeDegraded && !app.preview;
     const list = SG.SaveStore.listMetas(app.pack);
     const rows = list
       .map((meta) => {
@@ -1504,20 +1685,33 @@
         const isAuto = slot === 'auto';
         const name = isAuto ? '自动' : `存档${SLOT_NAMES[slot] || slot}`;
         const has = !meta.error;
-        const summary = has ? meta.label || '（无摘要）' : '空档位';
-        const sub = has
-          ? `${fmtTime(meta.savedAt)} · 第${meta.day == null ? '?' : meta.day}日 · ${meta.chapter || '未命名章节'} · v${meta.packVersion || '?'}`
-          : isAuto
-            ? '每次翻页自动写入'
-            : '尚无记录';
+        let summary;
+        let sub;
+        if (has) {
+          summary = meta.label || '（无摘要）';
+          sub = `${fmtTime(meta.savedAt)} · 第${meta.day == null ? '?' : meta.day}日 · ${meta.chapter || '未命名章节'} · v${meta.packVersion || '?'}`;
+        } else if (meta.status === 'corrupt') {
+          summary = '损坏档位（禁止读取）';
+          sub = meta.error || '存档数据无法解析';
+        } else if (meta.status === 'incompatible') {
+          summary = '版本不兼容（禁止读取）';
+          sub = meta.error || '存档版本与当前运行时不一致';
+        } else if (meta.status === 'invalid') {
+          summary = '存档数据异常（禁止读取）';
+          sub = meta.error || '存档结构校验未通过';
+        } else {
+          summary = '空档位';
+          sub = isAuto ? '每次翻页自动写入' : '尚无记录';
+        }
+        if (degraded) sub = `仅内存临时槽（未写入本机，关闭页面后丢失） · ${sub}`;
         const actions = [];
         if (mode === 'load') {
           actions.push(`<button class="btn btn--small" data-act="load" data-slot="${escapeHtml(slot)}" ${has ? '' : 'disabled'}>读取</button>`);
         } else if (!isAuto) {
-          actions.push(`<button class="btn btn--small btn--primary" data-act="save" data-slot="${escapeHtml(slot)}">${has ? '覆盖' : '存档'}</button>`);
+          actions.push(`<button class="btn btn--small btn--primary" data-act="save" data-slot="${escapeHtml(slot)}">${degraded ? (has ? '临时覆盖' : '临时存档') : (has ? '覆盖' : '存档')}</button>`);
         }
         if (has && !isAuto) {
-          actions.push(`<button class="btn btn--small btn--ghost btn--danger" data-act="delete" data-slot="${escapeHtml(slot)}">删除</button>`);
+          actions.push(`<button class="btn btn--small btn--ghost btn--danger" data-act="delete" data-slot="${escapeHtml(slot)}">${degraded ? '清除内存档' : '删除'}</button>`);
         }
         return `<div class="slot${isAuto ? ' slot--auto' : ''}">
           <div class="slot__no">${escapeHtml(name)}</div>
@@ -1530,14 +1724,29 @@
       })
       .join('');
 
-    const intro =
+    const degradedIntro = '本机存储不可用：当前档位只保存在内存中，未写入本机，关闭页面后即丢失；请勿依赖这些槽位长期保存。';
+    const baseIntro =
       mode === 'save'
-        ? '自动存档会在每次翻页时写入。手动存档共四个位置，保存在这台电脑的浏览器里。'
-        : '选择一个存档读取。读取会替换当前进度，未保存的进度不会保留。';
+        ? degraded
+          ? degradedIntro
+          : '自动存档会在每次翻页时写入。手动存档共四个位置，保存在这台电脑的浏览器里。'
+        : degraded
+          ? `选择一个存档读取。读取会替换当前进度，未保存的进度不会保留。版本不兼容或损坏的档位一律禁止读取。${degradedIntro}`
+          : '选择一个存档读取。读取会替换当前进度，未保存的进度不会保留。版本不兼容或损坏的档位一律禁止读取。';
+    const intro = [
+      app.preview ? '预览模式：下面的槽位只保存在内存中，不会写入正式存档。' : '',
+      app.pending ? '挑战结果尚未提交：此时不能手动存档，请先点击继续完成结算。' : '',
+      baseIntro,
+    ].filter(Boolean).join(' ');
+    const footHint = app.preview
+      ? '预览档只在本页内存中，关闭页面即丢失；正式存档未被触碰。'
+      : degraded
+        ? '仅内存保存，未写入本机，关闭页面后丢失；请用「导出当前存档」长期保存。'
+        : '存档只在本机浏览器内。清理浏览器数据会一并清除；换设备请用「导出 / 导入」。';
     const foot = `<div class="save-foot">
       <button class="btn btn--small" data-act="export">导出当前存档</button>
       <button class="btn btn--small" data-act="import">导入存档文件</button>
-      <span class="save-foot__hint">存档只在本机浏览器内。清理浏览器数据会一并清除；换设备请用「导出 / 导入」。</span>
+      <span class="save-foot__hint">${footHint}</span>
     </div>`;
     openModal(mode === 'save' ? '存档' : '读档', `<p class="modal-intro">${escapeHtml(intro)}</p>${rows}${foot}`, 'modal--save');
 
@@ -1548,11 +1757,27 @@
 
   function onSlotAction(action, slot) {
     if (action === 'save') {
+      if (app.pending) {
+        toast('挑战结果尚未提交，不能存档；请先点击「继续」完成结算', true);
+        return;
+      }
       const existing = SG.SaveStore.meta(app.pack, slot);
       const doSave = () => {
-        SG.SaveStore.write(app.pack, slot, app.engine.state, currentSummary());
+        const res = SG.SaveStore.write(app.pack, slot, app.engine.state, currentSummary());
+        if (!res || !res.ok) {
+          toast((res && res.error) || '存档失败，请重试', true);
+          return;
+        }
+        if (res.persisted === false && !app.preview) {
+          markMemoryOnly(res.error);
+          toast(`未能写入本机：${res.error}。本次只保留在内存中`, true);
+        } else if (app.preview) {
+          toast('预览模式：已保存到内存，不影响正式存档', false);
+        } else {
+          clearMemoryOnly();
+          toast(`已存档到「存档${SLOT_NAMES[slot] || slot}」`, false);
+        }
         app.audio.stamp();
-        toast(`已存档到「存档${SLOT_NAMES[slot] || slot}」`, false);
         openSaveModal('save');
       };
       if (!existing.error) {
@@ -1744,6 +1969,9 @@
       }
     });
 
+    // 模态焦点陷阱：只在模态打开且确认框未接管时生效。
+    document.addEventListener('keydown', trapModalTab);
+
     document.addEventListener('pointerdown', () => app.audio.unlock(), { once: true });
     window.addEventListener('resize', () => refreshHint());
 
@@ -1767,7 +1995,7 @@
     E.titleContinue.addEventListener('click', () => {
       const slot = E.titleContinue.dataset.slot;
       if (!slot) return;
-      const got = SG.SaveStore.read(app.pack, slot);
+      const got = SG.SaveStore.read(app.pack, slot, { mode: 'formal' });
       if (got.error) {
         toast(got.error, true);
         refreshTitle();
@@ -1846,11 +2074,14 @@
     E.thoughtHint = document.getElementById('thought-hint');
 
     E.toastLayer = document.getElementById('toast-layer');
+    E.previewBadge = document.getElementById('preview-badge');
+    E.storageBadge = document.getElementById('storage-badge');
 
     E.titleScreen = document.getElementById('title-screen');
     E.titleStart = document.getElementById('title-start');
     E.titleContinue = document.getElementById('title-continue');
     E.titleNote = document.getElementById('title-screen').querySelector('.title-note');
+    titleNoteDefault = E.titleNote ? E.titleNote.textContent : '';
 
     E.creationScreen = document.getElementById('creation-screen');
     E.creationTitle = document.getElementById('creation-title');
@@ -1870,6 +2101,11 @@
     E.endingTitle = document.getElementById('ending-title');
     E.endingRank = document.getElementById('ending-rank');
     E.endingText = document.getElementById('ending-text');
+    E.endingMore = document.getElementById('ending-more');
+    E.endingText.addEventListener('scroll', syncEndingFade, { passive: true });
+    window.addEventListener('resize', () => {
+      if (app.mode === 'ending') syncEndingFade();
+    });
     E.endingRestart = document.getElementById('ending-restart');
     E.endingLoad = document.getElementById('ending-load');
     E.endingTitleBtn = document.getElementById('ending-title-btn');
@@ -1925,11 +2161,26 @@
         app.engine.enterNode(id);
         return true;
       },
+      /** 调试：查看 / 提交当前待结算挑战（验证原子提交）。 */
+      pendingToken() {
+        return app.pending ? app.pending.token : null;
+      },
+      commitChallenge(token) {
+        return app.engine ? app.engine.commitChallenge(token) : false;
+      },
+      debugSetPreview(on) {
+        setPreviewMode(on);
+        refreshTitle();
+        return app.preview;
+      },
     };
   }
 
   function handleQuery() {
     const q = new URLSearchParams(location.search);
+    // 任何调试深链参数驱动的启动都进入预览态：正式存档既不被读也不被写。
+    const debugKeys = ['shot', 'panel', 'instant', 'speed', 'name', 'gender', 'ending', 'menu'];
+    if (debugKeys.some((key) => q.has(key))) setPreviewMode(true);
     if (q.get('instant') === '1') app.instant = true;
     if (q.get('speed')) app.speed = q.get('speed');
     const shot = q.get('shot');
@@ -1938,8 +2189,14 @@
     if (shot && app.pack.nodes.has(shot)) {
       startNewGame(q.get('name') || '测试者', q.get('gender') || 'male');
       app.engine.restoreTo(shot);
+      const node = app.pack.nodes.get(shot);
+      // 仅调试深链预览还原节点声明的天数；restoreTo 本体不改，避免正式读档被节点 day 覆写。
+      if (node && node.day != null) {
+        SG.writeDay(app.engine.state, node.day);
+        app.lastDay = app.engine.gameDay;
+        showSceneBanner(node); // restoreTo 时横幅已按旧天数渲染过，这里用新天数刷新
+      }
       if (q.get('ending') === '1') {
-        const node = app.pack.nodes.get(shot);
         if (node && node.ending) showEnding(node.ending);
       }
     } else if (panel === 'creation') {
@@ -1955,6 +2212,31 @@
     else if (panel === 'load') openSaveModal('load');
 
     if (q.get('menu') === '1') toggleMenu(true);
+    if (app.preview) refreshTitle();
+  }
+
+  /** 把内容包 manifest.theme 映射为 CSS 自定义属性；缺字段时 CSS 里有纸墨默认值兜底。 */
+  function applyTheme(theme) {
+    if (!theme || !root.document) return;
+    const style = document.documentElement.style;
+    const colors = theme.colors || {};
+    const map = {
+      '--sg-accent': colors.accent,
+      '--sg-bg-top': colors.backgroundTop,
+      '--sg-bg-bottom': colors.backgroundBottom,
+      '--sg-panel': colors.panel,
+      '--sg-text': colors.text,
+      '--sg-muted': colors.muted,
+    };
+    for (const [name, value] of Object.entries(map)) {
+      if (value != null && value !== '') style.setProperty(name, String(value));
+    }
+    if (Array.isArray(theme.fontFamily) && theme.fontFamily.length) {
+      const families = theme.fontFamily
+        .map((name) => `"${String(name).replace(/"/g, '')}"`)
+        .join(', ');
+      style.setProperty('--sg-font', families);
+    }
   }
 
   function boot() {
@@ -1970,6 +2252,8 @@
     }
 
     app.pack = SG.buildPack(raw);
+    applyTheme(raw.manifest && raw.manifest.theme);
+    SG.Scenes.configure(app.pack);
     app.audio = new SG.AudioEngine();
     // 扩展音效引擎：添加剧情专用音效方法
     if (SG.EffectParser && SG.EffectParser.extendAudioEngine) {

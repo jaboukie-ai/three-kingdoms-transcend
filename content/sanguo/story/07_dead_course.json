@@ -1,0 +1,374 @@
+[
+  {
+    "id": "dead2_board",
+    "chapter": "第二日·募兵榜",
+    "location": "notice_board",
+    "day": 2,
+    "time": "清晨",
+    "text": "第二日，涿县城门。\n\n榜文前照样围满了人。只是这一次，榜下没有那个看完榜文长叹的素衣汉子。\n\n一个身长八尺、豹头环眼的大汉站在人堆里，身后几个庄客抬着两筐酒肉。他扯着嗓子喊：",
+    "next": "dead2_board_zf"
+  },
+  {
+    "id": "dead2_board_zf",
+    "speaker": "zhangfei",
+    "text": "募乡勇！管饭，管酒，敢跟黄巾拼命的，跟俺走！",
+    "next": "dead2_board_look"
+  },
+  {
+    "id": "dead2_board_look",
+    "location": "notice_board",
+    "text": "人群嗡嗡地议论，真正上前的没几个。\n\n大汉的目光扫过来，落在你身上，停住了。",
+    "next": "dead2_board_ask"
+  },
+  {
+    "id": "dead2_board_ask",
+    "speaker": "zhangfei",
+    "text": "站住。\n\n你这后生，细皮嫩肉的，也想来吃这碗刀口饭？",
+    "choices": [
+      {
+        "id": "bold",
+        "text": "我不怕死。",
+        "hint": "直说，不绕弯子",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "zhangfei",
+            "familiarity": 10,
+            "friendliness": 10
+          },
+          {
+            "op": "journal",
+            "text": "在募兵榜下应了张飞一句。"
+          }
+        ],
+        "goto": "dead2_manor"
+      },
+      {
+        "id": "plain",
+        "text": "有口饭吃就行。",
+        "hint": "实话实说",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "zhangfei",
+            "familiarity": 5,
+            "friendliness": 5
+          },
+          {
+            "op": "journal",
+            "text": "在募兵榜下与张飞搭话。"
+          }
+        ],
+        "goto": "dead2_manor"
+      },
+      {
+        "id": "silent",
+        "text": "不答，转身要走。",
+        "hint": "不多事",
+        "goto": "dead2_silent"
+      }
+    ]
+  },
+  {
+    "id": "dead2_silent",
+    "location": "notice_board",
+    "text": "你转身要走。\n\n身后一只大手按住了你的肩，力道大得像铁钳。\n\n「站住。」张飞绕到你面前，盯着你的眼睛看了片刻，忽然咧嘴笑了，「哑巴？哑巴也好。俺这儿不缺会说嘴的。」",
+    "next": "dead2_manor"
+  },
+  {
+    "id": "dead2_manor",
+    "location": "tavern",
+    "time": "上午",
+    "text": "张飞的庄子就在酒肆后头。\n\n刚到庄前，一辆推猪的车翻了——拉车的马被鞭声惊着，车辕一歪，一个庄客的小腿被刀架划开，血涌出来。\n\n庄客们乱作一团。张飞皱起眉：「笨手笨脚的！」",
+    "choices": [
+      {
+        "id": "bind",
+        "text": "冲上去按住伤口",
+        "hint": "撕下衣襟，死死扎住",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "zhangfei",
+            "familiarity": 10,
+            "friendliness": 10
+          },
+          {
+            "op": "addSkillExp",
+            "skill": "qihuang",
+            "amount": 1
+          },
+          {
+            "op": "addVar",
+            "name": "prestige",
+            "amount": 5
+          },
+          {
+            "op": "journal",
+            "text": "在张飞庄前为受伤的庄客止血。"
+          }
+        ],
+        "goto": "dead2_manor_done"
+      },
+      {
+        "id": "watch",
+        "text": "站在一边看",
+        "hint": "不多事",
+        "goto": "dead2_manor_stand"
+      }
+    ]
+  },
+  {
+    "id": "dead2_manor_done",
+    "location": "tavern",
+    "text": "你蹲下去，把衣襟撕成两条，绕过伤口上端死死扎紧。血慢慢止住了。\n\n庄客疼得龇牙，还是冲你点了点头。\n\n张飞在你背后看了一会儿：「手上有准头。学过？」\n\n「见过别人救人。」\n\n他拍了拍你的肩，没有再问。",
+    "next": "dead2_night"
+  },
+  {
+    "id": "dead2_manor_stand",
+    "location": "tavern",
+    "text": "庄客们七手八脚把人抬了进去。\n\n张飞瞥了你一眼，没说什么。",
+    "next": "dead2_night"
+  },
+  {
+    "id": "dead2_night",
+    "location": "tavern",
+    "time": "夜里",
+    "text": "张飞留你在庄上吃了一顿。酒是自家酿的，肉是刚宰的。\n\n「明日晌午，俺在酒肆等个人。」他把酒碗一顿，「你也来。」\n\n你在他庄上的柴房里睡了一夜。",
+    "next": "dead3_wine"
+  },
+  {
+    "id": "dead3_wine",
+    "chapter": "第三日·酒肆",
+    "location": "tavern",
+    "day": 3,
+    "time": "上午",
+    "text": "第三日，酒肆。\n\n日头刚过檐角，一个推着车的大汉走进来，把车往门口一放，坐到另一张桌边，喊道：",
+    "next": "dead3_gy_call"
+  },
+  {
+    "id": "dead3_gy_call",
+    "speaker": "guanyu",
+    "text": "酒保，快斟酒来吃。我等赶入城去投军。",
+    "next": "dead3_gy_look"
+  },
+  {
+    "id": "dead3_gy_look",
+    "location": "tavern",
+    "text": "那人身高九尺，胡须长到胸前，面色像重枣。\n\n张飞把酒碗一放，站了起来：「好一条大汉！」\n\n他走过去，一拱手：「兄弟，过来同坐。俺正缺你这样的人物。」",
+    "next": "dead3_gy_join"
+  },
+  {
+    "id": "dead3_gy_join",
+    "speaker": "guanyu",
+    "text": "关某，姓关名羽，字云长，河东解良人。\n\n因本处势豪倚势凌人，被吾杀了，逃难江湖五六年。闻此处招军破贼，特来应募。",
+    "next": "dead3_gy_talk"
+  },
+  {
+    "id": "dead3_gy_talk",
+    "location": "tavern",
+    "text": "张飞把关羽让到上座，又拉你坐在旁边。\n\n关羽解下刀，放在膝边，先看了你一眼。",
+    "choices": [
+      {
+        "id": "wine",
+        "text": "献酒",
+        "hint": "再上一角好酒，推到他面前",
+        "enabledIf": {
+          "var": "gold",
+          "gte": 10
+        },
+        "disabledHint": "需要钱财 ≥ 10",
+        "effects": [
+          {
+            "op": "addVar",
+            "name": "gold",
+            "amount": -10
+          },
+          {
+            "op": "addRelation",
+            "char": "guanyu",
+            "familiarity": 10,
+            "friendliness": 15
+          },
+          {
+            "op": "journal",
+            "text": "向关羽献酒。"
+          }
+        ],
+        "goto": "dead3_gy_wine"
+      },
+      {
+        "id": "sword",
+        "text": "请教刀法",
+        "hint": "问起他膝边那把刀",
+        "effects": [
+          {
+            "op": "addSkillExp",
+            "skill": "wuyi",
+            "amount": 2
+          },
+          {
+            "op": "addRelation",
+            "char": "guanyu",
+            "familiarity": 10,
+            "friendliness": 10
+          },
+          {
+            "op": "journal",
+            "text": "向关羽请教刀法。"
+          }
+        ],
+        "goto": "dead3_gy_sword"
+      },
+      {
+        "id": "listen",
+        "text": "静听",
+        "hint": "不插嘴",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "guanyu",
+            "familiarity": 5,
+            "friendliness": 5
+          }
+        ],
+        "goto": "dead3_gy_listen"
+      }
+    ]
+  },
+  {
+    "id": "dead3_gy_wine",
+    "location": "tavern",
+    "text": "你叫酒保再上一角好酒，推到关羽面前。\n\n关羽没有客气，一饮而尽：「痛快。」",
+    "next": "dead3_gy_deeper"
+  },
+  {
+    "id": "dead3_gy_sword",
+    "location": "tavern",
+    "text": "你问起他膝边那把刀。关羽把刀抽出一截，又推了回去。\n\n「刀不轻出。你要学，先学会什么时候不拔。」\n\n他说一句，你记一句。",
+    "next": "dead3_gy_deeper"
+  },
+  {
+    "id": "dead3_gy_listen",
+    "location": "tavern",
+    "text": "你没有插嘴，只在一旁听。关羽说完，注意到你，微微点了点头。",
+    "next": "dead3_gy_deeper"
+  },
+  {
+    "id": "dead3_gy_deeper",
+    "speaker": "guanyu",
+    "text": "看你不像种田的。\n\n从哪里来？",
+    "choices": [
+      {
+        "id": "truth",
+        "text": "从很远的地方来。回不去了。",
+        "hint": "话说一半，也是实话",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "guanyu",
+            "familiarity": 5,
+            "friendliness": 10
+          },
+          {
+            "op": "journal",
+            "text": "对关羽说了半句实话：回不去了。"
+          }
+        ],
+        "goto": "dead3_zf_test"
+      },
+      {
+        "id": "vague",
+        "text": "家乡遭了兵灾，一路逃过来的。",
+        "hint": "把来历含糊过去",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "guanyu",
+            "friendliness": 5
+          }
+        ],
+        "goto": "dead3_zf_test"
+      },
+      {
+        "id": "joke",
+        "text": "梦里来的。",
+        "hint": "半句玩笑",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "guanyu",
+            "friendliness": 5
+          },
+          {
+            "op": "addRelation",
+            "char": "zhangfei",
+            "friendliness": 5
+          }
+        ],
+        "goto": "dead3_zf_test"
+      }
+    ]
+  },
+  {
+    "id": "dead3_zf_test",
+    "speaker": "zhangfei",
+    "text": "光说话不顶用！\n\n来，跟俺搭把手！",
+    "choices": [
+      {
+        "id": "arm",
+        "text": "上前，与他掰腕",
+        "hint": "在酒桌上见个真章",
+        "effects": [
+          {
+            "op": "addSkillExp",
+            "skill": "wuyi",
+            "amount": 2
+          },
+          {
+            "op": "addRelation",
+            "char": "zhangfei",
+            "familiarity": 10,
+            "friendliness": 10
+          },
+          {
+            "op": "journal",
+            "text": "在酒肆与张飞掰腕。"
+          }
+        ],
+        "goto": "dead3_arm_done"
+      },
+      {
+        "id": "pass",
+        "text": "摆手：我不是对手。",
+        "hint": "认个怂，不逞强",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "zhangfei",
+            "friendliness": 5
+          }
+        ],
+        "goto": "dead3_pass_done"
+      }
+    ]
+  },
+  {
+    "id": "dead3_arm_done",
+    "location": "tavern",
+    "text": "两只手臂抵在桌上，桌腿咯咯作响。张飞猛地一使劲，你被压下去半寸，又硬扳回来一点。\n\n最后是他先松了手，甩着手腕笑：「行啊你！看着瘦，骨头挺硬。」",
+    "next": "dead3_plan"
+  },
+  {
+    "id": "dead3_pass_done",
+    "location": "tavern",
+    "text": "张飞把手一摆：「怂了？」\n\n他给自己倒了碗酒，「算了。能站在俺面前说这话，也算实诚。」",
+    "next": "dead3_plan"
+  },
+  {
+    "id": "dead3_plan",
+    "speaker": "zhangfei",
+    "portrait": "laugh",
+    "text": "我庄后有一桃园，花开正盛。\n\n今日就在园中祭告天地，结个兄弟！",
+    "next": "ty_enter"
+  }
+]

@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#e8d6b4">
   <meta name="description" content="《三国穿越录》序章·涿郡三日 —— 纯静态网页互动小说">
   <title>三国穿越录 · 序章</title>
-  <link rel="stylesheet" href="css/base.css?v=9">
-  <link rel="stylesheet" href="css/theme.css?v=9">
-  <link rel="stylesheet" href="css/game.css?v=9">
+  <link rel="stylesheet" href="css/base.css?v=10">
+  <link rel="stylesheet" href="css/theme.css?v=10">
+  <link rel="stylesheet" href="css/game.css?v=18">
 </head>
 <body>
   <div id="app" class="app">
@@ -94,6 +94,10 @@
 
     <div id="toast-layer" class="toast-layer" aria-live="polite" aria-atomic="false"></div>
 
+    <!-- 存档状态角标：常驻显示，不随 toast 消失 -->
+    <div id="preview-badge" class="persistent-badge persistent-badge--preview" role="status" hidden>预览模式 · 仅内存保存 · 不影响正式存档</div>
+    <div id="storage-badge" class="persistent-badge persistent-badge--memory" role="status" hidden>仅内存保存，关闭页面后丢失</div>
+
     <!-- 标题 -->
     <div id="title-screen" class="overlay title-screen" role="dialog" aria-modal="true" aria-label="三国穿越录">
       <div class="title-veil" aria-hidden="true"></div>
@@ -155,6 +159,7 @@
         <h1 id="ending-title" class="ending-title"></h1>
         <div id="ending-rank" class="ending-rank"></div>
         <div id="ending-text" class="ending-text"></div>
+        <p id="ending-more" class="ending-more" hidden>正文较长 · 在正文区向下滑动看完</p>
         <div class="ending-actions">
           <button id="ending-restart" class="btn btn--primary" type="button">再走一遭</button>
           <button id="ending-load" class="btn" type="button">读取存档</button>
@@ -178,12 +183,13 @@
     <div id="fatal" class="fatal" hidden></div>
   </div>
 
-  <script src="data/sanguo.js?v=9" defer></script>
-  <script src="js/core.js?v=9" defer></script>
-  <script src="js/save.js" defer></script>
-  <script src="js/scenes.js?v=9" defer></script>
+  <script src="data/sanguo.js?v=11" defer></script>
+  <script src="js/core.js?v=12" defer></script>
+  <script src="js/save.js?v=10" defer></script>
+  <script src="js/scenes.js?v=11" defer></script>
+  <script src="js/entrances.js?v=3" defer></script>
   <script src="js/audio.js" defer></script>
   <script src="js/effects.js?v=9" defer></script>
-  <script src="js/ui.js?v=9" defer></script>
+  <script src="js/ui.js?v=18" defer></script>
 </body>
 </html>

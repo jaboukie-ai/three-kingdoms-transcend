@@ -98,7 +98,7 @@
             "op": "addRelation",
             "char": "guanyu",
             "familiarity": 10,
-            "friendliness": 5
+            "friendliness": 10
           },
           {
             "op": "journal",
@@ -148,40 +148,271 @@
     "branches": [
       {
         "if": {
-          "any": [
+          "all": [
             {
-              "rel": "zhangfei",
-              "kind": "friendliness",
-              "gte": 15
+              "flag": "saved_liubei"
             },
             {
-              "rel": "guanyu",
+              "rel": "liubei",
               "kind": "friendliness",
-              "gte": 15
+              "gte": 20
+            },
+            {
+              "any": [
+                {
+                  "rel": "zhangfei",
+                  "kind": "friendliness",
+                  "gte": 40
+                },
+                {
+                  "rel": "guanyu",
+                  "kind": "friendliness",
+                  "gte": 40
+                },
+                {
+                  "all": [
+                    {
+                      "rel": "zhangfei",
+                      "kind": "friendliness",
+                      "gte": 35
+                    },
+                    {
+                      "rel": "guanyu",
+                      "kind": "friendliness",
+                      "gte": 5
+                    }
+                  ]
+                },
+                {
+                  "all": [
+                    {
+                      "rel": "zhangfei",
+                      "kind": "friendliness",
+                      "gte": 30
+                    },
+                    {
+                      "rel": "guanyu",
+                      "kind": "friendliness",
+                      "gte": 10
+                    }
+                  ]
+                },
+                {
+                  "all": [
+                    {
+                      "rel": "zhangfei",
+                      "kind": "friendliness",
+                      "gte": 25
+                    },
+                    {
+                      "rel": "guanyu",
+                      "kind": "friendliness",
+                      "gte": 15
+                    }
+                  ]
+                },
+                {
+                  "all": [
+                    {
+                      "rel": "zhangfei",
+                      "kind": "friendliness",
+                      "gte": 20
+                    },
+                    {
+                      "rel": "guanyu",
+                      "kind": "friendliness",
+                      "gte": 20
+                    }
+                  ]
+                },
+                {
+                  "all": [
+                    {
+                      "rel": "zhangfei",
+                      "kind": "friendliness",
+                      "gte": 15
+                    },
+                    {
+                      "rel": "guanyu",
+                      "kind": "friendliness",
+                      "gte": 25
+                    }
+                  ]
+                },
+                {
+                  "all": [
+                    {
+                      "rel": "zhangfei",
+                      "kind": "friendliness",
+                      "gte": 10
+                    },
+                    {
+                      "rel": "guanyu",
+                      "kind": "friendliness",
+                      "gte": 30
+                    }
+                  ]
+                },
+                {
+                  "all": [
+                    {
+                      "rel": "zhangfei",
+                      "kind": "friendliness",
+                      "gte": 5
+                    },
+                    {
+                      "rel": "guanyu",
+                      "kind": "friendliness",
+                      "gte": 35
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
-        "goto": "ty_guest"
+        "goto": "ty_four_invite"
+      },
+      {
+        "if": {
+          "all": [
+            {
+              "flag": "nameless_wanderer"
+            },
+            {
+              "any": [
+                {
+                  "rel": "zhangfei",
+                  "kind": "friendliness",
+                  "gte": 40
+                },
+                {
+                  "rel": "guanyu",
+                  "kind": "friendliness",
+                  "gte": 40
+                },
+                {
+                  "all": [
+                    {
+                      "rel": "zhangfei",
+                      "kind": "friendliness",
+                      "gte": 35
+                    },
+                    {
+                      "rel": "guanyu",
+                      "kind": "friendliness",
+                      "gte": 5
+                    }
+                  ]
+                },
+                {
+                  "all": [
+                    {
+                      "rel": "zhangfei",
+                      "kind": "friendliness",
+                      "gte": 30
+                    },
+                    {
+                      "rel": "guanyu",
+                      "kind": "friendliness",
+                      "gte": 10
+                    }
+                  ]
+                },
+                {
+                  "all": [
+                    {
+                      "rel": "zhangfei",
+                      "kind": "friendliness",
+                      "gte": 25
+                    },
+                    {
+                      "rel": "guanyu",
+                      "kind": "friendliness",
+                      "gte": 15
+                    }
+                  ]
+                },
+                {
+                  "all": [
+                    {
+                      "rel": "zhangfei",
+                      "kind": "friendliness",
+                      "gte": 20
+                    },
+                    {
+                      "rel": "guanyu",
+                      "kind": "friendliness",
+                      "gte": 20
+                    }
+                  ]
+                },
+                {
+                  "all": [
+                    {
+                      "rel": "zhangfei",
+                      "kind": "friendliness",
+                      "gte": 15
+                    },
+                    {
+                      "rel": "guanyu",
+                      "kind": "friendliness",
+                      "gte": 25
+                    }
+                  ]
+                },
+                {
+                  "all": [
+                    {
+                      "rel": "zhangfei",
+                      "kind": "friendliness",
+                      "gte": 10
+                    },
+                    {
+                      "rel": "guanyu",
+                      "kind": "friendliness",
+                      "gte": 30
+                    }
+                  ]
+                },
+                {
+                  "all": [
+                    {
+                      "rel": "zhangfei",
+                      "kind": "friendliness",
+                      "gte": 5
+                    },
+                    {
+                      "rel": "guanyu",
+                      "kind": "friendliness",
+                      "gte": 35
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "goto": "ty_dead_oath"
+      },
+      {
+        "if": {
+          "flag": "nameless_wanderer"
+        },
+        "goto": "ty_dead_solo"
       }
     ],
-    "next": "ty_watcher"
+    "next": "ty_alive_three"
   },
   {
-    "id": "ty_guest",
+    "id": "ty_four_invite",
     "location": "taoyuan",
-    "text": "张飞多摆了一张席：「今日桃园，也算你一个。坐！」\n\n你被安排在三人下手。乌牛白马祭礼已备，青烟正起。",
-    "onEnter": [
-      {
-        "op": "setVar",
-        "name": "ending_rank",
-        "value": "同席者"
-      }
-    ],
+    "text": "张飞多摆了一张席，拍着案角：「今日桃园，也算你一个。坐！」\n\n刘备没有坐。他先走过来，把你从席边扶起来。\n\n「医馆里我认你做了儿女，是怕这世道没人给你撑腰。」他顿了顿，「今日桃园，备要的不是儿女，是能一起走到黑的人。」\n\n关张二人已经立在案前。乌牛白马的祭礼备好了，青烟笔直地往上走。",
     "choices": [
       {
         "id": "join",
         "text": "共誓入盟",
-        "hint": "成为桃园的第四人，也一起承担募兵讨黄巾的风险",
+        "hint": "跪下去，认这个大哥，也认这份差事",
         "effects": [
           {
             "op": "addRelation",
@@ -213,131 +444,45 @@
           {
             "op": "setVar",
             "name": "identity",
-            "value": "桃园第四人"
+            "value": "刘备麾下·桃园第四人"
           },
           {
             "op": "setVar",
-            "name": "epilogue",
-            "value": "你跪在三个人旁边，一起念了誓词。从此你多了一个大哥、两个兄长，也多了一场注定要打的仗。"
+            "name": "ending_rank",
+            "value": "桃园四结义"
           },
           {
             "op": "journal",
-            "text": "在桃园共誓，成为第四人。"
+            "text": "在桃园共誓，成为刘备麾下的第四人。"
           }
         ],
         "goto": "ty_ceremony"
       },
       {
-        "id": "self",
-        "text": "当场自荐",
-        "hint": "以武艺、技艺或口才换一个随从的名分",
+        "id": "decline",
+        "text": "不入此盟",
+        "hint": "谢过他的好意，自己走自己的路",
         "effects": [
-          {
-            "op": "addRelation",
-            "char": "guanyu",
-            "familiarity": 10,
-            "friendliness": 10
-          },
-          {
-            "op": "addRelation",
-            "char": "zhangfei",
-            "familiarity": 10,
-            "friendliness": 10
-          },
-          {
-            "op": "setFlag",
-            "name": "follower"
-          },
           {
             "op": "setVar",
             "name": "identity",
-            "value": "刘关张的随从"
-          },
-          {
-            "op": "setVar",
-            "name": "epilogue",
-            "value": "结义之后，你报了姓名，说自己愿意跟着他们。张飞说：「那今日起，你就是俺们的人了。」你没有跪下，但也没有走开。"
-          },
-          {
-            "op": "journal",
-            "text": "在桃园自荐，成为随从。"
-          }
-        ],
-        "goto": "ty_ceremony"
-      },
-      {
-        "id": "fund",
-        "text": "献礼助资",
-        "hint": "出钱操办这场结义，声望与人情双收",
-        "enabledIf": {
-          "var": "gold",
-          "gte": 20
-        },
-        "disabledHint": "需要钱财 ≥ 20",
-        "effects": [
-          {
-            "op": "addVar",
-            "name": "gold",
-            "amount": -20
-          },
-          {
-            "op": "addVar",
-            "name": "prestige",
-            "amount": 15
-          },
-          {
-            "op": "addRelation",
-            "char": "guanyu",
-            "familiarity": 5,
-            "friendliness": 10
-          },
-          {
-            "op": "addRelation",
-            "char": "zhangfei",
-            "familiarity": 5,
-            "friendliness": 15
+            "value": "涿郡独行客"
           },
           {
             "op": "setFlag",
-            "name": "patron"
+            "name": "stayed_independent"
           },
           {
             "op": "setVar",
-            "name": "identity",
-            "value": "桃园结义的出资人"
-          },
-          {
-            "op": "setVar",
-            "name": "epilogue",
-            "value": "乌牛白马的祭礼是你出钱置办的。张飞在园子里嚷了三次「今日的酒都是这位请的」。你没有跪下，但三个人的名字里，从此都记着你这个人情。"
+            "name": "ending_rank",
+            "value": "桃园三结义"
           },
           {
             "op": "journal",
-            "text": "出资操办了桃园结义。"
+            "text": "桃园里谢绝了刘备的邀请，没有入盟。"
           }
         ],
-        "goto": "ty_ceremony"
-      },
-      {
-        "id": "record",
-        "text": "静观记录",
-        "hint": "不改历史，只把它记住",
-        "effects": [
-          {
-            "op": "setFlag",
-            "name": "witness"
-          },
-          {
-            "op": "setVar",
-            "name": "epilogue",
-            "value": "你坐在席上，看着三个人跪下去。誓词的每一个字你都听清了，也记住了。没有人在意你没有跪。"
-          },
-          {
-            "op": "journal",
-            "text": "在桃园旁观结义，记下了全部誓词。"
-          }
-        ],
-        "goto": "ty_ceremony"
+        "goto": "ty_declined"
       }
     ]
   },
@@ -474,174 +619,276 @@
     "id": "ty_wrap",
     "location": "taoyuan",
     "text": "酒到后来，话渐渐少了。风把落花卷进席来，落在每个人的衣襟上。\n\n没有人去拂。",
-    "next": "ending_demo"
+    "next": "ending_four"
   },
   {
-    "id": "ty_watcher",
+    "id": "ty_declined",
     "location": "taoyuan",
-    "text": "没有人给你安排席位。你站在园子边上，夹在庄客和仆役中间。\n\n祭礼已备，青烟正起，三人立在案前。",
+    "text": "你退了一步。\n\n刘备看了你一会儿，没有再劝，只把手里那炷香插回案上。\n\n「路远，自己当心。」\n\n三个人在案前跪下去。",
+    "next": "ending_three"
+  },
+  {
+    "id": "ty_alive_three",
+    "location": "taoyuan",
     "onEnter": [
       {
         "op": "setVar",
         "name": "ending_rank",
-        "value": "旁观者"
+        "value": "桃园三结义"
       }
     ],
-    "choices": [
+    "text": "园子里摆了三张席。\n\n没有你的。\n\n刘备、关羽、张飞在案前跪下。誓词一句一句传过来，风把花瓣吹到你的鞋面上。\n\n没有人赶你走，也没有人叫你过去。",
+    "next": "ending_three"
+  },
+  {
+    "id": "ty_dead_oath",
+    "location": "taoyuan",
+    "onEnter": [
       {
-        "id": "record",
-        "text": "静观记录",
-        "hint": "听全誓词，看清每个人的反应",
+        "op": "setVar",
+        "name": "ending_rank",
+        "value": "关羽为长"
+      }
+    ],
+    "text": "张飞把三炷香插进案上的土里。\n\n「我三人今日结为兄弟，不求同年同月同日生，只愿同年同月同日死。」\n\n关羽念完，抬眼看你：「长幼还没定。」\n\n张飞已经挽起了袖子：「比武！谁赢谁当大哥！」",
+    "next": "ty_duel_1"
+  },
+  {
+    "id": "ty_duel_1",
+    "location": "taoyuan",
+    "challenge": {
+      "type": "quiz",
+      "title": "桃园比武·第一合",
+      "skill": "wuyi",
+      "prompt": "张飞当胸一拳打来，你——",
+      "options": [
+        "侧身卸力，顺势带他半步",
+        "硬接这一拳",
+        "后退三步避其锋芒",
+        "低头去抱他的腰"
+      ],
+      "answer": 0,
+      "success": {
+        "text": "你顺着他的力道一带，张飞收不住脚，自己踉跄了半步。\n\n「好！」他甩着手腕大笑，「有点门道！」",
         "effects": [
-          {
-            "op": "setFlag",
-            "name": "witness"
-          },
-          {
-            "op": "addRelation",
-            "char": "liubei",
-            "familiarity": 3
-          },
-          {
-            "op": "addRelation",
-            "char": "guanyu",
-            "familiarity": 3
-          },
           {
             "op": "addRelation",
             "char": "zhangfei",
-            "familiarity": 3
-          },
-          {
-            "op": "setVar",
-            "name": "epilogue",
-            "value": "你听见了全部誓词。刘备的声音不高，但每个字都咬得很实；关羽念到「背义忘恩」时抬了头；张飞把酒碗捏得咯咯响。没有人看见你。"
-          },
-          {
-            "op": "journal",
-            "text": "在园边旁观桃园结义，记下了誓词。"
+            "familiarity": 5,
+            "friendliness": 5
           }
         ],
-        "goto": "ending_demo"
+        "goto": "ty_duel_2"
       },
-      {
-        "id": "self",
-        "text": "当场自荐",
-        "hint": "从庄客中间站出来，换一面之缘",
+      "failure": {
+        "text": "你硬接了这一拳，退了两步，胸口发闷。\n\n张飞收了手：「力气差些，胆子不小。」",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "zhangfei",
+            "familiarity": 5
+          }
+        ],
+        "goto": "ty_duel_2"
+      }
+    },
+    "text": "张飞把外袍一脱，往地上一扔。"
+  },
+  {
+    "id": "ty_duel_2",
+    "location": "taoyuan",
+    "challenge": {
+      "type": "quiz",
+      "title": "桃园比武·第二合",
+      "skill": "wuyi",
+      "prompt": "关羽拔刀，刀风横扫，你——",
+      "options": [
+        "抢步贴近，不让他把刀抡开",
+        "横刀硬架",
+        "退开等他劈空",
+        "转身跑开"
+      ],
+      "answer": 0,
+      "success": {
+        "text": "你抢进半步，关羽的刀没抡开，只得收势。\n\n他看着你，眼里第一次有了笑意：「有点意思。」",
         "effects": [
           {
             "op": "addRelation",
             "char": "guanyu",
             "familiarity": 5,
             "friendliness": 5
-          },
-          {
-            "op": "addRelation",
-            "char": "zhangfei",
-            "familiarity": 10,
-            "friendliness": 10
-          },
-          {
-            "op": "setFlag",
-            "name": "follower"
-          },
-          {
-            "op": "setVar",
-            "name": "identity",
-            "value": "自荐于桃园的人"
-          },
-          {
-            "op": "setVar",
-            "name": "epilogue",
-            "value": "你从庄客中间站出来，报了姓名，说愿意相随。张飞看了你一眼，扔过来一只碗：「先坐下喝。」你就这样入了席——排在最后。"
-          },
-          {
-            "op": "journal",
-            "text": "在桃园自荐。"
           }
         ],
-        "goto": "ending_demo"
+        "goto": "ty_duel_3"
       },
-      {
-        "id": "disrupt",
-        "text": "搅局改史",
-        "hint": "挑拨、抢先结拜，或当场拦住他们",
-        "enabledIf": {
-          "any": [
-            {
-              "skill": "wuyi",
-              "levelGte": 3
-            },
-            {
-              "skill": "biancai",
-              "levelGte": 3
-            }
-          ]
-        },
-        "disabledHint": "需要武艺或辩才达到 3 级",
-        "effects": [
-          {
-            "op": "addVar",
-            "name": "history_drift",
-            "amount": 20
-          },
-          {
-            "op": "setFlag",
-            "name": "disrupted"
-          },
-          {
-            "op": "setVar",
-            "name": "epilogue",
-            "value": "你站了出来，说了那句不该说的话。"
-          },
-          {
-            "op": "journal",
-            "text": "在桃园搅局。"
-          }
-        ],
-        "goto": "ending_demo"
-      },
-      {
-        "id": "card",
-        "text": "事后投帖",
-        "hint": "今日不入席，明日再叩门",
+      "failure": {
+        "text": "刀风擦着肩头过去，你退了两步。\n\n关羽收刀：「胆气可嘉。」",
         "effects": [
           {
             "op": "addRelation",
-            "char": "zhangfei",
-            "familiarity": 10
-          },
-          {
-            "op": "setFlag",
-            "name": "card_sent"
-          },
-          {
-            "op": "setVar",
-            "name": "identity",
-            "value": "投帖于张飞庄上的人"
-          },
-          {
-            "op": "setVar",
-            "name": "epilogue",
-            "value": "当晚你没有留下。次日一早，你带着一张自己写的名帖，去了张飞庄上。门房看了你一眼，进去禀报了。你在门外等了很久。"
-          },
-          {
-            "op": "journal",
-            "text": "结义次日，赴张飞庄上投帖。"
+            "char": "guanyu",
+            "familiarity": 5
           }
         ],
-        "goto": "ending_demo"
+        "goto": "ty_duel_3"
       }
-    ]
+    },
+    "text": "关羽把刀从车上取下来，刀鞘上还沾着路上的土。"
   },
   {
-    "id": "ending_demo",
+    "id": "ty_duel_3",
     "location": "taoyuan",
-    "time": "夜里",
+    "challenge": {
+      "type": "quiz",
+      "title": "桃园比武·第三合",
+      "skill": "wuyi",
+      "prompt": "张飞的枪杆横压过来，关羽的刀从侧面跟上，你——",
+      "options": [
+        "先卸张飞的枪，再借势撞开刀背",
+        "硬接两人这一下",
+        "跳出圈外认输",
+        "喊一声停"
+      ],
+      "answer": 0,
+      "success": {
+        "text": "你卸了枪，肩头一撞，刀背偏开。两人同时退了半步。\n\n张飞把枪一扔：「不打了！这小子滑得很！」",
+        "effects": [
+          {
+            "op": "setFlag",
+            "name": "duel_won"
+          },
+          {
+            "op": "addVar",
+            "name": "prestige",
+            "amount": 10
+          }
+        ],
+        "goto": "ty_duel_result"
+      },
+      "failure": {
+        "text": "两股力道夹上来，你被掀翻在地。\n\n张飞一把把你拉起来，拍着你背上的土大笑：「有种！有种！」",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "zhangfei",
+            "familiarity": 5
+          }
+        ],
+        "goto": "ty_duel_result"
+      }
+    },
+    "text": "三炷香的青烟在案子上升起来。张飞和关羽对了一个眼色。"
+  },
+  {
+    "id": "ty_duel_result",
+    "location": "taoyuan",
+    "branches": [
+      {
+        "if": {
+          "flag": "duel_won"
+        },
+        "goto": "ty_duel_yield"
+      }
+    ],
+    "next": "ty_duel_guan",
+    "text": "三合已过，园子里静下来。"
+  },
+  {
+    "id": "ty_duel_yield",
+    "location": "taoyuan",
+    "text": "张飞把枪一扔，嚷道：「你赢了！大哥你来当！」\n\n关羽没有说话，只是看着你。\n\n你拍了拍衣上的土：「我年纪最轻，又是外乡人。这个大哥，该云长兄来当。」\n\n关羽看了你很久，才吐出两个字：「承让。」",
+    "next": "ty_dead_seat"
+  },
+  {
+    "id": "ty_duel_guan",
+    "location": "taoyuan",
+    "text": "关羽收刀入鞘。\n\n「承让。」\n\n张飞挠了挠头，倒也服气：「云长当大哥，俺没话说。」",
+    "next": "ty_dead_seat"
+  },
+  {
+    "id": "ty_dead_seat",
+    "location": "taoyuan",
+    "onEnter": [
+      {
+        "op": "setFlag",
+        "name": "sworn_three"
+      },
+      {
+        "op": "setVar",
+        "name": "identity",
+        "value": "桃园三结义·主事者"
+      },
+      {
+        "op": "addVar",
+        "name": "history_drift",
+        "amount": 10
+      },
+      {
+        "op": "journal",
+        "text": "在桃园与关张结义，比武之后关羽为长，实权在自己手里。"
+      }
+    ],
+    "text": "香插进土里，三拜之后，座次排定：关羽上首，张飞次之，你在末座。\n\n关羽没有多说场面话，只把刀横在膝上：「名分是名分。往后往哪走、打谁、投谁，你拿主意。」\n\n张飞一拍大腿：「对！他脑子好使！」",
+    "next": "ending_oath_brothers"
+  },
+  {
+    "id": "ty_dead_solo",
+    "location": "taoyuan",
+    "onEnter": [
+      {
+        "op": "setFlag",
+        "name": "lone_wolf"
+      },
+      {
+        "op": "setVar",
+        "name": "ending_rank",
+        "value": "独立行事"
+      },
+      {
+        "op": "journal",
+        "text": "桃园里没有自己的席位，独自离开。"
+      }
+    ],
+    "text": "园子里摆了两张席。\n\n没有你的。\n\n张飞看了你一眼，像是想说什么，最后只是把手一挥：「你……先看着罢。」\n\n他和关羽在案前跪下。誓词被风吹得断断续续。\n\n你站在园子最外边，背后是拴马的木桩。",
+    "next": "ending_solo"
+  },
+  {
+    "id": "ending_four",
+    "location": "taoyuan",
     "ending": {
-      "title": "序章·终",
-      "rank": "{ending_rank}",
-      "text": "桃园的花落了一地。\n\n{epilogue}\n\n—— Demo 到此结束。\n\n你以「{identity}」的身份走过了涿郡三日：钱财 {gold}，声望 {prestige}，历史偏移值 {history_drift}。桃园之后的路，还在后面。"
+      "title": "序章·终·桃园四结义",
+      "rank": "桃园四结义",
+      "text": "「不求同年同月同日生」——誓词念到这里，张飞的声音最大，关羽的最低，刘备的最稳。\n你跪在最末。三个人背对着你，谁也不回头。\n礼成之后，刘备把你扶起来，只说了四个字：「你是我的人。」\n关张与你抱拳平礼——不是义弟，是同袍。\n张飞散了庄上的钱粮，三日之内凑起数百乡勇。刘备带着这支队伍往北，去幽州投刘焉。\n你走在队伍里，回头看了一眼桃园。花已经落尽了。\n—— 序章·终 ——\n（钱财 {gold}，声望 {prestige}，历史偏移 {history_drift}）"
+    },
+    "text": "礼成。"
+  },
+  {
+    "id": "ending_three",
+    "location": "taoyuan",
+    "ending": {
+      "title": "序章·终·桃园三结义",
+      "rank": "桃园三结义",
+      "text": "桃园的席上，最终只坐了三个人。\n\n刘关张在案前跪下去，誓词一句一句传过来。风把花瓣吹到你的鞋面上，没有人替你拂。\n\n礼成之后，刘备邀你同行。你摇了头。\n\n出了涿郡，你去过范阳，也去过代郡。郡兵说你来得太晚，豪强的私兵问你有没有引荐，有一处连门都没让你进。\n\n你身上只剩一把从乱葬岗带出来的土。\n\n—— 序章·终 ——\n（钱财 {gold}，声望 {prestige}，历史偏移 {history_drift}）\n\n黄巾那边的事，还在后面（待续）。"
+    },
+    "text": "礼成。"
+  },
+  {
+    "id": "ending_oath_brothers",
+    "location": "taoyuan",
+    "ending": {
+      "title": "序章·终·关羽为长",
+      "rank": "关羽为长",
+      "text": "三合过去，你没有输。张飞把枪一扔，嚷着让你当大哥。\n关羽收刀而立，胡须上沾着一片桃花。「我年纪最轻，又是外乡人。这个大哥该云长兄来当。」他只回两个字：「承让。」\n座次排定：关羽上首，张飞次之，你末座。可事情都由你拿主意——关羽总先看你一眼，张飞嚷：「问他！」\n三人凑起的百来号人去投城外义军，头目只说：「来路不明，不敢收。」\n回程撞见那队兵痞：男人被踹进水沟，粟米被抢，草房被点火。领头的正是撞死刘备的人。你动手最快，关羽的刀还没出鞘，那人已经倒在你脚边。\n「杀了官军，就回不了头了。」「那就别回头。」\n七天之后你们走进黄巾的营寨。渠帅扔来三面黄旗，你成了最低级的军官——管十个人。\n—— 序章·终 ——\n（钱财 {gold}，声望 {prestige}，历史偏移 {history_drift}）"
+    },
+    "text": "礼成。"
+  },
+  {
+    "id": "ending_solo",
+    "location": "taoyuan",
+    "ending": {
+      "title": "序章·终·独行",
+      "rank": "独立行事",
+      "text": "你转身走了。身后誓词还在念，没有人叫住你。\n涿郡城门在你背后合上。你身上没有一个钱，也没有路引。\n走到第三日，你在官道边撞见那队兵痞。领头的那个，正是当日纵马撞死刘备的人。\n男人被按在地上，女人被拖进草棚，孩子在哭。你抄起路边的锄头。等他不动了，你才发现自己的手在抖。\n官军不会放过杀官军的人。你分了那户人家的粟米往南走，七天之后走进黄巾的营寨——一面黄旗，十个人。最低级的军官，从这儿开始。\n—— 序章·终 ——\n（钱财 {gold}，声望 {prestige}，历史偏移 {history_drift}）"
     },
     "text": "礼成。"
   }

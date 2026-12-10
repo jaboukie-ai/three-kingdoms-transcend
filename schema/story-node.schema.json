@@ -80,6 +80,14 @@
         { "type": "null" }
       ],
       "description": "剧情节点临时在场人物声明（在场人物系统）"
+    },
+    "entrances": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "街景招牌布局 id（web/js/entrances.js 的 LAYOUTS）。填了就把本节点的 choices 叠成街景建筑上的可点招牌，不渲染选项列表；没有对应布局时自动退回普通列表。choice 的 id 需与布局里的键一致"
     }
   },
   "allOf": [

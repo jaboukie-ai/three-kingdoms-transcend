@@ -35,6 +35,15 @@
 
   --shadow-panel: 0 22px 48px rgba(46, 26, 10, 0.28), 0 4px 10px rgba(46, 26, 10, 0.18);
   --shadow-float: 0 12px 30px rgba(46, 26, 10, 0.24);
+
+  /* 内容包主题入口：默认沿用既有纸墨配色，boot() 会用 manifest.theme 覆盖。 */
+  --sg-accent: var(--vermillion);
+  --sg-bg-top: var(--paper-0);
+  --sg-bg-bottom: var(--paper-2);
+  --sg-panel: var(--paper-0);
+  --sg-text: var(--ink);
+  --sg-muted: var(--ink-faint);
+  --sg-font: var(--font-body);
 }
 
 /* ---------- 纸面板 ---------- */
@@ -43,10 +52,9 @@
   position: relative;
   border: 2px solid rgba(59, 42, 28, 0.88);
   border-radius: 3px;
-  background:
-    linear-gradient(168deg, rgba(252, 247, 236, 0.98) 0%, rgba(244, 232, 208, 0.98) 58%, rgba(235, 218, 188, 0.98) 100%);
+  background: linear-gradient(168deg, var(--sg-panel) 0%, var(--sg-bg-bottom) 100%);
   box-shadow: var(--shadow-panel), inset 0 0 0 1px rgba(185, 139, 69, 0.42);
-  color: var(--ink);
+  color: var(--sg-text);
 }
 
 .panel::before {
@@ -281,10 +289,10 @@
   padding: 9px 22px;
   border: 1px solid rgba(59, 42, 28, 0.72);
   border-radius: 2px;
-  background: linear-gradient(180deg, #f9f1de 0%, #ecd9b7 100%);
+  background: linear-gradient(180deg, var(--sg-panel) 0%, var(--sg-bg-bottom) 100%);
   box-shadow: 0 2px 0 rgba(59, 42, 28, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.42);
-  color: var(--ink);
-  font-family: var(--font-body);
+  color: var(--sg-text);
+  font-family: var(--sg-font);
   font-size: 16px;
   letter-spacing: 0.12em;
   transition: transform 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out), background 0.16s;
@@ -302,8 +310,8 @@
 }
 
 .btn--primary {
-  border-color: #5d1b14;
-  background: linear-gradient(180deg, #a83a2b 0%, #87251c 55%, #6f1d16 100%);
+  border-color: var(--sg-accent);
+  background: var(--sg-accent);
   color: #f9ecd0;
   box-shadow: 0 3px 0 rgba(74, 20, 14, 0.45), inset 0 0 0 1px rgba(233, 196, 133, 0.35);
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
@@ -412,7 +420,7 @@
   height: 24px;
   margin-top: 2px;
   border-radius: 2px;
-  background: var(--vermillion);
+  background: var(--sg-accent);
   color: #f9ecd0;
   font-family: var(--font-ui);
   font-size: 13px;

@@ -5,7 +5,7 @@
 - 入口：`web/index.html`
 - 剧情：`content/sanguo/`（改后需重新打包，见第五节）
 - 运行时：原生 JavaScript，无框架、无构建步骤
-- 存档：浏览器 `localStorage`，可导出 / 导入 JSON
+- 存档：正式档存浏览器 `localStorage`，可导出 / 导入 JSON；调试预览只用内存，绝不碰正式档
 
 ---
 
@@ -76,6 +76,7 @@ web/
 │  ├─ core.js            剧情引擎（条件、效果、变量、技能、关系、结局）
 │  ├─ save.js            存档槽、localStorage、导出 / 导入
 │  ├─ scenes.js          场景层：背景图优先，缺图回退程序化 SVG
+│  ├─ entrances.js       街景招牌：把节点 choices 叠到街景建筑上（可选，见 4.7.1）
 │  ├─ audio.js           WebAudio 音效
 │  └─ ui.js              界面渲染、输入、标题 / 创建 / 结局 / 弹窗
 ├─ data/
@@ -134,11 +135,11 @@ web/
 
 | 项 | 内容 |
 | --- | --- |
-| 职责 | 剧情引擎：内容包解析、初始状态、条件求值、效果应用、节点进入、选项、挑战、结局、存档校验 |
-| 对外接口 | 全局 `SG` 上挂 `buildPack`、`newState`、`StoryEngine`、`evalCondition`、`applyEffects`、`validateSave`、`formatValue`、`renderTemplate` 等 |
+| 职责 | 剧情引擎：内容包解析、初始状态、条件求值、效果应用、节点进入、选项、挑战原子提交、送礼结算、结局、存档校验与 v1 旧档迁移 |
+| 对外接口 | 全局 `SG` 上挂 `buildPack`、`newState`、`writeDay`、`SUPPORTED_FORMAT_VERSION`、`giftsFor`、`StoryEngine`（含 `gameDay` getter、`answerChallenge(index,{deferGoto:true})`、`commitChallenge(token)`、`availableGifts(entry)`、`giveGift(entry,itemId)`）、`evalCondition`、`applyEffects`、`validateSave` 等 |
 | 依赖 | 只依赖 `window.SG_CONTENT_PACKS` 的内容数据，不依赖 DOM |
-| 数据 | 状态对象含 `player`、`flags`、`vars`、`skills`、`items`、`relations`、`log`、`current`、`day/time` 等；不直接写存储 |
-| 异常 | 未知节点、无效选项、条件引用缺失会抛错；`validateSave` 对坏档返回错误列表 |
+| 数据 | 状态对象含 `vars`、`flags`、`skills`、`items`、`relations`、`visited`、`log`、`steps`、`day` 等；`state.day` 是天数唯一权威，`vars.day` 只作内容兼容镜像；不直接写存储 |
+| 异常 | 未知节点、无效选项、条件引用缺失会抛错；`giveGift` 对不可用礼物返回 `{ok:false,reason}` 且零状态变更；`validateSave` 对坏档 / 未来版本返回可直接展示的中文原因，对 v1 旧档原地迁移 |
 | 验证 | `node web/tests/engine.test.cjs`（纯 Node，无需浏览器） |
 | 修改 | 改条件/效果语义必须同步 `docs/内容格式v0.1.md` 与 `web/tests/engine.test.cjs`，避免行为与契约分叉 |
 
@@ -146,25 +147,46 @@ web/
 
 | 项 | 内容 |
 | --- | --- |
-| 职责 | 存档槽管理：自动存档 + 4 个手动槽；localStorage 读写；坏档校验；导出 / 导入 JSON |
-| 对外接口 | `SG.SaveStore`：`write(pack, slot, state, summary)`、`read(pack, slot)`、`listMetas(pack)`、`latest(pack)`、`remove(slot)`、`exportText(pack, state)`、`importText(pack, text)`、`available` |
-| 依赖 | `core.js` 的 `validateSave`、`formatValue` |
-| 数据 | key 前缀 `sanguo.web.save.v1.`；槽位 `auto`、`1`–`4`；值为 `{formatVersion, packId, packVersion, savedAt, summary, state}` |
-| 异常 | localStorage 不可用时退回内存存储（关页即丢），界面会提示；导入非法 JSON / 版本不符会拒绝并提示 |
-| 验证 | 冒烟测试覆盖手动存档、读档确认、读档回节点；导出/导入可在功能菜单里人工验证 |
-| 修改 | 改存档结构时提升 `version` 并在 `validateSave` 里兼容旧档 |
+| 职责 | 存档槽管理：自动存档 + 4 个手动槽；正式档读写 localStorage；预览档独立内存；坏档与版本校验；导出 / 导入 JSON |
+| 对外接口 | `SG.SaveStore`：`setPreviewMode(bool)`、`write(pack, slot, state, summary)`、`read(pack, slot, opts)`、`meta`、`listMetas(pack, opts)`、`latest(pack, opts)`、`remove`、`clearAll`、`exportText`、`importText`、`available`、`usedMemory`、`isPreview`；`read/meta/listMetas/latest` 的 `opts.mode='formal'` 可只读正式档（供标题「继续上次」使用） |
+| 依赖 | `core.js` 的 `validateSave`、`SUPPORTED_FORMAT_VERSION` |
+| 数据 | key 前缀 `sanguo.web.save.v1.`；槽位 `auto`、`1`–`4`；当前值为 `{formatVersion:'0.1', packId, packVersion, savedAt, summary, state}`；上一版 `formatVersion:'1'` 的旧档会在读取时自动迁移。预览态使用独立 `Map`，不调用 localStorage |
+| 返回 | `write()` 返回 `{ok, persisted, error, data, slot, preview}`；本地写入后会回读校验；失败降级内存时 `persisted=false` 并带中文原因 |
+| 异常 | 槽位元数据区分 `empty`（空档）、`corrupt`（损坏）、`incompatible`（版本不兼容）、`invalid`（结构异常）；损坏、跨包、packVersion 不符、关键字段残缺一律禁止读取 |
+| 验证 | `node web/tests/engine.test.cjs` 覆盖预览隔离、落盘结果、v1 旧档迁移与坏档拦截；浏览器里可在功能菜单人工验证 |
+| 修改 | 提升存档格式时同步 `core.js` 的 `SUPPORTED_FORMAT_VERSION` 与 `validateSave`；v1 旧档必须保持可自动迁移，其他版本需显式声明兼容策略 |
+
+#### 存档行为约定（务必遵守）
+
+1. **预览隔离**：带 `?shot=`、`?panel=`、`?instant=`、`?speed=`、`?name=`、`?gender=`、`?ending=`、`?menu=` 等调试参数进入的都是预览态。页面左下角常驻显示「预览模式 · 仅内存保存 · 不影响正式存档」；预览读写只走内存，正式槽位（含标题「继续上次」）始终只读正式档。
+2. **写入结果可见**：只要正式档没能真正落盘（隐私模式 / 配额满 / 回读不一致），左下角常驻显示「仅内存保存，关闭页面后丢失」；手动存档也会明确提示未写入本机。一次性 toast 不承担此告知责任。
+3. **旧档迁移 + 坏档严格拦截**：上一版 `formatVersion:'1'` 的存档会在 `validateSave()` 内安全迁移后读取——结构可辨认才动手，缺 `state.day` 时从 `vars.day` 补齐（无镜像则取第 1 日），并写回 `formatVersion:'0.1'`。真正损坏的 JSON、跨内容包（`packId` 不符）、`packVersion` 不匹配、`formatVersion:'9.9'` 这类未来版本、关键字段类型错误仍一律拒绝且不允许强制读取；弹窗会显示空档 / 损坏 / 版本不兼容 / 数据异常的具体原因。
+4. **挑战原子提交**：答题后只显示结果文字，此时不发奖、不跳节点、不自动存档；玩家点「继续」时引擎在同一同步方法里发奖 + 跳转，并只写一次存档。中途刷新 / 返回标题视为未领奖，重来不会重复发奖；待提交期间手动存档会被拒绝。
+5. **天数唯一源**：`state.day` 是唯一权威；节点 `day` 字段与内容中的 `addVar day` 都写入它，`vars.day` 仅是兼容镜像。界面横幅、存档摘要、标题按钮、存档弹窗、日志一律读 `state.day`（经 `engine.gameDay`）。
 
 ### 4.7 `web/js/scenes.js`
 
 | 项 | 内容 |
 | --- | --- |
-| 职责 | 场景层。优先加载 `web/assets/backgrounds/<背景id>/` 的 AI 背景图（`<picture>` 按屏幕比例选 desktop / tablet / phone 三端之一）；缺图或加载失败时回退 SVG 程序化绘制 15 个场景（官道、街市、医馆、乱葬岗、招贤榜、酒肆、桃园、客栈、青楼、民房、内城、城门、涿县酒肆、赌场、乞所） |
-| 对外接口 | `SG.Scenes.init(root)`、`SG.Scenes.show(key, {instant})`、`SG.Scenes.specFor(key)`、`SG.SCENE_NAMES`；SVG 版每幕是 `{art(t), particles, wash}` |
+| 职责 | 场景层。背景图目录由内容包 `locations[].backgroundImage` 决定（缺字段回退到地点 ID），优先加载 `web/assets/backgrounds/<背景id>/` 的 AI 背景图（`<picture>` 按屏幕比例选 desktop / tablet / phone 三端之一）；缺任一变体或加载失败时回退 SVG 程序化绘制 15 个场景（官道、街市、医馆、乱葬岗、招贤榜、酒肆、桃园、客栈、青楼、民房、内城、城门、涿县酒肆、赌场、乞所） |
+| 对外接口 | `SG.Scenes.configure(pack)`、`SG.Scenes.init(root)`、`SG.Scenes.show(key, {instant})`、`SG.Scenes.specFor(key)`、`SG.SCENE_NAMES`；`boot()` 会用 `app.pack` 调用一次 `configure()`。SVG 版每幕是 `{art(t), particles, wash}` |
 | 依赖 | 背景图由 `tools/build-web-content.mjs` 复制进来；无图时全部内联 SVG，离线可用 |
-| 数据 | 无持久化 |
-| 异常 | 未知场景退回 `zhuo_road`；背景图 1.5 秒未加载完先显示 SVG，加载成功再替换；图片 404 直接回退 SVG，不报错 |
+| 数据 | 无持久化；`backgroundImage -> 目录名` 映射只在内存中 |
+| 异常 | 未知场景退回 `zhuo_road`；先铺 SVG 再探测三端变体，任一缺图 / 404 / 1.5 秒超时都保持 SVG，不会给手机端留下失败的 `phone.png`；探测全部成功才无闪烁替换为 `<picture>` |
 | 验证 | 桌面（1440×900）与手机（390×844）截图：有图时用图、无图时 SVG；`node --check web/js/scenes.js` |
 | 修改 | 换美术：放图到 `content/sanguo/backgrounds/<id>/background.png` 并跑裁切/构建脚本；改 SVG 则替换 `SCENES`，保持 `show` 接口不变 |
+
+### 4.7.1 `web/js/entrances.js`（街景招牌）
+
+| 项 | 内容 |
+| --- | --- |
+| 职责 | 把节点 `choices` 从卡片里搬到画面上：在街景建筑/城门的位置叠一排可点的木质招牌（医馆、乞所、客栈、青楼、酒肆、赌场、民房、内城、出城）。节点写了 `entrances` 才启用，没写的节点照旧用选项列表 |
+| 对外接口 | `SG.Entrances`：`has(layoutId)`、`show(layoutId, items, onPick)` → 返回按钮数组（顺序与 `items` 一致，数字键 1–9 靠它映射）、`hide()`、`place()`、`isActive()`、`buttons()` |
+| 坐标 | `LAYOUTS.<layoutId>.wide / .narrow`，值是**基准图 1920×1080 上的像素** `[x, y]`（招牌顶边中心）。`wide` 给桌面/平板（同一张图的两档尺寸），`narrow` 给竖屏手机（`phone.png` 是整图中段裁切，可见基准 x 约 656–1264）。键是 choice 的 `id` |
+| 映射 | 按 `scenes.js` 里 `<picture>` 的 media 分支选规格（`max-aspect-ratio: 4/5` → 1080×1920，`max-width: 1024px` → 1366×768，否则 1920×1080），再用 `cover` 居中裁切把基准图坐标换算成屏幕坐标，`--k`（基准图 1px = 多少屏幕 px）写到 `.entrance-layer` 上驱动字号；落位后按牌子的真实宽高夹一次，窄屏也不会跑出画面 |
+| 逻辑边界 | 只换呈现：`enabledIf` / `disabledHint` / `goto` 全走引擎，锁着的牌子只 `toast` 提示；`body.is-hub` 让旁白卡退到最下沿 |
+| 验证 | `node tools/web-smoke.mjs`：桌面与手机各查「9 块招牌、全部在屏内、`elementFromPoint` 可点中、不压旁白卡、点酒肆进 `tavern_enter`」 |
+| 修改 | 加新布局：在 `LAYOUTS` 加一项（wide/narrow 两份坐标），内容节点填同名 `entrances`；调坐标先用 `build/sign-preview.py` 把牌子画到背景图上核对 |
 
 ### 4.8 `web/js/audio.js`
 
@@ -199,10 +221,10 @@ web/
 
 | 项 | 内容 |
 | --- | --- |
-| 职责 | 所有界面行为：打字机、对话/独白/旁白三卡互斥（`setCard()` 收 `dialogue` / `thought` / `narration`）、立绘与说话人签（主角也按节点 `portrait` 取立绘，无图才回退文字圆章）、选项/挑战、标题、创建、结局、功能菜单、存档/人物/日志弹窗、输入绑定、自动存档、调试参数；并负责演出编排（先解析 `effects.js`，纯演出节点收卡自动前进、无正文但有选项时收起空正文区） |
-| 对外接口 | `SG.boot()`；调试用 `window.__SG`（`app`、`startNewGame`、`loadState`、`choose`、`advance`、`returnToTitle`） |
-| 依赖 | `core.js`、`save.js`、`scenes.js`、`audio.js`、`effects.js` |
-| 数据 | 只经 `SaveStore` 读写存档；不直接碰 localStorage |
+| 职责 | 所有界面行为：打字机、对话/独白/旁白三卡互斥（`setCard()` 收 `dialogue` / `thought` / `narration`）、立绘与说话人签、选项/挑战、标题、创建、结局、功能菜单、存档/人物/日志弹窗、输入绑定、自动存档、调试参数；演出编排（先解析 `effects.js`，纯演出节点收卡自动前进）；街景招牌（`syncEntrances()` 在 `showNode()` 里切成招牌模式，`renderActions()` 只把数字键映射接上）；送礼只调用引擎 `availableGifts()` / `giveGift()`，UI 不再拼效果；场景切换与读档时 `resetNodeFlow()` 作废旧演出，弹窗有焦点进入 / 归还与 Tab 陷阱 |
+| 对外接口 | `SG.boot()`；调试用 `window.__SG`（`app`、`choose`、`advance`、`goNode`、`pendingToken()`、`commitChallenge(token)` 等） |
+| 依赖 | `core.js`、`save.js`、`scenes.js`、`entrances.js`、`audio.js`、`effects.js`；`boot()` 会把 `manifest.theme` 映射为 CSS 变量并调用 `SG.Scenes.configure(app.pack)` |
+| 数据 | 只经 `SaveStore` 读写存档；不直接碰 localStorage；主题与背景映射只在内存 / CSS 变量中 |
 | 异常 | 节点引用坏、立绘缺失时退回文字圆章并在控制台告警，不崩页面 |
 | 验证 | `node tools/web-smoke.mjs`（真实 Chrome 点击 + 截图）与 `node tools/web-mobile-test.mjs`（触摸/横屏/小屏） |
 | 修改 | 改卡片结构时同步 `E` 表、CSS 与两个测试脚本 |
@@ -233,16 +255,17 @@ web/
 | --- | --- |
 | 职责 | 纯 Node 引擎测试：条件、效果、两条主线、全部节点可达、存档校验、立绘文件检查 |
 | 依赖 | `../data/sanguo.js`、`../js/core.js`、`../js/save.js` |
-| 验证 | `node web/tests/engine.test.cjs`，输出「全部通过：11 组断言」 |
+| 验证 | `node web/tests/engine.test.cjs`，输出「全部通过：23 组断言」 |
 
 ### 4.14 `tools/build-web-content.mjs`
 
 | 项 | 内容 |
 | --- | --- |
-| 职责 | 读取 `content/sanguo/`，校验并生成 `web/data/sanguo.js` |
-| 用法 | `node tools/build-web-content.mjs` |
+| 职责 | 读取 `content/sanguo/`，按 `schema/*.json` 轻量校验后生成 `web/data/sanguo.js`，并复制背景图 / 检查立绘引用 |
+| 用法 | `node tools/build-web-content.mjs`（纯 Node、零新依赖，不引入 ajv） |
+| 校验 | 内置轻量 JSON Schema 校验器覆盖 `$ref`（本地 `#/$defs` 与 `https://sanguochuanyuelu.local/schema/` 映射到本地文件）、`type`、`required`、`properties`、`items`、`enum`、`const`、`additionalProperties` / `unevaluatedProperties`、`oneOf` / `anyOf` / `allOf` / `not`、`pattern`、`minimum` / `maximum`、`minItems` / `maxItems`、`contains`；校验 manifest、四张表逐行、story 每节点 |
 | 输出 | 节点数、连接数、体积；成功退出码 0 |
-| 异常 | 缺文件、坏 JSON、坏引用时打印文件与字段并以非零退出 |
+| 异常 | 缺文件、坏 JSON、schema 不符、坏引用、`manifest.startNode` 指向不存在节点时打印具体文件与路径并以非零退出 |
 
 ### 4.15 `tools/prepare-web-portraits.py`
 
@@ -263,6 +286,10 @@ web/
 | `tools/web-mobile-test.mjs` | 真实触摸：轻点继续、轻点选项、360×640 / 844×390 / 1024×768 布局 | `node tools/web-mobile-test.mjs` |
 | `tools/verify-effects.mjs` | 剧情文本体检：统计纯演出节点、纯选项节点、特效与场景分布，报出无效种类和会漏到正文的标记 | `node tools/verify-effects.mjs` |
 | `tools/verify-performance.mjs` | 真实 Chrome 演出验收：黑幕淡入白光、场景出现、纯演出节点不显示空白卡、制作标记不外泄、连点 70 次无空白卡/无报错 | `node tools/verify-performance.mjs` |
+| `tools/qa-routes.mjs` | 真实点击：从标题开新档，按「路线要点 + 好感最大/最小」自动选择，走通桃园四档结局（四结义 / 三结义 / 关羽为长 / 独立行事）并核对 `ending`、档位、身份、关键 flag 与历史偏移 | `node tools/qa-routes.mjs` |
+| `tools/qa-acceptance.mjs` | 在场人物系统验收：卡片条、人物菜单、拜访态、送礼、详情、模态互斥、三端布局（47/49，2 项历史失败见脚本输出） | `node tools/qa-acceptance.mjs` |
+| `tools/qa-save-fix.mjs` | 存档隔离 / 写入结果 / 挑战原子提交 / 日期唯一源验收 | `node tools/qa-save-fix.mjs` |
+| `tools/qa-batch-d.mjs` | 批次 D 质量门：新增能力复核 + 四项重试 + 打包校验反例 | `node tools/qa-batch-d.mjs` |
 | `tools/cdp.mjs` | 极简 Chrome DevTools Protocol 封装，供上面几个浏览器测试复用 | 被调用 |
 
 浏览器测试会启动本机 Chrome / Edge 的无头实例，使用临时用户目录，不碰你的日常浏览器数据。截图输出到 `build/web-shots/`；演出验收的截图在 `build/perf-shots/`（这两个目录都是可再生成的，已在 `.gitignore` 里排除）。
@@ -273,7 +300,7 @@ web/
 
 - 内容包：`content/sanguo/manifest.json`，`story/` 下按章分文件。
 - 节点字段：`id`、`speaker`、`portrait`、`text`、`choices`、`next`、`effects`、`conditions`、`challenge`、`ending` 等，完整契约见 `docs/内容格式v0.1.md` 与 `schema/`。
-- 序章共 137 个节点、1 个结局节点；救人线接桃园，拦官军线以「野民」身份入城，继续涿县城探索。乞所休息后会经过 `shelter_clothes_change` 节点，主角由现代短袖换成破旧布衣。
+- 序章共 182 个节点、4 个结局节点。救人线接桃园；拦官军线以「野民」身份入城，走专属的第二三日（`story/07_dead_course.json`）再进桃园。桃园按「刘备活/死 × 关张情分够/不够」四档收束：桃园四结义 / 桃园三结义 / 关羽为长 / 独立行事。乞所休息后会经过 `shelter_clothes_change` 节点，主角由现代短袖换成破旧布衣。
 - 玩家姓名与性别只影响称呼和少量分支，不改变主线。
 - 条件 / 效果语义由 `core.js` 实现；`skill levelGte` 按技能等级比较（不是经验值）。
 
@@ -296,7 +323,16 @@ node tools/build-web-content.mjs
 网页使用系统字体栈：楷体（标题）、宋体/思源宋体（正文）。没装楷体的系统会退回宋体，不影响可读性，也不联网加载字体。
 
 **存档在哪？换电脑怎么办？**
-存在当前浏览器的 `localStorage`，按浏览器 + 文件路径隔离。换浏览器、换电脑、清理浏览器数据都会丢失。用「功能 → 存档 → 导出当前存档」保存 JSON，在新环境「导入存档文件」恢复。
+正式档存在当前浏览器的 `localStorage`，按浏览器 + 文件路径隔离。换浏览器、换电脑、清理浏览器数据都会丢失。用「功能 → 存档 → 导出当前存档」保存 JSON，在新环境「导入存档文件」恢复。
+
+**左下角的角标是什么意思？**
+「预览模式 · 仅内存保存 · 不影响正式存档」表示当前是通过 `?shot=` 等调试链接进入的预览，存档只在内存里，关页即丢，正式档未被读写。「仅内存保存，关闭页面后丢失」表示正式档写入本机失败（例如隐私模式），本次进度同样关页即丢。两者都会常驻显示，不会几秒后消失。
+
+**答完题还没点继续时刷新了，会重复领奖吗？**
+不会。答题时只显示结果文字，奖励、跳转和存盘都留到点「继续」时一次性完成；刷新或返回标题等于放弃这次答题，可重新作答，不会重复结算。
+
+**读档提示版本不兼容怎么办？**
+先看清提示原因：`formatVersion:'1'` 的旧档属于**可安全迁移**范围，读取时会自动补齐 `state.day` 并写回当前的 `formatVersion:'0.1'`，剧情进度、物品与好感都保留，不需要手动转换。真正会被拒绝的是损坏 JSON、跨内容包（`packId` 不一致）、`packVersion` 不符、关键字段残缺，或来自更高版本（如 `9.9`）的档——运行时会给出中文原因且不读取，以免破坏进度。遇到这类档，请确认网页与内容包（`web/data/sanguo.js`）是同一版本，再用旧版本打开并导出 JSON 备份。
 
 **手机上没有声音。**
 iOS / Android 要求用户先触摸页面才允许音频。点一下屏幕再开音效即可；剧情不依赖声音。
@@ -316,9 +352,9 @@ iOS / Android 要求用户先触摸页面才允许音频。点一下屏幕再开
 
 - 只在 Windows 上的 Chrome / Edge 无头与有头环境验证过；Safari、Firefox、旧版 Android WebView 未完整验证。
 - 立绘是「白底转透明」而不是专业抠图，深色衣服边缘在浅色背景上可能有一圈极淡白边。
-- 场景默认是程序化 SVG；放入 AI 背景图后自动改用背景图，但**15 张图尚未全部出图**，此时按场景逐张回退。
+- 背景图目录由 `locations[].backgroundImage` 配置（缺省回退地点 ID），当前 15 个场景的三端图已齐；任一端缺图、加载失败或探测超时，该场景会自动回退到程序化 SVG。换图或改目录名需同步 `locations.json` 并重跑 `prepare-web-backgrounds.py` + `build-web-content.mjs`。
 - 没有 BGM、没有语音、没有过场动画。
-- 存档是浏览器本地存储，不是云存档；清理浏览器数据会丢失，需手动导出备份。
+- 存档是浏览器本地存储，不是云存档；清理浏览器数据会丢失，需手动导出备份。调试深链启动的预览档只在内存中，与正式档完全隔离。
 - 没有 PWA / 离线安装清单；离线可用是因为所有资源都在本地文件夹，不是 Service Worker。
 - 没有多语言；界面与剧情均为简体中文。
 

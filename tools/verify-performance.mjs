@@ -65,6 +65,9 @@ const STATE = `JSON.stringify((() => {
   const text = (textEl && textEl.textContent || '').trim();
   const allButtons = panel ? panel.querySelectorAll('.story-actions button').length : 0;
   const buttons = panel ? panel.querySelectorAll('.story-actions button:not([disabled])').length : 0;
+  // 街景招牌也是入口：只在画面上，不在卡片的 .story-actions 里
+  const signs = document.querySelectorAll('.entrance-sign').length;
+  const signsEnabled = document.querySelectorAll('.entrance-sign:not([disabled]):not(.is-locked)').length;
   const overlays = [...document.querySelectorAll('.effect-overlay')].map(o => ({
     color: getComputedStyle(o).backgroundColor,
     opacity: Number(getComputedStyle(o).opacity),
@@ -78,6 +81,8 @@ const STATE = `JSON.stringify((() => {
     text,
     buttons,
     allButtons,
+    signs,
+    signsEnabled,
     bodyHidden: !!body && getComputedStyle(body).display === 'none',
     groupHidden: !!g && g.hidden,
     narrationHidden: !!n && n.hidden,
@@ -150,7 +155,7 @@ check('没有裸露的“道具触发”字样', !/道具触发/.test(s3.text), 
 console.log('\n[4] county_city_hub：城内指路');
 await open('?shot=county_city_hub&instant=1');
 const s4 = await state();
-check('9 个去处（赌场因钱不够被禁用）', s4.allButtons === 9 && s4.buttons === 8, `全部${s4.allButtons} 可点${s4.buttons}`);
+check('9 块招牌取代选项列表（赌场因钱不够被锁）', s4.signs === 9 && s4.signsEnabled === 8 && s4.allButtons === 0, `招牌${s4.signs} 可点${s4.signsEnabled} 卡内按钮${s4.allButtons}`);
 check('没有裸露的制作标记', !s4.markers);
 
 // ---------- 5. 连续推进：全程不出现空白卡片 ----------
@@ -161,9 +166,9 @@ const seen = new Set();
 for (let i = 0; i < 70; i += 1) {
   const s = await state();
   seen.add(s.node);
-  if (s.visible && s.textLen === 0 && s.buttons === 0) bad.push({ i, node: s.node, kind: s.cardKind });
+  if (s.visible && s.textLen === 0 && s.buttons === 0 && s.signs === 0) bad.push({ i, node: s.node, kind: s.cardKind });
   if (s.markers) bad.push({ i, node: s.node, markers: s.text.slice(0, 80) });
-  if (s.buttons > 0) await cdp.evalJS('window.__SG.choose(0)');
+  if (s.buttons > 0 || s.signsEnabled > 0) await cdp.evalJS('window.__SG.choose(0)');
   else await cdp.evalJS('window.__SG.advance(); window.__SG.finishTyping();');
   await sleep(180);
 }

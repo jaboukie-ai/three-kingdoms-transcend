@@ -9,6 +9,8 @@
 
   const MAX_BRANCH_HOPS = 64;
   const PLACEHOLDER = /\{([a-z][a-z0-9_.]*)\}/g;
+  /** 运行时支持的存档格式版本（与内容包 manifest.formatVersion 对齐）。 */
+  const SUPPORTED_FORMAT_VERSION = '0.1';
 
   /** 30 -> "30"；30.5 -> "30.5"；最多两位小数。 */
   function formatValue(value) {
@@ -89,6 +91,8 @@
         ending: n.ending ?? null,
         present: n.present ?? null,
         visitEnd: !!n.visitEnd,
+        // 街景招牌布局 id：只是呈现开关，不参与剧情判定
+        entrances: n.entrances ?? null,
         sourceFile: n.__source || '',
       };
       nodes.set(node.id, node);
@@ -114,7 +118,19 @@
     };
   }
 
-  /** 新开一局：变量取定义初值，技能全 0。 */
+  /**
+   * 天数唯一权威写入口：只写 state.day，vars.day 仅作为内容兼容镜像。
+   * 非法值（非数字 / 非正数）一律忽略，避免把界面天数推进到 NaN。
+   */
+  function writeDay(state, raw) {
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n <= 0) return false;
+    state.day = n;
+    if (Object.prototype.hasOwnProperty.call(state.vars, 'day')) state.vars.day = n;
+    return true;
+  }
+
+  /** 新开一局：变量取定义初值，技能全 0；天数从 vars.day 初值落到 state.day。 */
   function newState(pack, playerName, genderId) {
     const vars = {};
     for (const [id, def] of pack.variables) {
@@ -124,7 +140,7 @@
     for (const id of pack.skills.keys()) skills[id] = { exp: 0 };
     if (playerName != null && Object.prototype.hasOwnProperty.call(vars, 'player.name')) vars['player.name'] = playerName;
     if (genderId != null && Object.prototype.hasOwnProperty.call(vars, 'player.gender')) vars['player.gender'] = genderId;
-    return {
+    const state = {
       currentNode: '',
       chapter: null,
       location: null,
@@ -140,6 +156,8 @@
       log: [],
       steps: 0,
     };
+    writeDay(state, vars.day);
+    return state;
   }
 
   function findVariable(pack, name) {
@@ -266,6 +284,13 @@
         case 'setVar': {
           const def = findVariable(pack, fx.name);
           if (!def) break;
+          // day 是 state.day 的专属通道；vars.day 只保留只读镜像，绝不驱动界面。
+          if (fx.name === 'day') {
+            if (!writeDay(state, fx.value)) break;
+            changed = true;
+            if (def.display) notice(`${def.name}：${formatValue(state.day)}`, !!def.display);
+            break;
+          }
           const value = def.kind === 'number' ? (typeof fx.value === 'number' ? fx.value : Number(fx.value) || 0) : formatValue(fx.value);
           state.vars[fx.name] = value;
           changed = true;
@@ -275,6 +300,16 @@
         case 'addVar': {
           const def = findVariable(pack, fx.name);
           if (!def || def.kind !== 'number') break;
+          if (fx.name === 'day') {
+            const delta = Number(fx.amount);
+            if (!Number.isFinite(delta)) break;
+            const current = state.day != null ? Number(state.day) : Number(state.vars.day) || 0;
+            const next = clamp(current + delta, def.min == null ? null : Number(def.min), def.max == null ? null : Number(def.max));
+            if (Math.abs(next - current) < 1e-9 || !writeDay(state, next)) break;
+            changed = true;
+            if (def.display) notice(`${def.name} ${delta >= 0 ? '+' : '−'}${formatValue(Math.abs(delta))}`, false);
+            break;
+          }
           const current = typeof state.vars[fx.name] === 'number' ? state.vars[fx.name] : 0;
           const next = clamp(current + Number(fx.amount), def.min == null ? null : Number(def.min), def.max == null ? null : Number(def.max));
           if (Math.abs(next - current) < 1e-9) break;
@@ -426,6 +461,9 @@
       this.visiting = false;
       this.visitNode = null;
       this.mainNodeId = null;
+      // 挑战原子提交：答题只登记事务，点“继续”时一次性发奖 + 跳转 + 存盘。
+      this._pendingChallenge = null;
+      this._challengeTokenSeq = 0;
     }
 
     on(type, handler) {
@@ -452,6 +490,12 @@
       return playerNameOf(this.state);
     }
 
+    /** 界面/摘要/日志读取天数的唯一入口。 */
+    get gameDay() {
+      const day = this.state.day;
+      return typeof day === 'number' && Number.isFinite(day) && day > 0 ? day : null;
+    }
+
     /** 活动节点：拜访态用拜访游标，主线用主游标。所有推进方法都读它。 */
     get activeNode() {
       return this.visiting ? this.visitNode : this.current;
@@ -474,6 +518,7 @@
 
     start() {
       this.ended = false;
+      this._pendingChallenge = null; // 换局即作废未提交事务
       this.enterNode(this.pack.startNode);
     }
 
@@ -501,9 +546,9 @@
     }
 
     /**
-     * 回答挑战题。
-     * deferGoto 为 true 时不立刻跳转，把 outcome 交给界面先展示结果文字，
-     * 界面随后调用 goTo(outcome.goto)。默认与 C# 版一致：立刻跳转。
+     * 回答挑战题：只判定结果并登记待提交事务，绝不施加任何状态变更。
+     * deferGoto 为 true 时由界面先展示结果文字，点“继续”再 commitChallenge(token)。
+     * 不传 deferGoto 时保持旧调用语义：在同一方法内原子提交（发奖 + 跳转）。
      */
     answerChallenge(index, options) {
       const ch = this.activeNode && this.activeNode.challenge;
@@ -511,15 +556,46 @@
       if (index < 0 || index >= ch.options.length) return null;
       const correct = index === Number(ch.answer);
       const outcome = correct ? ch.success : ch.failure;
+      if (!outcome || !outcome.goto || !this.pack.nodes.has(outcome.goto)) return null;
       const verdict = correct ? '（答对）' : '（答错）';
-      this.addLog('choice', `${ch.title || '挑战'}${verdict}：${ch.options[index]}`);
-      this.state.steps++;
-      if (correct && ch.skill && this.pack.skills.has(ch.skill)) {
-        this.apply([{ op: 'addSkillExp', skill: ch.skill, amount: 1 }]);
+      const token = `challenge-${++this._challengeTokenSeq}`;
+      this._pendingChallenge = {
+        token,
+        nodeId: this.activeNode.id,
+        visiting: this.visiting,
+        correct,
+        outcome,
+        skill: ch.skill,
+        logText: `${ch.title || '挑战'}${verdict}：${ch.options[index]}`,
+      };
+      const result = { correct, outcome, token };
+      if (!(options && options.deferGoto)) this.commitChallenge(token);
+      return result;
+    }
+
+    /**
+     * 原子提交挑战结果：一次性发奖、记日志、跳转；同一 token 只允许提交一次。
+     * 失败返回 false（事务不存在 / token 不匹配 / 剧情位置已变），绝不重复发奖。
+     */
+    commitChallenge(token) {
+      const txn = this._pendingChallenge;
+      if (!txn || !token || txn.token !== token) return false;
+      const active = this.visiting ? this.visitNode : this.current;
+      if (!active || active.id !== txn.nodeId || !!this.visiting !== !!txn.visiting) {
+        this._pendingChallenge = null;
+        return false;
       }
-      if ((outcome.effects || []).length) this.apply(outcome.effects);
-      if (!(options && options.deferGoto)) this._enter(outcome.goto);
-      return { correct, outcome };
+      // 先取出并清除，避免监听器重入造成二次发奖。
+      this._pendingChallenge = null;
+      this.state.steps++;
+      this.addLog('choice', txn.logText);
+      if (txn.correct && txn.skill && this.pack.skills.has(txn.skill)) {
+        this.apply([{ op: 'addSkillExp', skill: txn.skill, amount: 1 }]);
+      }
+      if ((txn.outcome.effects || []).length) this.apply(txn.outcome.effects);
+      this.emit('challengeCommitted', { token, correct: txn.correct, outcome: txn.outcome });
+      this._enter(txn.outcome.goto);
+      return true;
     }
 
     /** 供界面在展示挑战结果后跳转。 */
@@ -606,10 +682,11 @@
       return this.restoreTo(main);
     }
 
-    /** 读档后恢复到指定节点，不重放 onEnter。 */
+    /** 读档后恢复到指定节点，不重放 onEnter；旧的待提交挑战一律作废。 */
     restoreTo(nodeId) {
       const node = this.pack.nodes.get(nodeId);
       if (!node) return false;
+      this._pendingChallenge = null;
       this.current = node;
       // 状态里的 currentNode 必须跟画面一致，否则读档 / ?shot= 深链之后
       // 再存档会把「上一个节点」写进去，读回来就停在错误位置。
@@ -625,6 +702,45 @@
 
     isEnabled(choice) {
       return evalCondition(this.pack, this.state, choice.enabledIf);
+    }
+
+    /**
+     * 在场项当前可送的礼物：配置由 SG.giftsFor 合并，过滤规则归引擎。
+     * 与旧 UI 行为一致：背包数量 > 0、once 未锁、showIf 成立。
+     */
+    availableGifts(entry) {
+      if (!entry || !entry.char) return [];
+      const state = this.state;
+      return giftsFor(this.pack, entry).filter((gift) => {
+        if (!gift || !gift.item) return false;
+        if ((state.items[gift.item] || 0) <= 0) return false;
+        if (gift.once && state.flags[`gift_${entry.char}_${gift.item}`]) return false;
+        return evalCondition(this.pack, state, gift.showIf);
+      });
+    }
+
+    /**
+     * 原子送礼：先校验可用礼物，再一次性执行扣物 + 加关系 + 可选 once 锁。
+     * 复用 apply()，notice / logged / stateChanged 事件照常发出。
+     * 返回 {ok, reason} 或 {ok:true, gift, item, char, effects, result}。
+     */
+    giveGift(entry, itemId) {
+      if (!entry || !entry.char) return { ok: false, reason: '没有可送礼的对象' };
+      const gift = this.availableGifts(entry).find((g) => g.item === itemId);
+      if (!gift) return { ok: false, reason: '这件礼物当前不可送（数量不足、条件未满足或已送过）' };
+      const effects = [
+        { op: 'removeItem', item: itemId, count: 1 },
+        {
+          op: 'addRelation',
+          char: entry.char,
+          friendliness: Number(gift.friendliness) || 0,
+          familiarity: Number(gift.familiarity) || 0,
+        },
+      ];
+      // flag 命名沿用 gift_<char>_<item>，保证旧档行为不断裂。
+      if (gift.once) effects.push({ op: 'setFlag', name: `gift_${entry.char}_${itemId}` });
+      const result = this.apply(effects);
+      return { ok: true, gift, item: itemId, char: entry.char, effects, result };
     }
 
     addLog(kind, text) {
@@ -687,7 +803,7 @@
         if (node.chapter != null) this.state.chapter = node.chapter;
         if (node.location != null) this.state.location = node.location;
         if (node.time != null) this.state.time = node.time;
-        if (node.day != null) this.state.day = node.day;
+        if (node.day != null) writeDay(this.state, node.day);
         if (!this.state.visited.includes(node.id)) this.state.visited.push(node.id);
 
         if (node.onEnter.length) this.apply(node.onEnter);
@@ -727,13 +843,63 @@
     }
   }
 
-  /** 存档合法性检查：包要对得上，节点要还在。 */
+  function isRecord(value) {
+    return !!value && typeof value === 'object' && !Array.isArray(value);
+  }
+
+  /**
+   * 存档校验 + 旧档安全迁移。
+   * - formatVersion='1'（上一版 web 运行时）在结构可辨认时自动迁移：补 state.day、写回当前 formatVersion。
+   * - 真正损坏 / 跨内容包 / 版本仍对不上 / 关键字段非法的档一律拒绝，不强制读取。
+   * 迁移在原地修改 data，因此 validateSave 单测可直接断言迁移结果。
+   */
   function validateSave(pack, data) {
-    if (!data || typeof data !== 'object') return '存档内容为空';
-    if (!data.state || typeof data.state !== 'object') return '存档缺少状态数据';
-    if (data.packId && data.packId !== pack.id) return `存档属于另一个内容包（${data.packId}）`;
-    if (!data.state.currentNode) return '存档没有当前节点';
-    if (!pack.nodes.has(data.state.currentNode)) return `存档停在已删除的节点 "${data.state.currentNode}"`;
+    if (!isRecord(data)) return '存档内容为空或格式错误，无法读取';
+    if (!isRecord(data.state)) return '存档缺少状态数据，无法读取';
+
+    const gotFormat = data.formatVersion == null ? '' : String(data.formatVersion);
+    if (!gotFormat) return `存档缺少格式版本，无法读取（当前支持 v${SUPPORTED_FORMAT_VERSION}）`;
+    const legacy = gotFormat === '1';
+    if (!legacy && gotFormat !== SUPPORTED_FORMAT_VERSION) {
+      return `存档格式版本不兼容（存档 v${gotFormat}，当前运行时支持 v${SUPPORTED_FORMAT_VERSION}），无法读取`;
+    }
+    const packFormat = pack && pack.manifest && pack.manifest.formatVersion ? String(pack.manifest.formatVersion) : SUPPORTED_FORMAT_VERSION;
+    if (packFormat !== SUPPORTED_FORMAT_VERSION) {
+      return `内容包格式版本不兼容（内容包 v${packFormat}，运行时支持 v${SUPPORTED_FORMAT_VERSION}），无法读取`;
+    }
+
+    const gotPack = data.packVersion == null ? '' : String(data.packVersion);
+    const expectedPack = pack && pack.version != null ? String(pack.version) : '';
+    if (!gotPack || gotPack !== expectedPack) {
+      return `存档内容包版本不匹配（存档 v${gotPack || '未知'}，当前 v${expectedPack || '未知'}），无法读取`;
+    }
+    if (data.packId && String(data.packId) !== String(pack.id)) {
+      return `存档属于另一个内容包（${data.packId}），无法读取`;
+    }
+
+    const state = data.state;
+    for (const key of ['vars', 'flags', 'skills', 'relations', 'items']) {
+      if (!isRecord(state[key])) return `存档状态字段「${key}」损坏，无法读取`;
+    }
+    for (const key of ['visited', 'log']) {
+      if (!Array.isArray(state[key])) return `存档状态字段「${key}」损坏，无法读取`;
+    }
+    if (typeof state.steps !== 'number' || !Number.isFinite(state.steps) || state.steps < 0) {
+      return '存档步数数据损坏，无法读取';
+    }
+    if (typeof state.currentNode !== 'string' || !state.currentNode) return '存档没有当前节点，无法读取';
+    if (!pack.nodes.has(state.currentNode)) return `存档停在已删除的节点 "${state.currentNode}"，无法读取`;
+
+    // 旧档只在“结构可辨认”之后才动刀：无 day 时从 vars.day 补，缺失或非正数则回落到第 1 日。
+    if (legacy && (!Object.prototype.hasOwnProperty.call(state, 'day') || state.day == null)) {
+      const mirrored = Number(state.vars.day);
+      writeDay(state, Number.isFinite(mirrored) && mirrored > 0 ? mirrored : 1);
+    }
+    if (!Object.prototype.hasOwnProperty.call(state, 'day')) return '存档缺少天数状态（state.day），无法读取';
+    if (state.day !== null && (typeof state.day !== 'number' || !Number.isFinite(state.day) || state.day <= 0)) {
+      return '存档天数数据损坏，无法读取';
+    }
+    if (legacy) data.formatVersion = SUPPORTED_FORMAT_VERSION;
     return null;
   }
 
@@ -741,6 +907,8 @@
   SG.renderTemplate = renderTemplate;
   SG.buildPack = buildPack;
   SG.newState = newState;
+  SG.writeDay = writeDay;
+  SG.SUPPORTED_FORMAT_VERSION = SUPPORTED_FORMAT_VERSION;
   SG.evalCondition = evalCondition;
   SG.applyEffects = applyEffects;
   SG.levelFor = levelFor;

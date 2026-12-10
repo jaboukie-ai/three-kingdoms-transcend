@@ -79,7 +79,7 @@ try {
 
   // ---------- 四个选项：手机竖屏与横屏 ----------
   for (const [w, h, tag] of [[390, 844, 'mobile-06-four-choices'], [844, 390, 'landscape-02-four-choices']]) {
-    await open('?shot=ty_guest&instant=1', w, h);
+    await open('?shot=tavern_menu&instant=1', w, h);
     const four = JSON.parse(
       await cdp.evalJS(`JSON.stringify((()=>{const cs=[...document.querySelectorAll('.choice')];const el=document.getElementById('narration-panel').hidden?document.getElementById('dialogue-actions'):document.getElementById('narration-actions');const a=el.getBoundingClientRect();const last=cs[cs.length-1].getBoundingClientRect();return {count:cs.length,lastBottom:last.bottom,actionsBottom:a.bottom,actionsTop:a.top,actionsScroll:el.scrollHeight,actionsClient:el.clientHeight};})())`)
     );
