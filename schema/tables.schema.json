@@ -137,6 +137,11 @@
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]*$",
           "description": "对应 backgrounds/<背景id>/background.png，与文件夹名一致"
+        },
+        "presentCharacters": {
+          "type": "array",
+          "description": "地点常驻在场人物（在场人物系统），老地点无此字段行为不变",
+          "items": { "$ref": "#/$defs/presentCharacter" }
         }
       }
     }

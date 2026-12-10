@@ -69,18 +69,30 @@
         { "$ref": "#/$defs/ending" },
         { "type": "null" }
       ]
+    },
+    "visitEnd": {
+      "type": "boolean",
+      "description": "拜访态（聊天）终点叶子：只有 text（＋可选 onEnter），不得有 next/choices/challenge/ending/present；到达后告辞回场景"
+    },
+    "present": {
+      "oneOf": [
+        { "$ref": "#/$defs/present" },
+        { "type": "null" }
+      ],
+      "description": "剧情节点临时在场人物声明（在场人物系统）"
     }
   },
   "allOf": [
     {
-      "description": "必须有 next / choices / challenge / ending 之一，或存在非空的 branches",
+      "description": "必须有 next / choices / challenge / ending 之一，或存在非空的 branches；visitEnd 终点叶子豁免",
       "anyOf": [
         { "required": ["branches"], "properties": { "branches": { "type": "array", "minItems": 1 } } },
         { "anyOf": [
           { "$ref": "#/$defs/hasNext" },
           { "$ref": "#/$defs/hasChoices" },
           { "$ref": "#/$defs/hasChallenge" },
-          { "$ref": "#/$defs/hasEnding" }
+          { "$ref": "#/$defs/hasEnding" },
+          { "$ref": "#/$defs/hasVisitEnd" }
         ] }
       ]
     },
@@ -122,6 +134,57 @@
     "hasEnding": {
       "required": ["ending"],
       "properties": { "ending": { "type": "object" } }
+    },
+    "hasVisitEnd": {
+      "required": ["visitEnd"],
+      "properties": { "visitEnd": { "const": true } }
+    },
+    "present": {
+      "type": "object",
+      "description": "剧情节点临时在场人物声明。mode=set 替换 / add 追加（按 char 去重）/ clear 清空；showIf 为整条声明开关。",
+      "unevaluatedProperties": false,
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["set", "add", "clear"],
+          "default": "set",
+          "description": "缺省 set"
+        },
+        "showIf": { "$ref": "condition.schema.json", "description": "整条声明的开关，不满足则本次声明不生效" },
+        "characters": {
+          "type": "array",
+          "description": "在场人物项数组（结构同 tables.schema.json 的 presentCharacter）",
+          "items": { "$ref": "#/$defs/presentCharacter" }
+        }
+      }
+    },
+    "presentCharacter": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["char"],
+      "properties": {
+        "char": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "角色 id；player 为保留 id 会被忽略" },
+        "portrait": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "label": { "type": "string" },
+        "talkNode": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "gifts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "unevaluatedProperties": false,
+            "required": ["item"],
+            "properties": {
+              "item": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+              "friendliness": { "type": "number" },
+              "familiarity": { "type": "number" },
+              "once": { "type": "boolean" },
+              "showIf": { "$ref": "condition.schema.json" }
+            }
+          }
+        },
+        "showIf": { "$ref": "condition.schema.json" },
+        "order": { "type": "number" }
+      }
     },
     "choice": {
       "type": "object",
