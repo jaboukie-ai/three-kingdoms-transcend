@@ -443,16 +443,6 @@
   font-size: 1.02em;
 }
 
-.choice__hint {
-  font-size: 0.8em;
-  color: var(--ink-faint);
-  line-height: 1.5;
-}
-
-.choice__hint--locked {
-  color: rgba(142, 42, 32, 0.72);
-}
-
 @keyframes choice-in {
   from {
     opacity: 0;

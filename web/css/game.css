@@ -1774,10 +1774,6 @@ body.is-modal-open .present-strip {
     font-size: 12px;
   }
 
-  .choice__hint {
-    font-size: 0.78em;
-  }
-
   .panel--narration {
     width: calc(100vw - 20px);
     bottom: calc(env(safe-area-inset-bottom, 0px) + 11vh);

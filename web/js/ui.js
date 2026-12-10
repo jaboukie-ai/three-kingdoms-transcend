@@ -1025,14 +1025,11 @@
         : rawLabel;
     body.appendChild(text);
 
-    const rawHint =
-      !enabled && choice.disabledHint ? app.engine.render(choice.disabledHint) : choice.hint ? app.engine.render(choice.hint) : '';
-    const hintText = SG.EffectParser && SG.EffectParser.normalizeText ? SG.EffectParser.normalizeText(rawHint) : rawHint;
-    if (hintText) {
-      const hint = document.createElement('span');
-      hint.className = 'choice__hint' + (!enabled ? ' choice__hint--locked' : '');
-      hint.textContent = enabled ? hintText : `（${hintText}）`;
-      body.appendChild(hint);
+    // 选项只留正文：hint / disabledHint 不再排成按钮下方的小字，卡片更干净。
+    // 灰显项的原因保留为悬停提示，鼠标停上去仍能知道差什么，但不占版面。
+    if (!enabled && choice.disabledHint) {
+      const locked = normalize(app.engine.render(choice.disabledHint));
+      if (locked) btn.title = locked;
     }
 
     btn.appendChild(num);
