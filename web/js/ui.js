@@ -1383,6 +1383,7 @@
 
   function syncModalChrome() {
     document.body.classList.toggle('is-modal-open', !!(app.modalOpen || app.confirmOpen));
+    if (E.presentStrip) syncPresentStrip();
   }
 
   function openModal(title, bodyHtml, extraClass) {

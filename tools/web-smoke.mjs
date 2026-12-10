@@ -286,6 +286,68 @@ try {
   );
   check('手机：涿县城 9 个去处在卡内可滚动', mobileHub.choices === 9 && mobileHub.narration.top >= -0.5 && mobileHub.narration.bottom <= 844.5, JSON.stringify(mobileHub));
   check('手机：涿县城页面无滚动', mobileHub.scrollY <= 0, JSON.stringify(mobileHub));
+
+  // ---------- 13. 在场人物系统 ----------
+  // 用 goNode 进入医馆节点（restoreTo 深链不设 location，故用 enterNode 正常进入）
+  await open('?shot=intro_wake&instant=1', { width: 1280, height: 800 });
+  await cdp.evalJS(`window.__SG.goNode('rescue_clinic')`);
+  await sleep(180);
+  // 医馆场景：应有医者常驻卡片（这张卡条是独立 HUD，不属于三卡互斥）
+  const strip0 = JSON.parse(
+    await cdp.evalJS(`JSON.stringify((() => { const el = document.getElementById('present-strip'); return {hidden: el.hidden, chars: window.__SG.presentList(), cards: el.querySelectorAll('.present-card').length}; })())`)
+  );
+  check('医馆在场卡片条出现医者', !strip0.hidden && strip0.chars.includes('doctor') && strip0.cards === 1, JSON.stringify(strip0));
+
+  // 进入有选项的主线节点，记录主线位置
+  await cdp.evalJS(`window.__SG.goNode('rescue_choice')`);
+  await sleep(150);
+  const mainBefore = await cdp.evalJS(`window.__SG.state().currentNode`);
+
+  // 打开人物菜单（模态层），此时打开人物菜单
+  await cdp.evalJS(`window.__SG.openCharacterMenu(window.__SG.app.presentEntries[0])`);
+  await sleep(150);
+  const modalOpened = await cdp.evalJS(`window.__SG.app.modalOpen`);
+  check('人物菜单打开（模态层）', modalOpened, String(modalOpened));
+  // 数字键冲突：模态期间按 1，主线不应推进
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: '1', code: 'Digit1', text: '1', windowsVirtualKeyCode: 49 });
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: '1', code: 'Digit1', windowsVirtualKeyCode: 49 });
+  await sleep(150);
+  const mainAfterKey = await cdp.evalJS(`window.__SG.state().currentNode`);
+  check('模态打开期间数字键不推进主线', mainBefore === mainAfterKey, `${mainBefore} -> ${mainAfterKey}`);
+
+  // 进入聊天拜访态：主线位置不变、不追加 visited
+  const visitedBefore = JSON.parse(await cdp.evalJS(`JSON.stringify(window.__SG.state().visited.length)`));
+  await cdp.evalJS(`window.__SG.startVisit(window.__SG.app.presentEntries[0])`);
+  await sleep(150);
+  const visitState = JSON.parse(
+    await cdp.evalJS(`JSON.stringify({visiting: window.__SG.isVisiting(), node: window.__SG.state().currentNode, visited: window.__SG.state().visited.length, stripInert: document.body.classList.contains('is-visiting')})`)
+  );
+  check('进入拜访态且主线位置不变', visitState.visiting && visitState.node === mainBefore, JSON.stringify({...visitState, mainBefore}));
+  check('拜访态不追加 visited', visitState.visited === visitedBefore, `${visitedBefore} -> ${visitState.visited}`);
+  check('拜访态卡片条置灰', visitState.stripInert, String(visitState.stripInert));
+  await cdp.screenshot(path.join(shots, 'desktop-13-visit.png'));
+
+  // 拜访中存档：写的是主线 currentNode；读档回场景、拜访态结束
+  await cdp.evalJS(`window.SG.SaveStore.write(window.__SG.app.pack, 'auto', window.__SG.state(), '')`);
+  const visitSavedNode = JSON.parse(await cdp.evalJS(`JSON.stringify(JSON.parse(localStorage.getItem('sanguo.web.save.v1.auto')).state.currentNode)`));
+  check('拜访态存档写主线节点', visitSavedNode === mainBefore, `${visitSavedNode} vs ${mainBefore}`);
+  await cdp.evalJS(`window.__SG.leaveVisit()`);
+  await sleep(150);
+  const afterLeave = JSON.parse(
+    await cdp.evalJS(`JSON.stringify({visiting: window.__SG.isVisiting(), node: window.__SG.state().currentNode, stripInert: document.body.classList.contains('is-visiting')})`)
+  );
+  check('告辞后退出拜访态并回场景', !afterLeave.visiting && afterLeave.node === mainBefore && !afterLeave.stripInert, JSON.stringify(afterLeave));
+
+  // 换场景清空临时班底：从医馆走到街市节点，刘备临时人物消失
+  await cdp.evalJS(`(function(){ const s=window.__SG.state(); s.flags.saved_liubei=true; window.__SG.goNode('rescue_wake'); })()`);
+  await sleep(120);
+  const atClinic = JSON.parse(await cdp.evalJS(`JSON.stringify(window.__SG.presentList())`));
+  check('医馆剧情临时刘备在场', atClinic.includes('liubei'), JSON.stringify(atClinic));
+  await cdp.evalJS(`window.__SG.goNode('rescue_leave_night')`); // location=street_market
+  await sleep(120);
+  const atMarket = JSON.parse(await cdp.evalJS(`JSON.stringify(window.__SG.presentList())`));
+  check('换到街市临时班底清空且无常驻', atMarket.length === 0, JSON.stringify(atMarket));
+  await cdp.screenshot(path.join(shots, 'desktop-13-present-strip.png'));
 } finally {
   const errs = cdp.consoleErrors();
   if (errs.length) {

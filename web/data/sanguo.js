@@ -1,6 +1,6 @@
 /* 由 tools/build-web-content.mjs 自动生成，请勿手改。
  * 源目录：content/sanguo
- * 生成时间：2026-12-10T01:35:52.617Z
+ * 生成时间：2026-12-10T01:44:04.439Z
  */
 window.SG_CONTENT_PACKS = window.SG_CONTENT_PACKS || {};
 window.SG_CONTENT_PACKS.sanguo = {
