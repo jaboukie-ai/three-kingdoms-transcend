@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "soldier_horse_default",
+  "character": "soldier_horse",
+  "variant": "default",
+  "label": "驿马兵痞·蛮横跋扈",
+  "image": "portrait.png",
+  "promptFile": "prompt.txt",
+  "aspect": "4:5",
+  "size": "1024x1280",
+  "status": "done",
+  "model": {
+    "provider": "豆包工作（桌面端）",
+    "name": "自动（豆包图像生成）",
+    "version": "站点默认",
+    "mode": "text-to-image",
+    "seed": null
+  },
+  "generatedAt": "2026-12-10T07:57:49+08:00",
+  "notes": "传递州府军报、纵马撞人的官军。五官基准：方脸高颧骨、浓黑粗眉、细眼上挑、短硬胡茬、暗红军巾。豆包原图 1373x1717，裁底边 85px 去水印后裁 4:5。"
+}

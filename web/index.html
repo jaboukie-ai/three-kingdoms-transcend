@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#e8d6b4">
+  <meta name="description" content="《三国穿越录》序章·涿郡三日 —— 纯静态网页互动小说">
+  <title>三国穿越录 · 序章</title>
+  <link rel="stylesheet" href="css/base.css?v=9">
+  <link rel="stylesheet" href="css/theme.css?v=9">
+  <link rel="stylesheet" href="css/game.css?v=9">
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- 场景画片：由 scenes.js 注入 -->
+    <div id="scene-root" class="scene-root" aria-hidden="true"></div>
+    <div class="paper-grain" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <!-- 在场人物卡片条：独立 HUD 层，不参与对话/旁白/独白三卡互斥 -->
+    <div id="present-strip" class="present-strip" hidden aria-label="在场人物"></div>
+
+    <!-- 场景名：只在换地点时短暂出现 -->
+    <div id="scene-banner" class="scene-banner" aria-hidden="true">
+      <div class="scene-banner__name"></div>
+      <div class="scene-banner__meta"></div>
+    </div>
+
+    <!-- 右上角唯一按钮 -->
+    <button id="function-btn" class="function-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="function-menu" title="功能（存档 / 读档 / 人物 / 日志）" hidden>
+      <span class="function-btn__seal"><span>功</span><span>能</span></span>
+    </button>
+
+    <div id="function-menu" class="function-menu" role="menu" aria-label="功能" hidden>
+      <button class="menu-item" type="button" data-action="save" role="menuitem"><span class="menu-item__seal">存</span><span class="menu-item__label">存档</span><span class="menu-item__en">Save</span></button>
+      <button class="menu-item" type="button" data-action="load" role="menuitem"><span class="menu-item__seal">读</span><span class="menu-item__label">读档</span><span class="menu-item__en">Load</span></button>
+      <button class="menu-item" type="button" data-action="stats" role="menuitem"><span class="menu-item__seal">人</span><span class="menu-item__label">人物</span><span class="menu-item__en">Status</span></button>
+      <button class="menu-item" type="button" data-action="journal" role="menuitem"><span class="menu-item__seal">志</span><span class="menu-item__label">旅程日志</span><span class="menu-item__en">Journal</span></button>
+      <button class="menu-item" type="button" data-action="sound" role="menuitem"><span class="menu-item__seal">声</span><span class="menu-item__label">音效</span><span class="menu-item__en" id="sound-state">开</span></button>
+      <div class="menu-divider" role="separator"></div>
+      <button class="menu-item" type="button" data-action="title" role="menuitem"><span class="menu-item__seal">返</span><span class="menu-item__label">返回标题</span><span class="menu-item__en">Title</span></button>
+    </div>
+
+    <!-- 右下角：立绘 + 说话人签 + 对话卡（三者一体） -->
+    <div id="dialogue-group" class="dialogue-group" hidden>
+      <div id="portrait-slot" class="portrait-slot" aria-hidden="true"></div>
+      <section id="dialogue-panel" class="panel panel--dialogue" role="group" aria-label="对话">
+        <div id="speaker-tag" class="speaker-tag">
+          <span class="speaker-tag__dot" aria-hidden="true"></span>
+          <span id="speaker-name" class="speaker-tag__name"></span>
+          <span id="speaker-title" class="speaker-tag__title"></span>
+        </div>
+        <div class="panel__body">
+          <div id="dialogue-text" class="story-text"></div>
+        </div>
+        <div id="dialogue-actions" class="story-actions"></div>
+        <div class="panel__foot">
+          <span class="panel__hint" id="dialogue-hint"></span>
+          <span class="panel__next" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 8 L12 16 L20 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </div>
+      </section>
+    </div>
+
+    <!-- 旁白：屏幕中央偏下，出现时对话框整组消失 -->
+    <section id="narration-panel" class="panel panel--narration" role="group" aria-label="旁白" hidden>
+      <div class="narration-rule" aria-hidden="true"><span></span></div>
+      <div class="panel__body">
+        <div id="narration-text" class="story-text story-text--narration"></div>
+      </div>
+      <div id="narration-actions" class="story-actions"></div>
+      <div class="panel__foot">
+        <span class="panel__hint" id="narration-hint"></span>
+        <span class="panel__next" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 8 L12 16 L20 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+      </div>
+    </section>
+
+    <!-- 内心独白：居中、无框无底色，只有浅灰斜体字浮在画面上 -->
+    <section id="thought-panel" class="panel panel--thought" role="group" aria-label="内心独白" hidden>
+      <div class="panel__body">
+        <div id="thought-text" class="story-text story-text--thought"></div>
+      </div>
+      <div id="thought-actions" class="story-actions"></div>
+      <div class="panel__foot">
+        <span class="panel__hint" id="thought-hint"></span>
+        <span class="panel__next" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 8 L12 16 L20 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+      </div>
+    </section>
+
+    <div id="toast-layer" class="toast-layer" aria-live="polite" aria-atomic="false"></div>
+
+    <!-- 标题 -->
+    <div id="title-screen" class="overlay title-screen" role="dialog" aria-modal="true" aria-label="三国穿越录">
+      <div class="title-veil" aria-hidden="true"></div>
+      <div class="title-inner">
+        <div class="title-calligraphy" aria-hidden="true">
+          <div class="title-main">三国穿越录</div>
+          <div class="title-sub">序章 · 涿郡三日</div>
+          <div class="title-seal">穿越</div>
+        </div>
+        <div class="title-actions">
+          <p class="title-lead">中平元年春，幽州涿郡。<br>你从现代醒来，正撞上一匹传军报的驿马。</p>
+          <button id="title-start" class="btn btn--primary btn--wide" type="button">开始新游戏</button>
+          <button id="title-continue" class="btn btn--wide" type="button" disabled>继续上次</button>
+          <p class="title-note">演义场面，文学演绎，非信史。 · 纯网页版 · 无需安装</p>
+        </div>
+      </div>
+      <div class="title-foot">同人演绎 · 非信史 · 取材《三国演义》第一回</div>
+    </div>
+
+    <!-- 角色创建 -->
+    <div id="creation-screen" class="overlay creation-screen" role="dialog" aria-modal="true" aria-labelledby="creation-title" hidden>
+      <div class="creation-scroll">
+        <div class="creation-head">
+          <span class="creation-kicker">序章 · 天降</span>
+          <h1 id="creation-title" class="creation-title">开辟你的道路</h1>
+          <p class="creation-prompt" id="creation-prompt">你叫什么名字？（这个名字会留在汉末）</p>
+        </div>
+        <label class="field">
+          <span class="field__label">姓名</span>
+          <input id="name-input" class="field__input" type="text" maxlength="12" autocomplete="off" spellcheck="false" placeholder="无名客">
+        </label>
+        <div class="field">
+          <span class="field__label">性别</span>
+          <div id="gender-row" class="gender-row" role="radiogroup" aria-label="性别"></div>
+        </div>
+        <div class="creation-actions">
+          <button id="creation-back" class="btn btn--ghost" type="button">返回</button>
+          <button id="creation-start" class="btn btn--primary" type="button">入世</button>
+        </div>
+        <p class="creation-note">姓名与性别只影响称呼与少量剧情分支，不会改变主线。</p>
+      </div>
+    </div>
+
+    <!-- 通用弹窗：人物 / 日志 / 存读档 -->
+    <div id="modal" class="overlay modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+      <div class="modal__panel">
+        <header class="modal__head">
+          <h2 id="modal-title" class="modal__title">人物</h2>
+          <button id="modal-close" class="modal__close" type="button" aria-label="关闭">×</button>
+        </header>
+        <div id="modal-body" class="modal__body"></div>
+      </div>
+    </div>
+
+    <!-- 结局 -->
+    <div id="ending-screen" class="overlay ending-screen" role="dialog" aria-modal="true" aria-labelledby="ending-title" hidden>
+      <div class="ending-scroll">
+        <div class="ending-kicker">序章 · 终</div>
+        <h1 id="ending-title" class="ending-title"></h1>
+        <div id="ending-rank" class="ending-rank"></div>
+        <div id="ending-text" class="ending-text"></div>
+        <div class="ending-actions">
+          <button id="ending-restart" class="btn btn--primary" type="button">再走一遭</button>
+          <button id="ending-load" class="btn" type="button">读取存档</button>
+          <button id="ending-title-btn" class="btn btn--ghost" type="button">返回标题</button>
+        </div>
+        <p class="ending-note">《三国穿越录》· 序章 · 涿郡三日</p>
+      </div>
+    </div>
+
+    <!-- 确认 -->
+    <div id="confirm" class="overlay overlay--confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-text" hidden>
+      <div class="confirm__panel">
+        <p id="confirm-text" class="confirm__text"></p>
+        <div class="confirm__actions">
+          <button id="confirm-cancel" class="btn btn--ghost" type="button">取消</button>
+          <button id="confirm-ok" class="btn btn--primary" type="button">确定</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="fatal" class="fatal" hidden></div>
+  </div>
+
+  <script src="data/sanguo.js?v=9" defer></script>
+  <script src="js/core.js?v=9" defer></script>
+  <script src="js/save.js" defer></script>
+  <script src="js/scenes.js?v=9" defer></script>
+  <script src="js/audio.js" defer></script>
+  <script src="js/effects.js?v=9" defer></script>
+  <script src="js/ui.js?v=9" defer></script>
+</body>
+</html>

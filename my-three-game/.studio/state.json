@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "project": "D:\\sanguochuanyuelu\\my-three-game",
+  "title": "我的 Three.js 游戏",
+  "orientation": "landscape",
+  "build": {
+    "artifact": "D:\\sanguochuanyuelu\\my-three-game\\dist\\index.html",
+    "buildId": "0ba4eb30ad9e",
+    "bytes": 821380,
+    "title": "我的 Three.js 游戏",
+    "builtAt": "2026-12-09T09:52:29.173Z"
+  },
+  "slots": {
+    "hero": {
+      "label": "Hero",
+      "file": "assets/hero.svg",
+      "transparent": true,
+      "record": {
+        "slot": "hero",
+        "file": "assets/hero.svg",
+        "source": "template",
+        "appliedAt": "2026-12-09T09:52:20.427Z",
+        "license": "MIT (bundled template art, original to dsh-game-studio)",
+        "sha256": "21362671d7b1cbdd0c001760e624410e9ecb66a316440e4427b429f9e4983655"
+      },
+      "history": 0,
+      "candidates": []
+    },
+    "enemy": {
+      "label": "Enemy",
+      "file": "assets/enemy.svg",
+      "transparent": true,
+      "record": {
+        "slot": "enemy",
+        "file": "assets/enemy.svg",
+        "source": "template",
+        "appliedAt": "2026-12-09T09:52:20.427Z",
+        "license": "MIT (bundled template art, original to dsh-game-studio)",
+        "sha256": "302bd36736ac145bf290e9e8fe6d3ff0f00582e7a9de68f45ae5af205d843d16"
+      },
+      "history": 0,
+      "candidates": []
+    },
+    "pickup": {
+      "label": "Pickup",
+      "file": "assets/pickup.svg",
+      "transparent": true,
+      "record": {
+        "slot": "pickup",
+        "file": "assets/pickup.svg",
+        "source": "template",
+        "appliedAt": "2026-12-09T09:52:20.427Z",
+        "license": "MIT (bundled template art, original to dsh-game-studio)",
+        "sha256": "c9eaf4bdee19ee88974b9aa69acfd0332a1b58d493be46faf22b61593f6cda3c"
+      },
+      "history": 0,
+      "candidates": []
+    },
+    "background": {
+      "label": "Ground",
+      "file": "assets/ground.svg",
+      "transparent": false,
+      "record": {
+        "slot": "background",
+        "file": "assets/ground.svg",
+        "source": "template",
+        "appliedAt": "2026-12-09T09:52:20.427Z",
+        "license": "MIT (bundled template art, original to dsh-game-studio)",
+        "sha256": "f2eac4e898cc8c3949f262ff5f85486b069b40c7669da54fdb90f4ff2c4e8a59"
+      },
+      "history": 0,
+      "candidates": []
+    }
+  },
+  "spend": {
+    "openaiImages": 0,
+    "openaiUsd": 0,
+    "codexImages": 0,
+    "codexTokens": 0
+  },
+  "jobs": [],
+  "versions": [
+    {
+      "number": 1,
+      "note": "Created from the voxel template",
+      "createdAt": "2026-12-09T09:52:20.457Z",
+      "buildId": "0ba4eb30ad9e"
+    }
+  ],
+  "share": null,
+  "updatedAt": "2026-12-09T09:52:32.122Z"
+}

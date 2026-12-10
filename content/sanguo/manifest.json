@@ -1,0 +1,53 @@
+{
+  "formatVersion": "0.1",
+  "id": "sanguo",
+  "title": "三国穿越录",
+  "subtitle": "序章·涿郡三日（Demo）",
+  "version": "0.2.0",
+  "authors": ["《三国穿越录》项目组"],
+  "license": "CC BY-NC-SA 4.0",
+  "description": "中平元年春，幽州涿郡。你从现代醒来，正撞上传军报的驿马冲街；一个素衣汉子把你推开，自己倒在石阶上。救他，还是拦官军？救，他活，桃园里还有一场结义；拦，他死，你只能亲手埋了他，以无名之身入世。\n\n场面与时间感取自《三国演义》第一回，属文学演绎，不是信史。",
+  "startNode": "intro_black",
+  "playerCreation": {
+    "title": "开辟你的道路",
+    "namePrompt": "你叫什么名字？（这个名字会留在汉末）",
+    "defaultName": "无名客",
+    "genderPrompt": "性别",
+    "genderOptions": [
+      { "id": "male", "label": "男" },
+      { "id": "female", "label": "女" }
+    ],
+    "defaultGender": "male"
+  },
+  "rules": { "skillExpPerLevel": 5, "relationMax": 100, "relationMin": -100 },
+  "variables": [
+    { "id": "gold", "name": "钱财", "kind": "number", "start": 0, "min": 0, "max": 99999, "display": true },
+    { "id": "prestige", "name": "声望", "kind": "number", "start": 0, "min": 0, "max": 999, "display": true },
+    { "id": "history_drift", "name": "历史偏移值", "kind": "number", "start": 0, "min": 0, "max": 100, "display": true },
+    { "id": "identity", "name": "身份", "kind": "string", "start": "来历不明之人", "display": true },
+    { "id": "player.name", "name": "姓名", "kind": "string", "start": "无名客", "display": false },
+    { "id": "player.gender", "name": "性别", "kind": "string", "start": "male", "display": false },
+    { "id": "ending_rank", "name": "入场档位", "kind": "string", "start": "旁观者", "display": false },
+    { "id": "epilogue", "name": "尾声", "kind": "string", "start": "", "display": false },
+    { "id": "day", "name": "天数", "kind": "number", "start": 1, "min": 1, "max": 9999, "display": true },
+    { "id": "time", "name": "时辰", "kind": "string", "start": "清晨", "display": true }
+  ],
+  "theme": {
+    "fontFamily": ["Microsoft YaHei", "Noto Sans CJK SC", "SimHei"],
+    "colors": {
+      "accent": "#8a2b1d",
+      "backgroundTop": "#f4ecdc",
+      "backgroundBottom": "#e3d3b3",
+      "panel": "#fbf6ea",
+      "text": "#2b2118",
+      "muted": "#7a6a58"
+    }
+  },
+  "files": {
+    "characters": "characters.json",
+    "skills": "skills.json",
+    "items": "items.json",
+    "locations": "locations.json",
+    "story": ["story/01_prologue.json", "story/02_confront.json", "story/03_day2.json", "story/04_day3.json", "story/05_county_city.json", "story/06_present_talk.json"]
+  }
+}

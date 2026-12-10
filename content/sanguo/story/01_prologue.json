@@ -1,0 +1,408 @@
+[
+  {
+    "id": "intro_black",
+    "chapter": "序章·天降",
+    "location": "zhuo_road",
+    "day": 1,
+    "time": "清晨",
+    "text": "【音效：耳鸣声，意识苏醒的沙沙声】\n【画面：纯黑缓慢淡入白光，场景现世】",
+    "next": "intro_wake"
+  },
+  {
+    "id": "intro_wake",
+    "speaker": "player",
+    "voice": "thought",
+    "text": "嘶……，头好痛！\n咦？这是哪？\n我刚刚不是在电脑前打游戏吗？\n怎么突然整这来了？",
+    "next": "intro_vendor"
+  },
+  {
+    "id": "intro_vendor",
+    "speaker": "vendor_road",
+    "text": "这后生穿的怪模怪样，是哪来的夷子？",
+    "next": "intro_thought_film"
+  },
+  {
+    "id": "intro_thought_film",
+    "speaker": "player",
+    "voice": "thought",
+    "text": "……古装群演？\n我莫名其妙跑片场来了？",
+    "next": "intro_hoof"
+  },
+  {
+    "id": "intro_hoof",
+    "text": "【音效：远处急促马蹄声，咚咚咚，由远及近】",
+    "next": "intro_soldier"
+  },
+  {
+    "id": "intro_soldier",
+    "speaker": "soldier_horse",
+    "text": "州府军报！滚开——挡道者死！",
+    "next": "intro_townsfolk"
+  },
+  {
+    "id": "intro_townsfolk",
+    "speaker": "townsfolk_normal",
+    "text": "快起开起开！别挡路！",
+    "next": "intro_thought_camera"
+  },
+  {
+    "id": "intro_thought_camera",
+    "speaker": "player",
+    "voice": "thought",
+    "text": "这演的还挺真，道具、氛围拉满……让我找找摄像机在哪。",
+    "next": "intro_look"
+  },
+  {
+    "id": "intro_look",
+    "text": "【动作提示：玩家环顾四周，茫然驻足不动】",
+    "next": "intro_warn"
+  },
+  {
+    "id": "intro_warn",
+    "speaker": "liubei_hidden",
+    "text": "小心！",
+    "next": "intro_charge"
+  },
+  {
+    "id": "intro_charge",
+    "text": "【音效：烈马嘶鸣、马蹄重击地面声、人群惊呼声】\n【动作提示：失控驿马直冲玩家，玩家当场愣住，僵在原地】",
+    "next": "intro_push"
+  },
+  {
+    "id": "intro_push",
+    "text": "【动作提示：素衣汉子快步冲来，全力一把将玩家狠狠推开。他本人躲闪不及，被马身擦撞，整个人重重磕在街边石阶上，瞬间重伤倒地、动弹不得】",
+    "next": "intro_impact"
+  },
+  {
+    "id": "intro_impact",
+    "text": "【音效：人马摔倒闷响、盔甲磕碰声】",
+    "next": "intro_soldier_up"
+  },
+  {
+    "id": "intro_soldier_up",
+    "text": "【动作提示：兵痞摔马起身，怒气冲冲，无大碍】",
+    "next": "soldier_angry"
+  },
+  {
+    "id": "soldier_angry",
+    "speaker": "soldier_horse",
+    "text": "不长眼的东西！敢挡官军驿马去路！",
+    "next": "intro_disgust"
+  },
+  {
+    "id": "intro_disgust",
+    "text": "【动作提示：兵痞转头看见石阶上重伤不起的素衣汉子，面露嫌弃，毫无怜悯】",
+    "next": "soldier_spit"
+  },
+  {
+    "id": "soldier_spit",
+    "speaker": "soldier_horse",
+    "text": "晦气！",
+    "next": "intro_ride"
+  },
+  {
+    "id": "intro_ride",
+    "text": "【动作提示：兵痞翻身上马，策马欲走，马蹄带起滚烫黄泥，飞溅在玩家脸上】",
+    "next": "mud_realization"
+  },
+  {
+    "id": "mud_realization",
+    "speaker": "player",
+    "voice": "thought",
+    "text": "飞溅到脸上的泥土是热的……\n\n地上的人一动不动。\n胸口几乎看不出起伏。\n\n百姓全往后缩，低着头，没人敢上前。",
+    "next": "not_filming"
+  },
+  {
+    "id": "not_filming",
+    "speaker": "player",
+    "voice": "thought",
+    "text": "这不是拍戏。\n\n……是真的穿越了。",
+    "next": "dead_silence"
+  },
+  {
+    "id": "dead_silence",
+    "text": "【动作提示：全场死寂，百姓畏缩围观，无人敢施救】",
+    "next": "first_choice"
+  },
+  {
+    "id": "first_choice",
+    "text": "【动作提示：石阶上的汉子气息越来越弱，血从额角淌进泥里】",
+    "choices": [
+      {
+        "id": "save",
+        "text": "救人！背起汉子赶往医馆",
+        "hint": "先不管那个兵痞，把人送到集坊医馆",
+        "effects": [
+          { "op": "setFlag", "name": "saved_liubei" },
+          { "op": "journal", "text": "从驿马蹄下救走素衣汉子，背他去集坊医馆。" }
+        ],
+        "goto": "rescue_carry"
+      },
+      {
+        "id": "confront",
+        "text": "上前与兵痞理论",
+        "hint": "拦住他，替地上的人讨个说法",
+        "effects": [
+          { "op": "setFlag", "name": "path_confront" },
+          { "op": "journal", "text": "拦住骑马兵痞理论。" }
+        ],
+        "goto": "confront_block"
+      }
+    ]
+  },
+
+  {
+    "id": "rescue_carry",
+    "location": "zhuo_road",
+    "time": "上午",
+    "text": "【动作提示：你把汉子的胳膊架在肩上，半拖半抱，往集坊方向走】",
+    "next": "rescue_pant"
+  },
+  {
+    "id": "rescue_pant",
+    "speaker": "player",
+    "text": "撑住……喂，别睡！\n医馆还有多远？",
+    "next": "rescue_villager"
+  },
+  {
+    "id": "rescue_villager",
+    "speaker": "townsfolk_normal",
+    "text": "前头，集坊有个医者！\n快些！",
+    "next": "rescue_clinic"
+  },
+  {
+    "id": "rescue_clinic",
+    "location": "clinic",
+    "time": "近午",
+    "text": "【场景转场：集坊医馆】\n【动作提示：医者把伤者翻过来看了一眼，没问多余的话】",
+    "next": "rescue_doctor1"
+  },
+  {
+    "id": "rescue_doctor1",
+    "speaker": "doctor",
+    "text": "按住这里。对，就这儿。\n别松手。松了，他就没了。",
+    "next": "rescue_doctor2"
+  },
+  {
+    "id": "rescue_doctor2",
+    "speaker": "player",
+    "text": "按住了！然后呢？",
+    "next": "rescue_doctor3"
+  },
+  {
+    "id": "rescue_doctor3",
+    "speaker": "doctor",
+    "text": "布。药末。手别抖。",
+    "next": "rescue_learn"
+  },
+  {
+    "id": "rescue_learn",
+    "text": "【动作提示：医者几道手法干净利落，血慢慢止住了】",
+    "onEnter": [
+      { "op": "addSkillExp", "skill": "qihuang", "amount": 1 },
+      { "op": "addItem", "item": "hemostasis" }
+    ],
+    "next": "rescue_thought"
+  },
+  {
+    "id": "rescue_thought",
+    "speaker": "player",
+    "voice": "thought",
+    "text": "这手法……我记住了。",
+    "next": "rescue_wait"
+  },
+  {
+    "id": "rescue_wait",
+    "text": "【场景转场：一个时辰后，医馆内】",
+    "next": "rescue_wake"
+  },
+  {
+    "id": "rescue_wake",
+    "speaker": "liubei",
+    "portrait": "wounded",
+    "text": "恩公。\n备，姓刘，名备，字玄德，涿县人。今日若非恩公，备已死在道旁。\n敢问恩公高姓大名？",
+    "onEnter": [
+      { "op": "addRelation", "char": "liubei", "familiarity": 5 },
+      { "op": "journal", "text": "在医馆得知救下的汉子是刘备。" }
+    ],
+    "present": {
+      "mode": "set",
+      "characters": [
+        {
+          "char": "liubei",
+          "portrait": "wounded",
+          "label": "重伤卧榻",
+          "talkNode": "talk_liubei_clinic_1",
+          "showIf": { "flag": "saved_liubei" },
+          "order": 10
+        }
+      ]
+    },
+    "next": "rescue_recognize"
+  },
+  {
+    "id": "rescue_recognize",
+    "speaker": "player",
+    "voice": "thought",
+    "text": "刘备？\n刘玄德？\n……不是吧。",
+    "next": "rescue_name"
+  },
+  {
+    "id": "rescue_name",
+    "speaker": "player",
+    "text": "我叫{player.name}。",
+    "next": "rescue_react"
+  },
+  {
+    "id": "rescue_react",
+    "speaker": "liubei",
+    "portrait": "wounded",
+    "text": "刘备受教了。\n这条命，是{player.name}给的。",
+    "next": "rescue_choice"
+  },
+  {
+    "id": "rescue_choice",
+    "text": "【动作提示：刘备撑着想坐起来，等你开口】",
+    "choices": [
+      {
+        "id": "leave",
+        "text": "无声离去",
+        "hint": "不留名，也不结怨，走得干净",
+        "effects": [
+          { "op": "setVar", "name": "identity", "value": "无声离去的救命恩人" },
+          { "op": "setFlag", "name": "path_quiet" },
+          { "op": "addRelation", "char": "liubei", "familiarity": 3 },
+          { "op": "journal", "text": "救了刘备，没有留下姓名就走了。" }
+        ],
+        "goto": "rescue_leave"
+      },
+      {
+        "id": "adopt",
+        "text": "拜为义父",
+        "hint": "认一个靠山，也认一份人情",
+        "effects": [
+          { "op": "setFlag", "name": "path_adopted" },
+          { "op": "addRelation", "char": "liubei", "familiarity": 10, "friendliness": 30 },
+          { "op": "journal", "text": "与刘备结为义父子。" }
+        ],
+        "goto": "rescue_adopt"
+      },
+      {
+        "id": "demand",
+        "text": "索要钱财",
+        "hint": "立刻拿到现钱，但人情就淡了",
+        "effects": [
+          { "op": "addVar", "name": "gold", "amount": 30 },
+          { "op": "addVar", "name": "prestige", "amount": -3 },
+          { "op": "setVar", "name": "identity", "value": "索过财的救命恩人" },
+          { "op": "setFlag", "name": "path_demanded" },
+          { "op": "addRelation", "char": "liubei", "friendliness": -15 },
+          { "op": "journal", "text": "救了刘备，并开口要了钱。" }
+        ],
+        "goto": "rescue_demand"
+      }
+    ]
+  },
+  {
+    "id": "rescue_leave",
+    "speaker": "player",
+    "text": "我走了。\n你的命，自己看紧点。",
+    "next": "rescue_leave_lb"
+  },
+  {
+    "id": "rescue_leave_lb",
+    "speaker": "liubei",
+    "portrait": "wounded",
+    "text": "恩公，涿县地方不大。\n若有一日玄德能报，必报。",
+    "next": "rescue_leave_thought"
+  },
+  {
+    "id": "rescue_leave_thought",
+    "speaker": "player",
+    "voice": "thought",
+    "text": "别报了。\n你活着，就当我还了那一下。",
+    "next": "rescue_leave_night"
+  },
+  {
+    "id": "rescue_leave_night",
+    "location": "street_market",
+    "time": "夜里",
+    "text": "【场景转场：当夜，涿县街市屋檐下】",
+    "next": "rescue_leave_night2"
+  },
+  {
+    "id": "rescue_leave_night2",
+    "speaker": "player",
+    "voice": "thought",
+    "text": "没名没姓，也没钱。\n明天去城门口看看，总得找条活路。",
+    "next": "county_city_enter"
+  },
+  {
+    "id": "rescue_adopt",
+    "location": "clinic",
+    "text": "【动作提示：刘备看了你一眼，又看了看自己身上的布带，郑重坐正】",
+    "branches": [
+      { "if": { "var": "player.gender", "eq": "female" }, "goto": "rescue_adopt_f" }
+    ],
+    "onEnter": [{ "op": "setVar", "name": "identity", "value": "刘备义子" }],
+    "next": "rescue_adopt_m"
+  },
+  {
+    "id": "rescue_adopt_m",
+    "speaker": "liubei",
+    "portrait": "wounded",
+    "text": "吾儿。",
+    "next": "rescue_adopt_oath"
+  },
+  {
+    "id": "rescue_adopt_f",
+    "speaker": "liubei",
+    "portrait": "wounded",
+    "onEnter": [{ "op": "setVar", "name": "identity", "value": "刘备义女" }],
+    "text": "吾女。",
+    "next": "rescue_adopt_oath"
+  },
+  {
+    "id": "rescue_adopt_oath",
+    "speaker": "liubei",
+    "portrait": "wounded",
+    "text": "备今日一无所有，只有这条命是你给的。\n你若不嫌弃，从今往后，我便是你的父亲。他日富贵，绝不相负。",
+    "next": "rescue_adopt_bow"
+  },
+  {
+    "id": "rescue_adopt_bow",
+    "text": "【动作提示：你对着药柜磕了三个头，刘备受了】",
+    "next": "rescue_adopt_done"
+  },
+  {
+    "id": "rescue_adopt_done",
+    "speaker": "liubei",
+    "portrait": "wounded",
+    "text": "明日一早，随我去看榜。",
+    "next": "county_city_enter"
+  },
+  {
+    "id": "rescue_demand",
+    "speaker": "liubei",
+    "portrait": "wounded",
+    "text": "……恩公救命之恩，备本不该吝惜身外之物。\n只是备织席贩履，囊中实在无多。这里是三十钱，请恩公收下。",
+    "next": "rescue_demand_coins"
+  },
+  {
+    "id": "rescue_demand_coins",
+    "text": "【动作提示：他数钱数得很慢，每一枚都放到你手心里。数到最后一枚，手停了一下】",
+    "next": "rescue_demand_player"
+  },
+  {
+    "id": "rescue_demand_player",
+    "speaker": "player",
+    "voice": "thought",
+    "text": "……行吧。",
+    "next": "rescue_demand_after"
+  },
+  {
+    "id": "rescue_demand_after",
+    "text": "【场景转场：次日清晨，涿县城门】",
+    "next": "county_city_enter"
+  }
+]

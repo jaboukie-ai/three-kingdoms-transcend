@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "player_modern_tee",
+  "character": "player",
+  "variant": "modern_tee",
+  "label": "初临·现代短袖",
+  "image": "portrait.png",
+  "promptFile": "prompt.txt",
+  "aspect": "4:5",
+  "size": "1024x1280",
+  "status": "done",
+  "model": {
+    "provider": "豆包工作（桌面端）",
+    "name": "自动（豆包图像生成）",
+    "version": "站点默认",
+    "mode": "text-to-image",
+    "seed": null
+  },
+  "generatedAt": "2026-12-10T07:57:49+08:00",
+  "notes": "主角五官基准图。清瘦长脸、浓黑剑眉、细长单眼皮、挺直鼻梁、薄唇、蓬乱黑短发、左眉尾浅疤、肤色偏白。所有主角变体必须沿用这套五官。豆包原图 1330x1773，裁底边 88px 去水印后居中裁 4:5 缩至 1024x1280。"
+}

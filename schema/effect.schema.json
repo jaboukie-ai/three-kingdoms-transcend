@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sanguochuanyuelu.local/schema/effect.schema.json",
+  "title": "效果（effect）",
+  "description": "《三国穿越录》内容格式 v0.1 的效果对象（docs/内容格式v0.1.md §7）。效果是带 op 的 JSON 对象，按 op 区分参数；未知的 op、缺失的参数、未列出的键均不合法。若与本文件不一致，以规范为准。",
+  "type": "object",
+  "required": ["op"],
+  "properties": {
+    "op": {
+      "enum": ["setVar", "addVar", "setFlag", "addSkillExp", "addItem", "removeItem", "addRelation", "notify", "journal"]
+    }
+  },
+  "oneOf": [
+    { "$ref": "#/$defs/setVar" },
+    { "$ref": "#/$defs/addVar" },
+    { "$ref": "#/$defs/setFlag" },
+    { "$ref": "#/$defs/addSkillExp" },
+    { "$ref": "#/$defs/addItem" },
+    { "$ref": "#/$defs/removeItem" },
+    { "$ref": "#/$defs/addRelation" },
+    { "$ref": "#/$defs/notify" },
+    { "$ref": "#/$defs/journal" }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "varId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]*$"
+    },
+    "setVar": {
+      "description": "把变量设为指定值",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "name", "value"],
+      "properties": {
+        "op": { "const": "setVar" },
+        "name": { "$ref": "#/$defs/varId" },
+        "value": { "type": ["number", "string"] }
+      }
+    },
+    "addVar": {
+      "description": "数值变量加减，自动截断到 min/max",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "name", "amount"],
+      "properties": {
+        "op": { "const": "addVar" },
+        "name": { "$ref": "#/$defs/varId" },
+        "amount": { "type": "number" }
+      }
+    },
+    "setFlag": {
+      "description": "设置标记，value 缺省 true",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "name"],
+      "properties": {
+        "op": { "const": "setFlag" },
+        "name": { "type": "string", "minLength": 1 },
+        "value": { "type": "boolean" }
+      }
+    },
+    "addSkillExp": {
+      "description": "技能经验加减，等级随之变化",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "skill", "amount"],
+      "properties": {
+        "op": { "const": "addSkillExp" },
+        "skill": { "$ref": "#/$defs/id" },
+        "amount": { "type": "number" }
+      }
+    },
+    "addItem": {
+      "description": "获得物品，count 缺省 1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "item"],
+      "properties": {
+        "op": { "const": "addItem" },
+        "item": { "$ref": "#/$defs/id" },
+        "count": { "type": "integer" }
+      }
+    },
+    "removeItem": {
+      "description": "移除物品，数量不足则移到 0；count 缺省 1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "item"],
+      "properties": {
+        "op": { "const": "removeItem" },
+        "item": { "$ref": "#/$defs/id" },
+        "count": { "type": "integer" }
+      }
+    },
+    "addRelation": {
+      "description": "关系数值增减，familiarity 与 friendliness 至少一个",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "char"],
+      "properties": {
+        "op": { "const": "addRelation" },
+        "char": { "$ref": "#/$defs/id" },
+        "familiarity": { "type": "integer" },
+        "friendliness": { "type": "integer" }
+      },
+      "anyOf": [
+        { "required": ["familiarity"] },
+        { "required": ["friendliness"] }
+      ]
+    },
+    "notify": {
+      "description": "立即弹出一条提示（支持占位符）",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "text"],
+      "properties": {
+        "op": { "const": "notify" },
+        "text": { "type": "string" }
+      }
+    },
+    "journal": {
+      "description": "往旅程日志追加一条记录（支持占位符）",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "text"],
+      "properties": {
+        "op": { "const": "journal" },
+        "text": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+ "schema": "research-library/1",
+ "generatedAt": "2026-12-09",
+ "root": "资料",
+ "readme": "README.md",
+ "summary": "《三国穿越录》上游资料区：公版古籍与网文研究、AI 参考资料、设计草稿、过程记录，共 4 个分区、1102 个文件。",
+ "howToUse": [
+  "先读 README.md 的「按问题找材料」，进入对应分区；01 小说与史料可直接引用（注明书名+卷次），02/03/04 均需核实或标注来源。",
+  "01 的小说资料有二级索引：01-小说与史料/README.md 与 catalog.json。",
+  "资料区只放参考材料，不放代码；游戏内容在 content/，工程文档在 docs/。"
+ ],
+ "areas": [
+  {
+   "id": "01",
+   "path": "01-小说与史料",
+   "title": "小说与史料",
+   "description": "17 部公版古籍（按体裁分类、整本+分卷）+ 4 份 AI 整理的网文资料 + 采集工具包。",
+   "trust": "mixed",
+   "trustNote": "古籍原文可直接引用并注明卷次；网文研究资料是 AI 概括，需核实。",
+   "entry": "01-小说与史料/README.md",
+   "catalog": "01-小说与史料/catalog.json",
+   "files": 884,
+   "bytes": 40530844
+  },
+  {
+   "id": "02",
+   "path": "02-AI参考资料",
+   "title": "AI 参考资料",
+   "description": "竞品机制拆解、剧情树与剧情设计文档、穿越三国题材素材全集。",
+   "trust": "unverified",
+   "trustNote": "全部由 AI 生成、未经逐条核实，不能当需求、事实或既定剧情。",
+   "entry": "02-AI参考资料/README.md",
+   "files": 6,
+   "bytes": 1055597
+  },
+  {
+   "id": "03",
+   "path": "03-设计草稿",
+   "title": "设计草稿",
+   "description": "v1.txt 设计主张、三国地图交互原型与生成图、设计参考图。",
+   "trust": "intent",
+   "trustNote": "本项目自己的设计意图，内容未写完，属于设想而非需求。",
+   "entry": "03-设计草稿/README.md",
+   "files": 12,
+   "bytes": 25778177
+  },
+  {
+   "id": "04",
+   "path": "04-过程记录",
+   "title": "过程记录",
+   "description": "《太阁立志传 5》实机观察：OCR 记录、界面截图、操作脚本。",
+   "trust": "evidence",
+   "trustNote": "一手观察记录，只用于参考其叙事与玩法，不是游戏资产。",
+   "entry": "04-过程记录/README.md",
+   "files": 198,
+   "bytes": 58512505
+  }
+ ]
+}

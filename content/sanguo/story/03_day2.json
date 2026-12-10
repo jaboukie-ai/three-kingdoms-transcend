@@ -1,0 +1,134 @@
+[
+  {
+    "id": "day2_arrive",
+    "chapter": "第二日·榜下",
+    "location": "notice_board",
+    "day": 2,
+    "time": "清晨",
+    "text": "第二日，涿县城门。\n\n榜文前围满了人。榜上写的是：黄巾倡乱，州郡募兵。",
+    "next": "day2_lb_sigh"
+  },
+
+  {
+    "id": "day2_lb_sigh",
+    "location": "notice_board",
+    "text": "一个头上缠着布条的人挤到榜前，把榜文从头到尾看了一遍，长长地叹了一口气。\n\n你认得他。",
+    "next": "day2_zf_intro"
+  },
+  {
+    "id": "day2_zf_intro",
+    "location": "notice_board",
+    "text": "一个身长八尺、豹头环眼、满脸胡须的大汉从他身后开口。嗓门比马还响。",
+    "next": "day2_zf"
+  },
+  {
+    "id": "day2_zf",
+    "speaker": "zhangfei",
+    "text": "大丈夫不与国家出力，何故长叹？",
+    "next": "day2_lb"
+  },
+  {
+    "id": "day2_lb",
+    "speaker": "liubei",
+    "text": "我本汉室宗亲，姓刘，名备。今闻黄巾倡乱，有志欲破贼安民，恨力不能，故长叹耳。",
+    "next": "day2_zf2"
+  },
+  {
+    "id": "day2_zf2",
+    "speaker": "zhangfei",
+    "text": "正合我意！\n\n俺姓张，名飞，字翼德。世居涿郡，颇有庄田，卖酒屠猪。俺庄上可以招募乡勇，与你同举大事。\n\n走，先去吃酒！",
+    "branches": [
+      { "if": { "flag": "path_adopted" }, "goto": "day2_intro_adopt" },
+      { "if": { "flag": "path_demanded" }, "goto": "day2_intro_demand" },
+      { "if": { "flag": "path_quiet" }, "goto": "day2_intro_quiet" }
+    ],
+    "next": "day2_intro_quiet"
+  },
+
+  {
+    "id": "day2_intro_adopt",
+    "speaker": "liubei",
+    "text": "翼德，慢一些。这位是我的义子。",
+    "branches": [
+      { "if": { "var": "player.gender", "eq": "female" }, "goto": "day2_intro_adopt_f" }
+    ],
+    "onEnter": [
+      { "op": "addRelation", "char": "zhangfei", "familiarity": 15, "friendliness": 20 },
+      { "op": "journal", "text": "刘备在榜下向张飞引见了你。" }
+    ],
+    "next": "day2_intro_adopt_tail"
+  },
+  {
+    "id": "day2_intro_adopt_f",
+    "speaker": "liubei",
+    "text": "翼德，慢一些。这位是我的义女。",
+    "next": "day2_intro_adopt_tail"
+  },
+  {
+    "id": "day2_intro_adopt_tail",
+    "speaker": "liubei",
+    "text": "前日道旁，若非此人，备已不在了。",
+    "next": "day2_zf3"
+  },
+  {
+    "id": "day2_intro_demand",
+    "speaker": "liubei",
+    "text": "翼德。这位……曾经救过备。\n\n一同去罢。",
+    "onEnter": [
+      { "op": "addRelation", "char": "zhangfei", "familiarity": 15, "friendliness": 5 },
+      { "op": "journal", "text": "刘备在榜下向张飞提起了你。" }
+    ],
+    "next": "day2_zf3"
+  },
+  {
+    "id": "day2_intro_quiet",
+    "speaker": "liubei",
+    "text": "翼德，这位壮士前日救过我的命。只在医馆配药的工夫，人便走了。\n\n不想今日又遇见。",
+    "onEnter": [
+      { "op": "addRelation", "char": "zhangfei", "familiarity": 15, "friendliness": 10 },
+      { "op": "journal", "text": "刘备在榜下向张飞提起了你。" }
+    ],
+    "next": "day2_zf3"
+  },
+  {
+    "id": "day2_zf3",
+    "speaker": "zhangfei",
+    "text": "救人一命，好汉子！\n\n走，吃酒去。",
+    "next": "day2_help_choice"
+  },
+  {
+    "id": "day2_help_choice",
+    "location": "tavern",
+    "time": "上午",
+    "text": "去酒肆的路要经过张飞的庄前。几个庄客正把一车猪肉往院里推，不知怎么惊了拉车的马。\n\n车翻了，一个庄客的小腿被刀架划开，血一下子涌出来。\n\n张飞皱起眉：「这帮笨手笨脚的……」",
+    "choices": [
+      {
+        "id": "help",
+        "text": "上前止血",
+        "hint": "用医馆里学的那一手",
+        "enabledIf": { "item": "hemostasis" },
+        "disabledHint": "需要先学会止血术",
+        "effects": [
+          { "op": "addRelation", "char": "zhangfei", "familiarity": 10, "friendliness": 15 },
+          { "op": "addSkillExp", "skill": "qihuang", "amount": 2 },
+          { "op": "addVar", "name": "prestige", "amount": 5 },
+          { "op": "journal", "text": "在张飞庄前为受伤的庄客止血。" }
+        ],
+        "goto": "day2_help_done"
+      },
+      { "id": "watch", "text": "站在一边看", "hint": "不多事", "goto": "day2_watch" }
+    ]
+  },
+  {
+    "id": "day2_help_done",
+    "location": "tavern",
+    "text": "你蹲下去，按那天医者的手法把布带扎紧。血止住了。庄客疼得龇牙，却连声道谢。\n\n张飞在旁边看着，没说话，拍了拍你的肩。",
+    "next": "day3_start"
+  },
+  {
+    "id": "day2_watch",
+    "location": "tavern",
+    "text": "你站在一边。庄客们七手八脚把人抬了进去。\n\n张飞摆摆手：「不碍事。走。」",
+    "next": "day3_start"
+  }
+]

@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三国穿越录 · 天下舆图</title>
+<style>
+  :root{
+    --paper:#f4ead2; --paper-2:#e8dcbd; --ink:#3a2c1c; --ink-2:#6b573a;
+    --line:#c7b492; --sea:#5d93a8; --seal:#9c3527; --gold:#b08431;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; overflow:hidden; background:#1d1812; color:var(--ink);
+    font-family:"Songti SC","Noto Serif SC","Source Han Serif SC",STSong,SimSun,serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  #stage{position:fixed; inset:0; overflow:hidden}
+  svg#map{width:calc(100% - 352px); height:100%; display:block; cursor:grab; touch-action:none}
+  svg#map.dragging{cursor:grabbing}
+
+  /* ---------- 顶栏 ---------- */
+  .topbar{
+    position:absolute; left:0; right:0; top:0; height:52px; z-index:20;
+    display:flex; align-items:center; gap:18px; padding:0 18px;
+    background:linear-gradient(180deg,rgba(28,22,16,.94),rgba(28,22,16,.55) 62%,rgba(28,22,16,0));
+    color:#e8dabb; pointer-events:none;
+  }
+  .title{font-size:19px; letter-spacing:.22em; font-weight:600; color:#f0e4c6}
+  .title small{display:block; font-size:11px; letter-spacing:.3em; color:#a9977a; margin-top:2px; font-weight:400}
+  .chron{font-size:12.5px; letter-spacing:.14em; color:#cbb98f; padding-left:16px; border-left:1px solid rgba(200,180,140,.28)}
+  .hint{margin-left:auto; font-size:11.5px; letter-spacing:.08em; color:#9c8d72}
+
+  /* ---------- 工具栏 ---------- */
+  .filters{
+    position:absolute; left:18px; top:66px; z-index:20; display:flex; flex-wrap:wrap;
+    gap:6px; max-width:300px;
+  }
+  .chip{
+    font-family:inherit; font-size:12px; letter-spacing:.06em; cursor:pointer;
+    padding:5px 10px; border-radius:2px; border:1px solid rgba(190,170,130,.34);
+    background:rgba(30,24,18,.62); color:#c9b992; backdrop-filter:blur(6px);
+    transition:all .15s; user-select:none;
+  }
+  .chip:hover{background:rgba(60,48,32,.8); color:#f0e2bf}
+  .chip.on{background:#c9a961; border-color:#e0c48b; color:#2b2216; font-weight:600}
+  .chip.off{opacity:.42; text-decoration:line-through}
+
+  /* ---------- 图例 ---------- */
+  .legend{
+    position:absolute; left:18px; bottom:18px; z-index:20; width:196px;
+    background:linear-gradient(180deg,rgba(246,236,212,.95),rgba(238,226,198,.95));
+    border:1px solid #b9a67f; border-radius:3px; padding:11px 13px 12px;
+    box-shadow:0 8px 26px rgba(0,0,0,.4); color:#3d2f1e;
+  }
+  .legend h3{
+    margin:0 0 8px; font-size:11px; letter-spacing:.35em; font-weight:600; color:#6b573a;
+    border-bottom:1px solid #cdbb96; padding-bottom:6px;
+  }
+  .legend .row{display:flex; align-items:center; gap:8px; font-size:12px; padding:2.5px 0; color:#4a3a25}
+  .legend .sw{width:10px; height:10px; border:1px solid #3f3122; flex:none}
+  .legend .ln{width:22px; height:0; border-top:2px dashed #8b7350; flex:none}
+  .legend .ln.w{border-top:2px solid #5c8fa5; border-style:solid}
+
+  /* ---------- 面板 ---------- */
+  .panel{
+    position:absolute; right:16px; top:64px; width:322px; z-index:20;
+    max-height:calc(100% - 84px);
+    background:linear-gradient(170deg,#f7eed9,#eee2c4);
+    border:1px solid #b9a67f; border-radius:3px;
+    box-shadow:0 14px 40px rgba(0,0,0,.5);
+    display:flex; flex-direction:column; overflow:hidden;
+    transition:transform .25s ease, opacity .25s ease;
+  }
+  .panel.hide{transform:translateX(360px); opacity:0; pointer-events:none}
+  .panel-head{padding:15px 16px 11px; border-bottom:1px solid #d3c2a0}
+  .ptype{font-size:10.5px; letter-spacing:.3em; color:#8a7550}
+  .pname{font-size:25px; letter-spacing:.1em; margin:5px 0 3px; color:#2f2416; font-weight:600}
+  .pmeta{font-size:11.5px; color:#7c6848; letter-spacing:.06em}
+  .pbody{padding:13px 16px 16px; overflow-y:auto; flex:1}
+  .pbody::-webkit-scrollbar{width:6px}
+  .pbody::-webkit-scrollbar-thumb{background:#cbbb98; border-radius:3px}
+  .desc{font-size:13.5px; line-height:1.85; color:#43341f; margin:0 0 14px; text-align:justify}
+  .sec-t{font-size:10.5px; letter-spacing:.28em; color:#8a7550; margin:0 0 8px}
+  .funcs{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px}
+  .funcs span{
+    font-size:11.5px; padding:3px 8px; border:1px solid #cbb894; border-radius:2px;
+    color:#5c4a2f; background:#f6edd9;
+  }
+  .neigh{list-style:none; margin:0 0 16px; padding:0}
+  .neigh li{
+    display:flex; align-items:center; gap:8px; font-size:12.5px; color:#4a3a25;
+    padding:5px 6px; margin:0 -6px; border-radius:2px; cursor:pointer;
+  }
+  .neigh li:hover{background:rgba(180,150,100,.16)}
+  .neigh .dot{width:6px; height:6px; border-radius:50%; background:#8d7550; flex:none}
+  .neigh .d{margin-left:auto; color:#8a7550; font-size:11.5px}
+  .btn{
+    display:block; width:100%; font-family:inherit; font-size:12.5px; letter-spacing:.16em;
+    padding:9px; cursor:pointer; border-radius:2px; margin-bottom:8px;
+    background:#3f3220; color:#efe1c0; border:1px solid #2a2116;
+  }
+  .btn:hover{background:#55442a}
+  .btn.ghost{background:transparent; color:#5c4a2f; border:1px solid #c2ae88}
+  .btn.ghost:hover{background:rgba(180,150,100,.16)}
+  .route-box{border:1px solid #cdbb96; background:#f9f2e0; padding:10px 12px; margin-bottom:12px}
+  .route-box .big{font-size:22px; color:#9c3527; font-weight:600}
+  .route-box .path{font-size:12px; color:#6b573a; line-height:1.8; margin-top:6px}
+  .empty{padding:30px 18px; font-size:13px; color:#7c6848; line-height:1.9; text-align:justify}
+  .empty b{color:#4a3a25}
+
+  .toast{
+    position:absolute; left:50%; bottom:34px; transform:translateX(-50%) translateY(10px);
+    background:rgba(30,24,18,.9); color:#e8dabb; font-size:12.5px; letter-spacing:.1em;
+    padding:8px 18px; border:1px solid rgba(200,180,140,.3); border-radius:2px;
+    opacity:0; pointer-events:none; transition:all .25s; z-index:30;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:860px){
+    svg#map{width:100%}
+    .panel{width:min(88vw,322px); right:8px; top:110px; bottom:8px}
+    .legend{display:none}
+    .filters{max-width:calc(100vw - 36px)}
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="map" viewBox="0 0 1260 1140" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <linearGradient id="seaGrad" x1="0" y1="0" x2="0.35" y2="1">
+        <stop offset="0%" stop-color="#639aad"/>
+        <stop offset="45%" stop-color="#7bb0bf"/>
+        <stop offset="100%" stop-color="#50879c"/>
+      </linearGradient>
+      <linearGradient id="landGrad" x1="0.1" y1="0" x2="0.9" y2="1">
+        <stop offset="0%" stop-color="#e6dab4"/>
+        <stop offset="34%" stop-color="#dcd3a6"/>
+        <stop offset="70%" stop-color="#cfcd97"/>
+        <stop offset="100%" stop-color="#c2c78f"/>
+      </linearGradient>
+      <radialGradient id="dry" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0%" stop-color="#d9c48d" stop-opacity=".85"/>
+        <stop offset="100%" stop-color="#d9c48d" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="wet" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0%" stop-color="#b9c48c" stop-opacity=".7"/>
+        <stop offset="100%" stop-color="#b9c48c" stop-opacity="0"/>
+      </radialGradient>
+      <pattern id="waves" width="58" height="22" patternUnits="userSpaceOnUse">
+        <path d="M0 15 q7.2 -6.5 14.5 0 t14.5 0 t14.5 0 t14.5 0" fill="none"
+              stroke="#ffffff" stroke-opacity=".2" stroke-width="1.2"/>
+      </pattern>
+      <pattern id="grain" width="120" height="120" patternUnits="userSpaceOnUse">
+        <path d="M0 0h120v120H0z" fill="none"/>
+        <circle cx="18" cy="26" r=".7" fill="#7a6a44" opacity=".18"/>
+        <circle cx="74" cy="62" r=".6" fill="#7a6a44" opacity=".15"/>
+        <circle cx="42" cy="98" r=".8" fill="#7a6a44" opacity=".13"/>
+        <circle cx="104" cy="14" r=".6" fill="#7a6a44" opacity=".16"/>
+      </pattern>
+      <clipPath id="landClip"><use href="#landShape"/></clipPath>
+      <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur stdDeviation="7"/>
+      </filter>
+    </defs>
+
+    <rect width="1260" height="1140" fill="url(#seaGrad)"/>
+    <rect width="1260" height="1140" fill="url(#waves)" opacity=".9"/>
+    <g id="world">
+      <path id="landShape" class="land" fill="url(#landGrad)"/>
+      <g clip-path="url(#landClip)">
+        <ellipse cx="290" cy="330" rx="330" ry="230" fill="url(#dry)"/>
+        <ellipse cx="760" cy="760" rx="300" ry="240" fill="url(#wet)"/>
+        <ellipse cx="900" cy="300" rx="260" ry="200" fill="url(#wet)" opacity=".5"/>
+        <rect width="1260" height="1140" fill="url(#grain)"/>
+      </g>
+      <use href="#landShape" fill="none" class="coast"/>
+      <g id="ranges"></g>
+      <g id="lakes"></g>
+      <g id="rivers"></g>
+      <g id="zhou"></g>
+      <g id="roads"></g>
+      <g id="routeLayer"></g>
+      <g id="sites"></g>
+    </g>
+  </svg>
+
+  <div class="topbar">
+    <div class="title">天下輿圖<small>SANGUO · CHRONICLE OF PASSAGE</small></div>
+    <div class="chron">中平元年（184）春 · 幽州涿郡</div>
+    <div class="hint">拖拽平移 · 滚轮缩放 · 点选据点</div>
+  </div>
+
+  <div class="filters" id="filters"></div>
+
+  <div class="legend">
+    <h3>圖 例</h3>
+    <div class="row"><i class="sw" style="background:#b8562f"></i>城 · 州治要冲</div>
+    <div class="row"><i class="sw" style="background:#d3a24a"></i>县 · 基层治理</div>
+    <div class="row"><i class="sw" style="background:#c0605a"></i>集坊 · 市集码头</div>
+    <div class="row"><i class="sw" style="background:#54463a"></i>寨 · 野路子据点</div>
+    <div class="row"><i class="sw" style="background:#6b5aa0"></i>府邸 · 世家门第</div>
+    <div class="row"><i class="sw" style="background:#5f8f5b"></i>名胜 · 奇遇触发</div>
+    <div class="row"><i class="sw" style="background:#7a7c74"></i>关隘 · 渡口栈道</div>
+    <div class="row" style="margin-top:8px"><i class="ln"></i>官道 · 小道</div>
+    <div class="row"><i class="ln w"></i>水路</div>
+  </div>
+
+  <aside class="panel" id="panel">
+    <div id="panelContent"></div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ==========================================================================
+   一、地理数据（经纬度 → 屏幕坐标，等距圆柱投影 + 中纬余弦修正）
+   范围：东经 101.5–124.4，北纬 42.2–25.0
+   ========================================================================== */
+const PROJ = { lon0:101.5, lat0:42.2, k:65.88, cos:0.832 };
+const px = (lon,lat)=>[(lon-PROJ.lon0)*PROJ.k*PROJ.cos, (PROJ.lat0-lat)*PROJ.k];
+
+/* 海岸线：自鸭绿江口起，沿渤海西岸、山东半岛、江淮、两浙、闽中南下 */
+const COAST = [
+  [124.35,40.00],[123.75,39.90],[123.30,39.70],[122.80,39.50],[122.35,39.25],
+  [122.00,39.05],[121.60,38.85],[121.15,38.78],[121.05,38.95],[121.30,39.20],
+  [121.65,39.45],[121.95,39.70],[122.05,39.95],[122.30,40.20],[122.15,40.55],
+  [121.90,40.85],[121.00,40.55],[120.30,40.25],[119.80,40.05],[119.50,39.85],
+  [119.20,39.70],[118.90,39.40],[118.50,39.20],[118.00,39.10],[117.75,38.90],
+  [117.55,38.60],[117.72,38.38],[117.58,38.18],[117.95,37.88],[118.45,37.60],
+  [119.00,37.62],[119.35,37.40],[119.65,37.30],[120.00,37.22],[120.32,37.42],
+  [120.70,37.52],[121.42,37.60],[121.85,37.55],[122.12,37.48],[122.52,37.40],
+  [122.75,37.10],[122.42,36.92],[122.10,36.72],[121.60,36.62],[120.90,36.40],
+  [120.60,36.08],[120.30,35.90],[119.90,35.70],[119.62,35.32],[119.40,34.92],
+  [119.90,34.55],[120.25,34.10],[120.55,33.55],[120.85,33.15],[121.15,32.72],
+  [121.45,32.32],[121.90,31.78],[121.82,31.42],[121.40,31.22],[121.05,30.92],
+  [121.22,30.55],[121.70,30.20],[121.90,29.72],[121.55,29.02],[121.60,28.22],
+  [121.05,27.32],[120.42,26.62],[120.10,26.35],[119.62,25.60],[119.05,25.00]
+];
+
+/* 河流：[名称, 等级, 点列] —— 等级 1 主干 / 2 支流 */
+const RIVERS = [
+  ['大河（黄河）',1,[[103.80,36.10],[104.25,36.55],[105.20,37.50],[106.30,38.55],[106.85,39.25],
+    [107.55,39.85],[108.70,40.40],[109.80,40.60],[110.90,40.42],[111.20,39.42],[110.80,38.40],
+    [110.50,37.20],[110.50,36.10],[110.62,35.60],[110.42,35.00],[110.30,34.62],[111.30,34.90],
+    [112.45,34.92],[113.20,35.00],[113.72,35.32],[114.30,35.55],[114.90,35.72],[115.60,35.92],
+    [116.20,36.32],[116.70,36.90],[117.20,37.32],[117.85,37.55],[118.32,37.72]]],
+  ['江水（长江）',1,[[104.42,28.80],[105.40,28.92],[106.55,29.56],[107.40,29.72],[108.40,30.82],
+    [109.46,31.02],[110.40,31.10],[111.28,30.70],[111.90,30.50],[112.40,30.40],[113.00,30.22],
+    [113.90,29.72],[114.60,30.50],[115.30,30.00],[116.00,29.70],[116.70,30.20],[117.40,30.60],
+    [118.40,31.32],[118.78,32.06],[119.40,32.22],[120.00,32.00],[120.80,31.90],[121.80,31.42]]],
+  ['汉水',2,[[107.03,33.10],[108.30,32.90],[109.30,32.70],[110.80,32.60],[111.50,32.40],
+    [112.14,32.05],[112.60,31.20],[113.50,31.00],[114.30,30.60]]],
+  ['淮水',2,[[113.40,32.40],[114.10,32.10],[115.00,32.40],[115.80,32.50],[116.80,32.60],
+    [117.40,32.90],[118.30,33.10],[119.00,33.50],[119.90,33.90],[120.35,34.30]]],
+  ['渭水',2,[[104.20,35.10],[105.20,34.60],[106.50,34.40],[107.20,34.35],[108.20,34.35],
+    [108.90,34.40],[109.60,34.50],[110.30,34.55]]],
+  ['泾水',2,[[106.60,35.50],[107.40,35.30],[108.10,35.00],[108.70,34.50],[109.10,34.46]]],
+  ['岷江',2,[[103.60,32.60],[103.70,31.50],[103.60,31.00],[104.07,30.67],[103.80,29.60],[104.42,28.80]]],
+  ['嘉陵江',2,[[106.20,33.30],[105.80,32.40],[106.00,31.60],[106.10,30.80],[106.55,29.56]]],
+  ['湘水',2,[[111.10,25.90],[111.60,26.40],[112.60,26.90],[112.90,27.80],[112.98,28.20],[112.90,29.35]]],
+  ['赣水',2,[[114.90,25.80],[115.00,27.10],[115.60,28.00],[115.90,28.70],[116.20,29.05]]],
+  ['浙江（钱塘）',2,[[118.40,29.90],[119.30,30.00],[120.20,30.30],[120.85,30.42]]],
+  ['泗水',2,[[117.20,35.60],[117.05,34.90],[117.30,34.35],[118.10,33.70],[118.90,33.45]]]
+];
+
+const LAKES = [
+  ['洞庭',112.95,29.32,0.36,0.20],
+  ['彭蠡',116.30,29.02,0.24,0.19],
+  ['太湖',120.22,31.18,0.26,0.15],
+  ['巢湖',117.50,31.58,0.14,0.11],
+  ['巨野泽',116.10,35.18,0.30,0.13]
+];
+
+/* 山脉：山形符号沿折线铺展 */
+const RANGES = [
+  [[112.60,35.20],[113.00,36.20],[113.60,37.20],[114.00,38.00],[114.50,39.00],[115.10,39.80]],
+  [[115.60,40.40],[116.50,40.70],[117.40,40.60],[118.40,40.40],[119.40,40.30]],
+  [[105.30,34.40],[106.30,34.20],[107.50,34.10],[108.80,33.90],[110.00,33.85],[111.00,33.80]],
+  [[106.50,32.80],[107.50,32.40],[108.50,32.20],[109.30,31.90]],
+  [[109.50,31.55],[110.20,31.15],[110.80,30.80]],
+  [[114.20,31.70],[115.00,31.40],[115.80,31.20],[116.40,30.90]],
+  [[113.20,32.50],[113.90,32.10],[114.40,31.90]],
+  [[116.85,36.05],[117.35,36.30],[117.80,36.20]],
+  [[111.20,37.90],[111.10,37.00],[110.90,36.30]],
+  [[106.20,35.20],[106.50,34.70],[106.70,34.40]],
+  [[101.60,38.60],[102.50,37.80],[103.20,37.20]],
+  [[105.70,38.90],[106.00,38.30],[106.10,37.90]],
+  [[111.80,33.60],[112.80,33.70],[113.40,33.60]],
+  [[110.80,25.60],[111.80,25.30],[112.80,25.20],[113.60,25.40]],
+  [[110.70,35.60],[111.30,35.20]],
+  [[112.00,39.40],[112.80,38.80],[113.60,38.40]],
+  [[113.80,27.50],[114.20,26.50]],
+  [[108.60,32.60],[109.40,32.30]],
+  [[103.30,34.80],[104.20,34.30]],
+  [[109.10,32.30],[109.80,31.70],[110.30,31.40]],
+  [[113.30,36.10],[113.90,35.60],[114.30,35.20]],
+  [[114.60,29.60],[115.20,29.00],[115.60,28.30]],
+  [[116.10,27.00],[116.60,26.20],[117.00,25.40]],
+  [[111.60,30.30],[112.20,30.10],[112.90,30.00]],
+  [[117.20,38.30],[117.90,38.10],[118.60,38.00]]
+];
+
+/* 汉塞（长城）虚线 */
+const FRONTIER = [[106.50,37.60],[108.00,38.20],[109.80,39.60],[111.50,40.30],[113.00,40.50],
+  [114.50,40.90],[116.00,41.00],[117.50,41.20],[119.00,41.30]];
+
+/* ==========================================================================
+   二、据点
+   t: city 城 / county 县 / market 集坊 / fort 寨 / clan 府邸 / site 名胜 / pass 关隘
+   s: 规模 1–3   f: 可做的事   d: 一句话
+   ========================================================================== */
+const SITES = [
+/* ---- 幽州 ---- */
+{id:'zhuojun',n:'涿郡',t:'city',lon:115.97,lat:39.48,z:'幽州',s:2,home:1,lp:'l',
+ d:'刘备织席贩履、张飞卖酒屠猪之地。城后有庄园林木，桃园之约将在此成形。玩家坠落于城西官道。',
+ f:['募兵','集市','医馆','招募义从','投宿']},
+{id:'zhuoshi',n:'涿市',t:'market',lon:116.48,lat:39.28,z:'幽州',s:1,lp:'r',
+ d:'涿县城南的市集，粮、盐、布匹、马匹皆有。乱世将至，粮价一日三涨。',
+ f:['买卖粮盐','雇工','打听消息','临时事件']},
+{id:'lousang',n:'楼桑村',t:'site',lon:116.03,lat:39.26,z:'幽州',s:1,lp:'r',
+ d:'刘备故里。村中有大桑树，远望如车盖，乡人以为此家必出贵人。',
+ f:['奇遇','募乡勇','探访故人']},
+{id:'ji',n:'蓟',t:'city',lon:116.40,lat:39.90,z:'幽州',s:3,
+ d:'幽州刺史治所。北接乌桓，东连辽东，是河北门户。官府募兵榜文亦从此处下发。',
+ f:['官署','军营','集市','驿传','募兵','断案']},
+{id:'yuyang',n:'渔阳',t:'county',lon:116.85,lat:40.38,z:'幽州',s:1,
+ d:'北边郡县，民风骁勇，多骑射之士。骑射修习的北方起点。',
+ f:['征马','募兵','骑射修习']},
+{id:'shanggu',n:'上谷',t:'county',lon:115.52,lat:40.42,z:'幽州',s:1,
+ d:'边郡，与乌桓杂处。马市兴旺，也是走私铁器的小道。',f:['马市','边境事件']},
+{id:'daijun',n:'代郡',t:'county',lon:114.59,lat:39.84,z:'幽州',s:1,
+ d:'燕代故地，出良马与勇士。离塞外只隔一道边墙。',f:['征马','募兵']},
+{id:'youbeiping',n:'右北平',t:'county',lon:117.96,lat:40.19,z:'幽州',s:1,
+ d:'李广旧治，边塞要地。城外即汉塞，塞外是乌桓牧地。',f:['边塞','斥候','募兵']},
+{id:'liaoxi',n:'辽西',t:'county',lon:120.45,lat:41.57,z:'幽州',s:1,
+ d:'乌桓所居，汉廷羁縻之地。公孙氏崛起前的缓冲带。',f:['胡市','结盟']},
+{id:'liaodong',n:'辽东',t:'city',lon:123.17,lat:41.27,z:'幽州',s:2,
+ d:'襄平城。远离中原纷争，是乱世里少见的安稳后方，也是流亡者的去处。',
+ f:['避难','屯田','水军']},
+
+/* ---- 冀州 ---- */
+{id:'ye',n:'邺城',t:'city',lon:114.62,lat:36.32,z:'冀州',s:3,
+ d:'冀州治所，漳水之北。日后袁绍以此为霸府，曹操营为都城。城郭坚厚，仓廪充实。',
+ f:['官署','军营','集市','募兵','藏书','工坊']},
+{id:'handan',n:'邯郸',t:'county',lon:114.49,lat:36.60,z:'冀州',s:1,
+ d:'赵都旧城，市井繁华不及往昔，然豪族仍在。',f:['集市','募资']},
+{id:'changshan',n:'常山',t:'county',lon:114.57,lat:38.14,z:'冀州',s:1,
+ d:'真定古城，井陉之东。赵云故乡在常山真定。',f:['募兵','武艺修习','募资']},
+{id:'zhongshan',n:'中山',t:'county',lon:114.99,lat:38.51,z:'冀州',s:1,
+ d:'中山靖王之后散居于此。刘备常自称中山靖王苗裔，这条血脉在此可查。',
+ f:['查谱牒','募资','士林']},
+{id:'hejian',n:'河间',t:'county',lon:116.13,lat:38.28,z:'冀州',s:1,
+ d:'河间国故地，经学兴盛，多儒士。',f:['拜师','藏书','士林']},
+{id:'bohai',n:'渤海',t:'city',lon:116.70,lat:38.04,z:'冀州',s:2,
+ d:'南皮城，渤海郡治。袁绍一族起家于此，门生故吏遍布天下。',
+ f:['官署','募兵','募资','世家交往']},
+{id:'pingyuan',n:'平原',t:'city',lon:116.43,lat:37.16,z:'冀州',s:2,
+ d:'刘备曾为平原令、平原相。城小民贫，却是黄巾往来要冲。',
+ f:['官署','募兵','断案','驿传']},
+{id:'julu',n:'巨鹿',t:'county',lon:114.98,lat:37.06,z:'冀州',s:1,
+ d:'张角起事之地。太平道的根在这里，乡间符水治病之风仍未绝。',
+ f:['玄门修习','访道','流民']},
+{id:'guangzong',n:'广宗',t:'site',lon:115.27,lat:36.98,z:'冀州',s:1,lp:'r',
+ d:'黄巾主战场。张角据城病殁，官军围之三月不下。战后尸骨遍野。',
+ f:['古战场','拾遗','士气事件']},
+{id:'jieqiao',n:'界桥',t:'site',lon:115.32,lat:37.22,z:'冀州',s:1,lp:'a',
+ d:'袁绍与公孙瓒决战于此。白马义从折于此地，河北归属自此定。',
+ f:['古战场','观战','拾遗']},
+{id:'heishan',n:'黑山营',t:'fort',lon:114.20,lat:36.55,z:'冀州',s:1,
+ d:'张燕黑山军巢穴，众至百万，依山为寨，官军不能制。可剿、可盟、可占。',
+ f:['剿匪','结盟','山寨交易']},
+
+/* ---- 并州 ---- */
+{id:'jinyang',n:'晋阳',t:'city',lon:112.55,lat:37.87,z:'并州',s:2,
+ d:'并州治所，表里山河。北御胡骑，东扼井陉，素为用武之地。',
+ f:['官署','军营','募兵','骑射修习']},
+{id:'shangdang',n:'上党',t:'county',lon:113.11,lat:36.19,z:'并州',s:1,
+ d:'地极高，与天为党。壶关之险在其东，自古上党一失，河北震动。',
+ f:['要塞','募兵']},
+{id:'huguan',n:'壶关',t:'pass',lon:113.42,lat:36.04,z:'并州',s:1,lp:'r',
+ d:'太行八陉之口，一夫当关。商旅过关须验传，兵过则须破关。',f:['过关税','伏击']},
+{id:'yanmen',n:'雁门',t:'county',lon:112.96,lat:39.07,z:'并州',s:1,
+ d:'雁门关下，胡汉交冲。边民习骑，城中多马。',f:['边塞','征马','斥候']},
+{id:'yunzhong',n:'云中',t:'county',lon:111.19,lat:40.28,z:'并州',s:1,
+ d:'云中郡故地，草原与农耕地带交界。',f:['马市','边境事件']},
+{id:'wuyuan',n:'五原',t:'county',lon:109.84,lat:40.65,z:'并州',s:1,
+ d:'吕布故里。九原之风，尚武轻文，少年多习弓马。',f:['募兵','骑射修习','武艺修习']},
+{id:'baibo',n:'白波谷',t:'fort',lon:111.44,lat:35.88,z:'并州',s:1,
+ d:'白波黄巾据谷为寨，众十余万，劫掠河东、太原之间。',
+ f:['剿匪','结盟','山寨交易']},
+
+/* ---- 青州 ---- */
+{id:'linzi',n:'临淄',t:'city',lon:118.31,lat:36.86,z:'青州',s:2,
+ d:'青州治所，齐故都。工商繁盛，织造、冶铁、鱼盐之利甲于东方。',
+ f:['官署','集市','工坊','募兵','募资']},
+{id:'beihai',n:'北海',t:'city',lon:119.10,lat:36.70,z:'青州',s:2,
+ d:'孔融为北海相，兴学校、举贤才。城中有讲经之堂。',
+ f:['官署','拜师','藏书','士林']},
+{id:'donglai',n:'东莱',t:'county',lon:120.53,lat:37.65,z:'青州',s:1,
+ d:'东莱太史慈故里。海角之地，民多渔盐，亦出劲卒。',
+ f:['募兵','渔盐','航海']},
+{id:'jinan',n:'济南',t:'county',lon:117.12,lat:36.68,z:'青州',s:1,
+ d:'济南国故地，曹操曾为济南相，禁淫祀、毁祠屋，一时肃然。',
+ f:['官署','断案','募兵']},
+{id:'taishan',n:'泰山',t:'county',lon:117.09,lat:36.19,z:'青州',s:1,
+ d:'泰山郡，臧霸与泰山群盗据此。山中亡命者众，可招为死士。',
+ f:['募死士','山寨交易','封禅遗迹']},
+
+/* ---- 兖州 ---- */
+{id:'puyang',n:'濮阳',t:'city',lon:115.03,lat:35.76,z:'兖州',s:2,
+ d:'东郡治所，曹操为兖州牧后据此。大河横其北，为南北往来之枢。',
+ f:['官署','军营','募兵','驿传']},
+{id:'chenliu',n:'陈留',t:'city',lon:114.40,lat:34.75,z:'兖州',s:2,
+ d:'曹操散家财、合义兵起事之地。城中多豪杰，孝廉卫兹曾助其资财。',
+ f:['募兵','募资','集市','结交豪杰']},
+{id:'juancheng',n:'鄄城',t:'county',lon:115.51,lat:35.56,z:'兖州',s:1,
+ d:'黄河岸边的县城，水患频仍，城垣屡毁屡筑。',f:['渡口','募兵']},
+{id:'changyi',n:'昌邑',t:'county',lon:116.30,lat:35.06,z:'兖州',s:1,
+ d:'山阳郡治，兖州腹地。粮产丰足，是募粮的好去处。',f:['征粮','集市']},
+{id:'baima',n:'白马津',t:'pass',lon:114.45,lat:35.35,z:'兖州',s:1,
+ d:'大河重要渡口，南北必经。关羽斩颜良即在白马坡前。',
+ f:['渡河','关津税','伏击']},
+{id:'guandu',n:'官渡',t:'site',lon:114.05,lat:34.72,z:'兖州',s:1,
+ d:'鸿沟水畔的渡口，日后曹操以少破众之地。此刻只是一片荒滩与土垒。',
+ f:['古战场','渡口','扎营']},
+
+/* ---- 徐州 ---- */
+{id:'xiapi',n:'下邳',t:'city',lon:117.96,lat:34.32,z:'徐州',s:3,
+ d:'徐州重镇，泗水之滨。陶谦、刘备、吕布相继据之，城高池深，围之难下。',
+ f:['官署','军营','集市','募兵','招募']},
+{id:'pengcheng',n:'彭城',t:'city',lon:117.18,lat:34.26,z:'徐州',s:2,
+ d:'徐州州治。四战之地，无险可守，得之易，守之难。',
+ f:['官署','募兵','驿传','集市']},
+{id:'xiaopei',n:'小沛',t:'county',lon:116.94,lat:34.73,z:'徐州',s:1,
+ d:'沛县，刘邦故里。刘备屡屯于此，兵少粮寡，却扼徐兖之间。',
+ f:['募兵','屯田','招募']},
+{id:'tan',n:'郯',t:'county',lon:118.35,lat:34.61,z:'徐州',s:1,
+ d:'东海郡治。城东有羽山，近海多盐。',f:['官署','渔盐','集市']},
+{id:'guangling',n:'广陵',t:'county',lon:119.42,lat:32.39,z:'徐州',s:1,
+ d:'江淮之间，水网密布。陈登曾于此兴水利、通漕运。',
+ f:['水军','航运','屯田']},
+{id:'mifu',n:'糜氏府邸',t:'clan',lon:118.75,lat:34.45,z:'徐州',s:1,
+ d:'东海糜氏，祖产殷富，僮客万人，资产巨亿。糜竺、糜芳兄弟以资财助刘备。',
+ f:['募资','联姻','借贷','雇工','藏书']},
+{id:'zhuge',n:'诸葛氏府邸',t:'clan',lon:118.30,lat:35.12,z:'徐州',s:1,
+ d:'琅琊阳都诸葛氏。父诸葛珪早卒，兄弟寄食于叔。族中藏书甚富，子弟皆有名望。',
+ f:['拜师','藏书','募资','士林']},
+
+/* ---- 豫州 ---- */
+{id:'xu',n:'许',t:'city',lon:113.85,lat:34.03,z:'豫州',s:3,
+ d:'颍川之野的小县。此刻平淡无奇，数年后献帝东迁，这里会成为许都。',
+ f:['官署','屯田','募兵','集市','驿传']},
+{id:'runan',n:'汝南',t:'city',lon:114.50,lat:32.99,z:'豫州',s:2,
+ d:'汝南袁氏四世三公，门生故吏遍天下。郡中士人极盛，月旦评之风由此起。',
+ f:['世家交往','拜师','士林','募资','藏书']},
+{id:'qiao',n:'谯',t:'county',lon:115.78,lat:33.87,z:'豫州',s:1,
+ d:'曹操故里。曹氏、夏侯氏聚族而居，宗族子弟皆习武。',
+ f:['募兵','宗族','武艺修习']},
+{id:'chen',n:'陈',t:'county',lon:114.88,lat:33.73,z:'豫州',s:1,
+ d:'陈国故地，陈王刘宠拥兵自守，善弩射，境内稍安。',
+ f:['募兵','弩术','征粮']},
+{id:'yingchuan',n:'颍川',t:'county',lon:113.47,lat:34.16,z:'豫州',s:1,
+ d:'颍川郡，阳翟城。荀彧、荀攸、郭嘉、钟繇、陈群皆出此郡，谋士之乡。',
+ f:['拜师','士林','藏书','招募谋士']},
+{id:'xunfu',n:'荀氏府邸',t:'clan',lon:113.18,lat:34.34,z:'豫州',s:1,lp:'l',
+ d:'颍阴荀氏，累世经学。荀氏八龙之后，家藏典籍甚富，子弟多俊才。',
+ f:['拜师','藏书','募资','招募谋士']},
+{id:'yuanshi',n:'袁氏府邸',t:'clan',lon:114.98,lat:32.72,z:'豫州',s:1,lp:'r',
+ d:'汝南袁氏，四世四公，门生故吏遍布州郡。府中宾客盈门，一纸家书可动一郡之兵。',
+ f:['世家交往','拜师','募资','招募','藏书']},
+
+/* ---- 司隶 ---- */
+{id:'luoyang',n:'洛阳',t:'city',lon:112.45,lat:34.62,z:'司隶',s:3,
+ d:'京师。南宫北宫、太学、灵台、市肆，天下财货所聚。此刻尚是盛世余晖，六年后董卓一炬，尽为焦土。',
+ f:['官署','太学','集市','拜师','买官','募兵','藏书']},
+{id:'changan',n:'长安',t:'city',lon:108.94,lat:34.34,z:'司隶',s:3,
+ d:'西京。未央、长乐二宫残存，关中沃野千里，潼关之西自成一域。',
+ f:['官署','军营','集市','募兵','屯田','藏书']},
+{id:'hongnong',n:'弘农',t:'county',lon:110.89,lat:34.52,z:'司隶',s:1,
+ d:'弘农郡，函谷故道。杨氏世居于此，号称"四世三公"的另一家。',
+ f:['关津','世家交往','驿传']},
+{id:'hulao',n:'虎牢关',t:'pass',lon:113.22,lat:34.83,z:'司隶',s:1,
+ d:'成皋之险，扼洛阳东门。关东诸侯若西进，必先破此关。',
+ f:['关隘','伏击','驻军']},
+{id:'tongguan',n:'潼关',t:'pass',lon:110.29,lat:34.55,z:'司隶',s:1,
+ d:'关中门户，黄河与秦岭之间的一道窄口。守此则关中安，失此则长安危。',
+ f:['关隘','伏击','驻军']},
+{id:'mengjin',n:'孟津',t:'pass',lon:112.62,lat:34.86,z:'司隶',s:1,lp:'r',
+ d:'大河渡口，洛阳北门。武王伐纣会诸侯于此，故名。',
+ f:['渡河','关津税']},
+{id:'henei',n:'河内',t:'county',lon:112.95,lat:35.09,z:'司隶',s:1,
+ d:'河内郡，怀县城。温县司马氏世居于此，家学渊源，八世不衰。',
+ f:['世家交往','拜师','藏书']},
+{id:'hedong',n:'河东',t:'county',lon:111.00,lat:35.03,z:'司隶',s:1,
+ d:'安邑城，盐池之利甲天下。解池白盐，是乱世里最硬的通货。',
+ f:['盐池','募资','集市','贩盐']},
+
+/* ---- 荆州 ---- */
+{id:'xiangyang',n:'襄阳',t:'city',lon:112.14,lat:32.04,z:'荆州',s:2,
+ d:'汉水之南，南船北马交汇。刘表据此，开立学官，博求儒术，一时为天下士人渊薮。城对岸即樊城。',
+ f:['官署','学官','拜师','集市','募兵','藏书']},
+{id:'wan',n:'宛',t:'city',lon:112.53,lat:33.00,z:'荆州',s:2,
+ d:'南阳郡治。光武帝故乡，帝乡多近臣，宗族豪强势力庞大。',
+ f:['官署','工坊','募兵','募资']},
+{id:'xinye',n:'新野',t:'county',lon:112.36,lat:32.52,z:'荆州',s:1,
+ d:'南阳小县，刘备日后屯兵于此，一住七年。此刻仍是寻常县邑。',
+ f:['屯兵','征粮','招募']},
+{id:'jiangling',n:'江陵',t:'city',lon:112.19,lat:30.35,z:'荆州',s:2,
+ d:'南郡治所，长江中游的咽喉。得江陵者得荆州之半，粮秣器械皆聚于此。',
+ f:['官署','军营','水军','集市','募兵','工坊']},
+{id:'jiangxia',n:'江夏',t:'city',lon:114.60,lat:30.40,z:'荆州',s:2,
+ d:'黄祖据此，扼江汉之会。下游即柴桑，上游即夏口，水战之地。',
+ f:['水军','官署','募兵','造船']},
+{id:'changsha',n:'长沙',t:'city',lon:112.98,lat:28.20,z:'荆州',s:2,
+ d:'长沙郡。孙坚曾为长沙太守，讨区星、平零桂，威名自此而起。',
+ f:['官署','募兵','征粮','驿传']},
+{id:'wuling',n:'武陵',t:'county',lon:111.70,lat:29.03,z:'荆州',s:1,
+ d:'武陵郡，五溪蛮所居。山深林密，汉官号令不出城外三十里。',
+ f:['蛮族','山林','征粮']},
+{id:'lingling',n:'零陵',t:'county',lon:111.61,lat:26.42,z:'荆州',s:1,
+ d:'零陵郡，湘水上游。地远而民朴，产锡与木材。',f:['征粮','木材','驿传']},
+{id:'guiyang',n:'桂阳',t:'county',lon:113.02,lat:25.79,z:'荆州',s:1,
+ d:'桂阳郡，南岭之北。出铜、出银，山中有矿徒数千。',f:['矿冶','募工','山寨']},
+{id:'longzhong',n:'隆中',t:'site',lon:111.85,lat:31.88,z:'荆州',s:1,lp:'l',
+ d:'襄阳城西二十里，山不高而秀，水不深而清。有个躬耕的年轻人，自比管仲、乐毅。',
+ f:['奇遇','拜访隐士','招募谋士']},
+{id:'chibi',n:'赤壁',t:'site',lon:113.90,lat:29.72,z:'荆州',s:1,
+ d:'长江南岸的赭色石崖。此刻只是一处江边矶头，日后一场大火将在此烧尽八十万舟。',
+ f:['古战场','水战演练','扎营']},
+{id:'changban',n:'长坂',t:'site',lon:111.85,lat:30.90,z:'荆州',s:1,
+ d:'当阳城外的长坂坡。丘陵起伏，林木蔽道，是伏兵与断后的好地形。',
+ f:['古战场','伏击','扎营']},
+{id:'yiling',n:'夷陵',t:'pass',lon:111.29,lat:30.69,z:'荆州',s:1,
+ d:'三峡出口，江面豁然开阔。上溯即巫峡、瞿塘，下航即江陵。',
+ f:['关隘','水军','滩险']},
+{id:'xiakou',n:'夏口',t:'county',lon:114.28,lat:30.60,z:'荆州',s:1,lp:'r',
+ d:'汉水入江之口，两水交汇，舟船辐辏。武汉三镇的前身。',f:['水军','码头','航运']},
+{id:'baling',n:'巴陵',t:'market',lon:113.15,lat:29.42,z:'荆州',s:1,lp:'r',
+ d:'洞庭湖口的市镇，渔舟与商船在此聚散。湖中盗匪出没，行船须结伴。',
+ f:['渔市','码头','雇船','打听消息']},
+
+/* ---- 扬州 ---- */
+{id:'shouchun',n:'寿春',t:'city',lon:116.79,lat:32.58,z:'扬州',s:2,
+ d:'淮南重镇，袁术日后在此称帝。城郭坚固，粮道四通，淮上第一要冲。',
+ f:['官署','军营','募兵','集市','驿传']},
+{id:'hefei',n:'合肥',t:'county',lon:117.27,lat:31.86,z:'扬州',s:1,
+ d:'合肥县，南北争衡之地。城池虽小，却是江淮之间的锁钥。',
+ f:['要塞','屯田','募兵']},
+{id:'jianye',n:'建业',t:'city',lon:118.78,lat:32.06,z:'扬州',s:2,
+ d:'秣陵。钟山龙盘，石头虎踞，诸葛亮日后评此为帝王之宅。此刻只是江边小县。',
+ f:['渡口','水军','募兵','集市']},
+{id:'wu',n:'吴城',t:'city',lon:120.62,lat:31.30,z:'扬州',s:2,
+ d:'吴郡，春秋吴国故都。水网纵横，丝织、造船、贩盐之利冠于东南。',
+ f:['官署','造船','市舶','募资','募兵']},
+{id:'kuaiji',n:'会稽',t:'city',lon:120.58,lat:30.00,z:'扬州',s:2,
+ d:'会稽郡，山阴城。王朗据之，境内多山越，赋税难征。',
+ f:['官署','山越','募兵','造船']},
+{id:'lujiang',n:'庐江',t:'county',lon:116.95,lat:31.47,z:'扬州',s:1,
+ d:'庐江郡，舒城。周瑜故里，周氏为当地大族，子弟皆习音律与兵法。',
+ f:['世家交往','募兵','水军修习']},
+{id:'chaisang',n:'柴桑',t:'county',lon:115.99,lat:29.71,z:'扬州',s:1,
+ d:'长江与彭蠡之间，周瑜日后在此练水军。江湖交汇，风浪难测。',
+ f:['水军','造船','募兵']},
+{id:'yuzhang',n:'豫章',t:'city',lon:115.89,lat:28.68,z:'扬州',s:2,
+ d:'豫章郡，南昌城。地广人稀，宗族林立，所谓"豫章故郡"即此。',
+ f:['官署','征粮','募兵','宗族']},
+{id:'qu',n:'曲阿',t:'county',lon:119.58,lat:32.00,z:'扬州',s:1,
+ d:'曲阿，刘繇屯兵之地。孙策日后在此一战定江东。',f:['军营','募兵','伏击']},
+{id:'danyang',n:'丹阳',t:'county',lon:118.76,lat:30.95,z:'扬州',s:1,
+ d:'丹阳郡，宛陵城。丹阳兵天下知名，山险之地出劲卒。',
+ f:['募兵','山险','武艺修习']},
+{id:'yandu',n:'盐渎',t:'market',lon:120.20,lat:33.35,z:'扬州',s:1,
+ d:'东海之滨的盐场，亭灶连片，盐工数千。煮海为盐，利厚而课重，私盐贩子昼夜不绝。',
+ f:['贩盐','雇工','造船','走私']},
+{id:'chaohu',n:'巢湖水寨',t:'fort',lon:117.55,lat:31.55,z:'扬州',s:1,
+ d:'巢湖中的水寨，湖汊交错，芦苇连天。水贼、溃兵、走私盐贩皆以此为巢。',
+ f:['水寨','剿匪','结盟','走私']},
+
+/* ---- 益州 ---- */
+{id:'chengdu',n:'成都',t:'city',lon:104.07,lat:30.67,z:'益州',s:3,
+ d:'益州治所，天府之国。沃野千里，水旱从人，不知饥馑。织锦、盐铁、漆器甲于天下。',
+ f:['官署','工坊','集市','募兵','屯田','募资']},
+{id:'luocheng',n:'雒城',t:'county',lon:104.28,lat:30.98,z:'益州',s:1,lp:'r',
+ d:'广汉郡，成都北面的门户。城小而坚，攻之费力。',f:['要塞','征粮']},
+{id:'hanzhong',n:'汉中',t:'city',lon:107.03,lat:33.07,z:'益州',s:2,
+ d:'南郑城，四塞之地。张鲁以五斗米道治此，政教合一，民夷便乐之。',
+ f:['官署','玄门','义舍','屯田','募兵','藏书']},
+{id:'jiange',n:'剑阁',t:'pass',lon:105.53,lat:32.28,z:'益州',s:1,
+ d:'剑门关。大剑山中断为门，两崖相夹如剑，一夫当关，万夫莫开。',
+ f:['关隘','栈道','伏击']},
+{id:'zitong',n:'梓潼',t:'county',lon:105.16,lat:31.64,z:'益州',s:1,
+ d:'梓潼郡，剑阁之南。金牛道上的驿站，商旅往来不绝。',f:['驿传','集市']},
+{id:'jiangzhou',n:'江州',t:'city',lon:106.55,lat:29.56,z:'益州',s:2,
+ d:'巴郡治所，嘉陵江入长江处。山城层叠，码头林立，蜀中货物东出必经。',
+ f:['码头','集市','造船','募兵']},
+{id:'langzhong',n:'阆中',t:'county',lon:105.97,lat:31.58,z:'益州',s:1,
+ d:'巴西郡，阆中城。山环水抱，出賨人劲卒，善舞板楯。',
+ f:['募兵','賨人','征粮']},
+{id:'yongan',n:'永安',t:'pass',lon:109.46,lat:31.02,z:'益州',s:1,
+ d:'白帝城。瞿塘峡口，江流至此为之一束，蜀之东门。',
+ f:['关隘','水军','滩险']},
+{id:'mizang',n:'米仓道',t:'pass',lon:106.84,lat:32.35,z:'益州',s:1,
+ d:'自汉中入巴中的山道，米粮由此转运。道窄林深，盗匪出没。',
+ f:['栈道','盗匪','转运']},
+{id:'yangping',n:'阳平关',t:'pass',lon:106.60,lat:33.10,z:'益州',s:1,
+ d:'汉中西面门户，走祁山道必经。关城依山临水，易守难攻。',
+ f:['关隘','驻军']},
+
+/* ---- 凉州 ---- */
+{id:'wuwei',n:'武威',t:'city',lon:102.63,lat:37.93,z:'凉州',s:2,
+ d:'凉州刺史治所，姑臧城。丝路商队在此歇脚，胡汉杂处，马驼成群。',
+ f:['马市','官署','募兵','商队','骑射修习']},
+{id:'jincheng',n:'金城',t:'city',lon:103.78,lat:36.06,z:'凉州',s:2,
+ d:'金城郡，黄河穿城而过。边章、韩遂日后在此举兵，凉州之乱由是而起。',
+ f:['官署','渡口','募兵','羌胡']},
+{id:'tianshui',n:'天水',t:'county',lon:105.17,lat:34.73,z:'凉州',s:1,
+ d:'汉阳郡，上邽城。马氏世代为将，马超即出于此，羌胡畏之如神。',
+ f:['募兵','骑射修习','武艺修习','羌胡']},
+{id:'longxi',n:'陇西',t:'county',lon:103.86,lat:35.39,z:'凉州',s:1,
+ d:'狄道城，陇西郡治。边地苦寒，民多习骑射，亦多剽悍。',f:['边塞','募兵','征马']},
+{id:'anding',n:'安定',t:'county',lon:107.37,lat:35.33,z:'凉州',s:1,
+ d:'安定郡，泾水上游。近关中而接羌胡，是凉州兵东出的第一站。',
+ f:['要塞','募兵','驿传']},
+{id:'beidi',n:'北地',t:'county',lon:106.20,lat:37.99,z:'凉州',s:1,
+ d:'北地郡，贺兰山下。汉羌杂居，农牧交错，马匹极贱。',f:['马市','羌胡','征马']},
+{id:'jieting',n:'街亭',t:'site',lon:105.85,lat:35.03,z:'凉州',s:1,
+ d:'陇山道上的小亭，两旁山势夹峙，道口开阔。守之则陇右安，弃之则关中危。',
+ f:['古战场','扎营','伏击']},
+{id:'xiping',n:'西平',t:'county',lon:101.78,lat:36.62,z:'凉州',s:1,
+ d:'西平郡，湟水谷地。汉羌交界的最西一站，再往西便是牧场与荒漠。',
+ f:['边塞','羌胡','征马']},
+{id:'mashi',n:'陇右马市',t:'market',lon:105.60,lat:35.62,z:'凉州',s:1,
+ d:'汉羌互市的边市，马、皮革、盐、铁器在此易手。官府禁铁出塞，私下却屡禁不止。',
+ f:['买马','互市','走私铁器','打听消息']}
+];
+
+/* ==========================================================================
+   三、道路（加权图的边）：[起点, 终点, 类型]
+   road 官道 / trail 小道 / water 水路 / plank 栈道
+   ========================================================================== */
+const ROADS = [
+/* 幽州 */
+['zhuojun','ji','road'],['zhuojun','zhuoshi','trail'],['zhuojun','lousang','trail'],
+['zhuojun','shanggu','trail'],['zhuojun','zhongshan','road'],['zhuojun','hejian','trail'],
+['ji','yuyang','road'],['ji','youbeiping','road'],['youbeiping','liaoxi','trail'],
+['liaoxi','liaodong','trail'],['shanggu','daijun','trail'],['hejian','bohai','trail'],
+['zhuoshi','hejian','trail'],
+/* 冀州 */
+['zhongshan','changshan','road'],['zhongshan','hejian','trail'],['changshan','jinyang','road'],
+['changshan','handan','road'],['handan','ye','road'],['ye','julu','road'],
+['ye','pingyuan','road'],['julu','guangzong','trail'],['julu','jieqiao','trail'],
+['jieqiao','pingyuan','trail'],['pingyuan','bohai','road'],['pingyuan','jinan','road'],
+['pingyuan','puyang','road'],['pingyuan','linzi','road'],['heishan','ye','trail'],
+['heishan','julu','trail'],
+/* 并州 */
+['jinyang','yanmen','trail'],['jinyang','shangdang','road'],['jinyang','yunzhong','trail'],
+['yunzhong','wuyuan','trail'],['yanmen','yunzhong','trail'],['shangdang','huguan','trail'],
+['huguan','ye','trail'],['jinyang','baibo','trail'],['baibo','hedong','trail'],
+/* 青州 */
+['jinan','linzi','road'],['linzi','beihai','road'],['beihai','donglai','trail'],
+['linzi','taishan','trail'],['taishan','tan','trail'],
+/* 兖州 */
+['puyang','chenliu','road'],['puyang','baima','trail'],['puyang','juancheng','trail'],
+['juancheng','changyi','trail'],['changyi','pengcheng','trail'],['chenliu','luoyang','road'],
+['chenliu','xu','road'],['chenliu','guandu','trail'],['chenliu','qiao','trail'],
+['guandu','xu','trail'],['guandu','mengjin','trail'],['baima','ye','trail'],
+/* 徐州 */
+['pengcheng','xiapi','road'],['pengcheng','xiaopei','trail'],['xiaopei','changyi','trail'],
+['xiaopei','qiao','trail'],['xiapi','tan','road'],['xiapi','guangling','road'],
+['xiapi','mifu','trail'],['guangling','jianye','water'],['pengcheng','xu','road'],
+/* 豫州 */
+['xu','yingchuan','trail'],['xu','runan','road'],['xu','qiao','trail'],['xu','chen','road'],
+['yingchuan','luoyang','road'],['yingchuan','wan','trail'],['yingchuan','xunfu','trail'],
+['xunfu','luoyang','trail'],['runan','shouchun','road'],['runan','yingchuan','trail'],
+['chen','runan','trail'],['qiao','chen','trail'],
+/* 司隶 */
+['luoyang','hulao','road'],['hulao','chenliu','road'],['luoyang','mengjin','trail'],
+['mengjin','henei','trail'],['luoyang','hongnong','road'],['hongnong','tongguan','road'],
+['tongguan','changan','road'],['tongguan','hedong','trail'],['luoyang','hedong','trail'],
+['changan','tianshui','road'],['changan','anding','trail'],['changan','hanzhong','plank'],
+/* 荆州 */
+['wan','xiangyang','road'],['wan','luoyang','trail'],['xiangyang','xinye','trail'],
+['xinye','wan','road'],['xiangyang','jiangling','road'],['xiangyang','longzhong','trail'],
+['jiangling','yiling','road'],['yiling','yongan','water'],['yiling','changban','trail'],
+['changban','jiangling','trail'],['jiangling','changsha','road'],['jiangling','xiakou','water'],
+['jiangling','chibi','water'],['chibi','xiakou','water'],['xiakou','chaisang','water'],
+['xiakou','jiangxia','trail'],['changsha','wuling','trail'],['changsha','lingling','trail'],
+['lingling','guiyang','trail'],['changsha','yuzhang','trail'],
+/* 扬州 */
+['shouchun','hefei','road'],['shouchun','xiapi','road'],['hefei','jianye','road'],
+['hefei','lujiang','trail'],['lujiang','chaisang','water'],['jianye','wu','road'],
+['wu','kuaiji','road'],['wu','qu','trail'],['qu','jianye','trail'],['wu','danyang','trail'],
+['danyang','jianye','trail'],['yuzhang','chaisang','water'],['chaohu','hefei','water'],
+['chaohu','jianye','water'],
+/* 益州 */
+['hanzhong','yangping','trail'],['yangping','jiange','plank'],['jiange','zitong','trail'],
+['zitong','luocheng','trail'],['luocheng','chengdu','trail'],['chengdu','jiangzhou','road'],
+['jiangzhou','langzhong','trail'],['jiangzhou','yongan','water'],['hanzhong','mizang','trail'],
+['mizang','langzhong','trail'],['tianshui','yangping','plank'],
+/* 凉州 */
+['tianshui','longxi','trail'],['tianshui','jieting','trail'],['jieting','anding','trail'],
+['longxi','jincheng','road'],['jincheng','wuwei','road'],['jincheng','xiping','trail'],
+['wuwei','beidi','trail'],['beidi','anding','trail'],['hanzhong','jiange','plank'],
+/* 后补 */
+['mashi','tianshui','trail'],['mashi','longxi','trail'],['yandu','tan','water'],
+['yandu','guangling','water'],['baling','jiangling','water'],['baling','changsha','water'],
+['zhuge','tan','trail'],['yuanshi','runan','trail']
+];
+
+/* 州名标注位置 */
+const ZHOU_LABELS = [
+  ['幽州',117.4,40.55],['冀州',115.25,37.55],['并州',112.15,38.55],['青州',119.15,37.05],
+  ['兖州',115.55,35.45],['徐州',118.05,34.72],['豫州',114.45,33.45],['司隶',111.55,34.85],
+  ['荆州',112.45,29.85],['扬州',117.45,30.35],['益州',105.35,31.15],['凉州',104.55,37.30]
+];
+
+/* ==========================================================================
+   四、渲染
+   ========================================================================== */
+const SVGNS = 'http://www.w3.org/2000/svg';
+const world = document.getElementById('world');
+const gSites = document.getElementById('sites');
+const gRoads = document.getElementById('roads');
+const gRivers = document.getElementById('rivers');
+const gRanges = document.getElementById('ranges');
+const gLakes = document.getElementById('lakes');
+const gZhou = document.getElementById('zhou');
+const gRoute = document.getElementById('routeLayer');
+const svg = document.getElementById('map');
+
+const SITE_STYLE = {
+  city:  {c:'#b8562f', r:5.2, label:'#3a2c1c', fs:15,  cls:'city'},
+  county:{c:'#d3a24a', r:4.2, label:'#4a3a25', fs:12,  cls:'county'},
+  market:{c:'#c0605a', r:4.0, label:'#4a3a25', fs:11.5,cls:'market'},
+  fort:  {c:'#54463a', r:4.2, label:'#4a3a25', fs:11,  cls:'fort'},
+  clan:  {c:'#6b5aa0', r:4.6, label:'#4a3a25', fs:11.5,cls:'clan'},
+  site:  {c:'#5f8f5b', r:4.0, label:'#4a3a25', fs:11.5,cls:'site'},
+  pass:  {c:'#7a7c74', r:4.0, label:'#4a3a25', fs:11,  cls:'pass'}
+};
+const TYPE_NAME = {city:'城 · 州治要冲',county:'县 · 基层治理',market:'集坊 · 市集码头',
+  fort:'寨 · 野路子据点',clan:'府邸 · 世家门第',site:'名胜 · 奇遇触发',pass:'关隘 · 渡口栈道'};
+const ROAD_NAME = {road:'官道',trail:'小道',water:'水路',plank:'栈道'};
+const SPEED = {road:70,trail:52,water:88,plank:38};
+
+/* --- 4.1 陆地轮廓 --- */
+(function drawLand(){
+  let d = 'M' + px(COAST[0][0],COAST[0][1]).map(v=>v.toFixed(1)).join(',');
+  for(let i=1;i<COAST.length;i++){ d += ' L' + px(COAST[i][0],COAST[i][1]).map(v=>v.toFixed(1)).join(','); }
+  // 收口：南界 → 西南 → 西北 → 北界
+  const last = COAST[COAST.length-1];
+  d += ` L0,${(PROJ.lat0-25.0)*PROJ.k} L0,0 L${((124.35-PROJ.lon0)*PROJ.k*PROJ.cos).toFixed(1)},0 Z`;
+  document.getElementById('landShape').setAttribute('d', d);
+})();
+
+/* --- 4.2 山脉 --- */
+(function drawRanges(){
+  let d='', d2='';
+  RANGES.forEach((pts,ri)=>{
+    for(let i=0;i<pts.length-1;i++){
+      const [x1,y1]=px(pts[i][0],pts[i][1]), [x2,y2]=px(pts[i+1][0],pts[i+1][1]);
+      const len=Math.hypot(x2-x1,y2-y1), num=Math.max(3,Math.round(len/15));
+      const nx=-(y2-y1)/len, ny=(x2-x1)/len;
+      for(let j=0;j<num;j++){
+        const t=(j+0.5)/num;
+        const off=Math.sin(ri*3.1+j*2.3)*4.2;
+        const cx=x1+(x2-x1)*t+nx*off, cy=y1+(y2-y1)*t+ny*off;
+        const h=7+Math.abs(Math.sin(ri*1.7+j*1.9))*7;
+        const w=4.4+Math.abs(Math.cos(ri*.9+j*1.3))*2.2;
+        d += `M${(cx-w).toFixed(1)},${cy.toFixed(1)} L${cx.toFixed(1)},${(cy-h).toFixed(1)} L${(cx+w).toFixed(1)},${cy.toFixed(1)}Z`;
+        d2 += `M${cx.toFixed(1)},${(cy-h).toFixed(1)} L${(cx+w).toFixed(1)},${cy.toFixed(1)} L${(cx+w*.1).toFixed(1)},${(cy-h*.1).toFixed(1)}Z`;
+      }
+    }
+  });
+  gRanges.innerHTML =
+    `<path d="${d}" fill="#b8a87f" stroke="#8e7d55" stroke-width=".6" stroke-linejoin="round" opacity=".82"/>` +
+    `<path d="${d2}" fill="#8e7d55" opacity=".28"/>` +
+    `<path d="${FRONTIER.map((p,i)=>(i?'L':'M')+px(p[0],p[1]).map(v=>v.toFixed(1)).join(',')).join('')}"
+       fill="none" stroke="#8a7350" stroke-width="1.6" stroke-dasharray="6 5" opacity=".6"/>` +
+    `<text x="${px(114.6,41.05)[0]}" y="${px(114.6,41.05)[1]-9}" font-size="11" fill="#7a6742"
+       letter-spacing="6" opacity=".85">漢 塞</text>`;
+})();
+
+/* --- 4.3 湖泊与河流 --- */
+(function drawWater(){
+  let h='';
+  LAKES.forEach(([n,lon,lat,rx,ry])=>{
+    const [x,y]=px(lon,lat);
+    h += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(rx*PROJ.k*PROJ.cos).toFixed(1)}"
+      ry="${(ry*PROJ.k).toFixed(1)}" fill="#7fb0c1" stroke="#4f8195" stroke-width=".8" opacity=".92"/>`;
+    h += `<text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" font-size="10" fill="#2f5d70" text-anchor="middle"
+      letter-spacing="2" opacity=".85">${n}</text>`;
+  });
+  gLakes.innerHTML = h;
+
+  let r='';
+  RIVERS.forEach(([n,lv,pts])=>{
+    const d = pts.map((p,i)=>(i?'L':'M')+px(p[0],p[1]).map(v=>v.toFixed(1)).join(',')).join('');
+    r += `<path d="${d}" fill="none" stroke="${lv===1?'#3c7a94':'#5b93a9'}"
+      stroke-width="${lv===1?3.2:1.9}" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>`;
+    r += `<path d="${d}" fill="none" stroke="#a8cfdb" stroke-width="${lv===1?.95:.55}" opacity=".72"/>`;
+  });
+  gRivers.innerHTML = r;
+})();
+
+/* --- 4.3b 水域名与水名 --- */
+const SEA_LABELS = [
+  ['渤 海',119.6,38.55,0],['黃 海',123.0,34.60,-16],['東 海',123.1,28.40,-14],
+  ['大 河',113.85,35.02,0],['江 水',111.55,30.18,0],['漢 水',111.55,32.28,-58],
+  ['淮 水',117.35,32.28,0]
+];
+(function drawSeaNames(){
+  const g = document.getElementById('world');
+  const layer = document.createElementNS(SVGNS,'g');
+  layer.setAttribute('pointer-events','none');
+  layer.innerHTML = SEA_LABELS.map(([n,lon,lat,rot])=>{
+    const [x,y]=px(lon,lat);
+    return `<text x="${x.toFixed(0)}" y="${y.toFixed(0)}" font-size="15" fill="#2c5f75" opacity=".42"
+      text-anchor="middle" letter-spacing="4" transform="rotate(${rot} ${x.toFixed(0)} ${y.toFixed(0)})"
+      style="paint-order:stroke;stroke:#bfe0e8;stroke-width:2.4;stroke-linejoin:round">${n}</text>`;
+  }).join('');
+  g.insertBefore(layer, document.getElementById('zhou'));
+})();
+
+/* --- 4.4 州名 --- */
+(function drawZhou(){
+  gZhou.innerHTML = ZHOU_LABELS.map(([n,lon,lat])=>{
+    const [x,y]=px(lon,lat);
+    return `<text x="${x.toFixed(0)}" y="${y.toFixed(0)}" font-size="30" fill="#7a6a44" opacity=".2"
+      text-anchor="middle" letter-spacing="10" font-weight="600">${n}</text>`;
+  }).join('');
+})();
+
+/* --- 4.5 据点索引与道路 --- */
+const IDX = {}; SITES.forEach(s=>IDX[s.id]=s);
+const EDGES = [];
+const ADJ = {};
+ROADS.forEach(([a,b,t])=>{
+  const A=IDX[a], B=IDX[b];
+  if(!A||!B){ console.warn('道路指向了不存在的据点:',a,b); return; }
+  const km = haversine(A,B);
+  const days = Math.max(1, Math.round(km / SPEED[t]));
+  const e = {a,b,t,km,days};
+  EDGES.push(e);
+  (ADJ[a]=ADJ[a]||[]).push(e);
+  (ADJ[b]=ADJ[b]||[]).push(e);
+});
+function haversine(A,B){
+  const R=6371, toR=Math.PI/180;
+  const dLat=(B.lat-A.lat)*toR, dLon=(B.lon-A.lon)*toR;
+  const a=Math.sin(dLat/2)**2 + Math.cos(A.lat*toR)*Math.cos(B.lat*toR)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+function edgeOf(a,b){ return EDGES.find(e=>(e.a===a&&e.b===b)||(e.a===b&&e.b===a)); }
+
+(function drawRoads(){
+  let h='';
+  EDGES.forEach(e=>{
+    const A=IDX[e.a], B=IDX[e.b];
+    const [x1,y1]=px(A.lon,A.lat), [x2,y2]=px(B.lon,B.lat);
+    const dash = e.t==='road' ? '7 4.5' : e.t==='trail' ? '4 5' : e.t==='water' ? '' : '2 4';
+    const w = e.t==='water' ? 1.9 : e.t==='road' ? 1.7 : 1.1;
+    const col = e.t==='water' ? '#4d8296' : '#8b7350';
+    // 轻微弯曲，避免网格感
+    const mx=(x1+x2)/2, my=(y1+y2)/2;
+    const nx=-(y2-y1), ny=(x2-x1), ln=Math.hypot(nx,ny)||1;
+    const bend=(Math.sin(x1*0.07+y1*0.11)*10);
+    const cx=mx+nx/ln*bend, cy=my+ny/ln*bend;
+    h += `<path d="M${x1.toFixed(1)},${y1.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}"
+      fill="none" stroke="${col}" stroke-width="${w}" stroke-dasharray="${dash}"
+      stroke-linecap="round" opacity="${e.t==='water'?.85:.62}"/>`;
+  });
+  gRoads.innerHTML = h;
+})();
+
+/* --- 4.6 据点图标与标签 --- */
+const RAD = s => SITE_STYLE[s.t].r * (s.s===3?1.35:s.s===2?1.14:1);
+
+/* 标签自动避让：先占位图标，再按重要度依次寻找不冲突的方位 */
+const LABEL_POS = (function layoutLabels(){
+  const boxes = [];
+  SITES.forEach(s=>{
+    const [x,y]=px(s.lon,s.lat), r=RAD(s);
+    boxes.push({x:x-r-1.4, y:y-r-1.4, w:2*r+2.8, h:2*r+2.8});
+  });
+  const rank = s => (s.home?1000:0) +
+    (s.t==='city'?300:s.t==='site'?230:s.t==='clan'?210:s.t==='pass'?175:
+     s.t==='market'?165:s.t==='fort'?150:140) + s.s*10;
+  const order = SITES.slice().sort((a,b)=>rank(b)-rank(a));
+  const out = {};
+  const hit = b => boxes.some(o =>
+    !(b.x+b.w<o.x || o.x+o.w<b.x || b.y+b.h<o.y || o.y+o.h<b.y));
+  order.forEach(s=>{
+    const st = SITE_STYLE[s.t], fs = st.fs;
+    const [x,y] = px(s.lon,s.lat), r = RAD(s);
+    const w = s.n.length*fs*1.02, h = fs*1.06;
+    const base = [
+      {lx:x,          ly:y+r+fs*0.95,        anc:'middle'},
+      {lx:x+r+5,      ly:y+fs*0.34,          anc:'start'},
+      {lx:x-r-5,      ly:y+fs*0.34,          anc:'end'},
+      {lx:x,          ly:y-r-5,              anc:'middle'},
+      {lx:x+r*0.7+3,  ly:y+r+fs*0.95,        anc:'start'},
+      {lx:x-r*0.7-3,  ly:y+r+fs*0.95,        anc:'end'}
+    ];
+    let cands = base;
+    if(s.lp==='r') cands=[base[1],base[0],base[4],base[2],base[3],base[5]];
+    if(s.lp==='l') cands=[base[2],base[0],base[5],base[1],base[3],base[4]];
+    if(s.lp==='a') cands=[base[3],base[0],base[1],base[2],base[4],base[5]];
+    for(const c of cands){
+      const bx = c.anc==='middle' ? c.lx-w/2 : c.anc==='end' ? c.lx-w : c.lx;
+      const b = {x:bx-1.2, y:c.ly-fs*0.86-1.2, w:w+2.4, h:h+2.4};
+      if(!hit(b)){
+        boxes.push(b);
+        out[s.id] = {lx:c.lx, ly:c.ly, anc:c.anc, shown:true};
+        return;
+      }
+    }
+    out[s.id] = {shown:false};
+  });
+  return out;
+})();
+
+(function drawSites(){
+  let h='';
+  SITES.forEach(s=>{
+    const st = SITE_STYLE[s.t];
+    const [x,y] = px(s.lon,s.lat);
+    const r = RAD(s);
+    const w = r*2;
+    h += `<g class="site ${st.cls}" data-id="${s.id}" style="cursor:pointer">`;
+    h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r+4).toFixed(1)}" fill="#fff" opacity="0"/>`;
+    if(s.home){
+      h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r+7).toFixed(1)}" fill="none"
+        stroke="#b08431" stroke-width="1.6" stroke-dasharray="3 3" opacity=".9"/>
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r+13).toFixed(1)}" fill="#b08431" opacity=".10"/>`;
+      h += `<path d="M${(x-r-7).toFixed(1)},${(y-r-11).toFixed(1)} L${(x-r-7).toFixed(1)},${(y-r+1).toFixed(1)}"
+        stroke="#8c2f22" stroke-width="1.2"/>
+        <path d="M${(x-r-7).toFixed(1)},${(y-r-11).toFixed(1)} L${(x-r+4).toFixed(1)},${(y-r-7).toFixed(1)}
+        L${(x-r-7).toFixed(1)},${(y-r-3).toFixed(1)} Z" fill="#9c3527"/>`;
+    }
+    h += `<rect x="${(x-r).toFixed(1)}" y="${(y-r).toFixed(1)}" width="${w.toFixed(1)}" height="${w.toFixed(1)}"
+      fill="${st.c}" stroke="#2e2418" stroke-width="${s.s===3?1.2:.9}" rx=".6"/>`;
+    h += `<rect x="${(x-r+1.3).toFixed(1)}" y="${(y-r+1.3).toFixed(1)}" width="${(w-2.6).toFixed(1)}"
+      height="${(w-2.6).toFixed(1)}" fill="none" stroke="#f0e2c0" stroke-width=".6" opacity=".55"/>`;
+    const L = LABEL_POS[s.id];
+    if(L && L.shown){
+      h += `<text class="lbl" x="${L.lx.toFixed(1)}" y="${L.ly.toFixed(1)}" font-size="${st.fs}"
+        text-anchor="${L.anc}" fill="${st.label}">${s.n}</text>`;
+    }
+    h += `</g>`;
+  });
+  gSites.innerHTML = h;
+})();
+
+/* --- 4.7 全局样式（SVG 内的文字） --- */
+(function injectCss(){
+  const style = document.createElementNS(SVGNS,'style');
+  style.textContent = `
+    .coast{stroke:#8a7a5c;stroke-width:1.3}
+    .lbl,.site text,.zhou-t{font-family:inherit;paint-order:stroke;stroke:#f3e8cc;stroke-width:3px;
+      stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
+    .city .lbl{font-weight:600}
+    .site:hover .lbl{fill:#9c3527}
+    .site.sel rect:first-of-type{}
+    .dimmed{opacity:.12 !important;pointer-events:none}
+  `;
+  svg.insertBefore(style, svg.firstChild);
+})();
+
+/* ==========================================================================
+   五、交互
+   ========================================================================== */
+let view = {x:0,y:0,k:1};
+const VIEW_MIN = 0.9, VIEW_MAX = 5;
+function applyView(){
+  world.setAttribute('transform',`translate(${view.x},${view.y}) scale(${view.k})`);
+}
+applyView();
+
+function toWorld(evt){
+  const p = svg.createSVGPoint(); p.x = evt.clientX; p.y = evt.clientY;
+  return p.matrixTransform(svg.getScreenCTM().inverse());
+}
+
+svg.addEventListener('wheel', e=>{
+  e.preventDefault();
+  const p = toWorld(e);
+  const f = e.deltaY < 0 ? 1.16 : 1/1.16;
+  const nk = Math.min(VIEW_MAX, Math.max(VIEW_MIN, view.k*f));
+  const real = nk/view.k;
+  view.x = p.x - real*(p.x - view.x);
+  view.y = p.y - real*(p.y - view.y);
+  view.k = nk;
+  applyView();
+}, {passive:false});
+
+let drag = null;
+svg.addEventListener('pointerdown', e=>{
+  if(e.button!==0) return;
+  drag = {sx:e.clientX, sy:e.clientY, ox:view.x, oy:view.y, moved:false};
+  svg.classList.add('dragging');
+  svg.setPointerCapture(e.pointerId);
+});
+svg.addEventListener('pointermove', e=>{
+  if(!drag) return;
+  const m = svg.getScreenCTM();
+  const dx=(e.clientX-drag.sx)/m.a, dy=(e.clientY-drag.sy)/m.a;
+  if(Math.abs(dx)>2||Math.abs(dy)>2) drag.moved=true;
+  view.x = drag.ox+dx; view.y = drag.oy+dy;
+  applyView();
+});
+svg.addEventListener('pointerup', e=>{
+  svg.classList.remove('dragging');
+  if(drag) { drag = null; }
+});
+svg.addEventListener('pointercancel', ()=>{ svg.classList.remove('dragging'); drag=null; });
+
+/* 据点点击 */
+let selected = null, origin = null, routeShown = null;
+
+gSites.addEventListener('click', e=>{
+  if(drag && drag.moved) return;
+  const g = e.target.closest('.site'); if(!g) return;
+  const id = g.dataset.id;
+  if(origin && id !== origin){
+    const rt = shortest(origin, id);
+    if(rt){ showRoute(rt); return; }
+  }
+  selectSite(id);
+});
+
+function clearSelectionMarks(){
+  gSites.querySelectorAll('.site .halo').forEach(n=>n.remove());
+}
+
+function selectSite(id){
+  selected = id;
+  const s = IDX[id];
+  gSites.querySelectorAll('.site .halo').forEach(n=>n.remove());
+  renderPanel(s);
+  const g = gSites.querySelector(`.site[data-id="${id}"]`);
+  if(g){
+    const st = SITE_STYLE[s.t];
+    const [x,y] = px(s.lon,s.lat);
+    const r = st.r*(s.s===3?1.35:s.s===2?1.14:1);
+    const ring = `<circle class="halo" cx="${x}" cy="${y}" r="${r+6}" fill="none" stroke="#9c3527"
+      stroke-width="1.8" stroke-dasharray="4 3" opacity=".95"/>`;
+    g.insertAdjacentHTML('beforeend', ring);
+  }
+  applyFilter();
+}
+
+/* 面板渲染 */
+const panel = document.getElementById('panel');
+const panelContent = document.getElementById('panelContent');
+
+function renderPanel(s){
+  if(!s){ panelContent.innerHTML = emptyPanel(); return; }
+  const st = SITE_STYLE[s.t];
+  const nb = (ADJ[s.id]||[]).slice().sort((p,q)=>p.days-q.days).map(e=>{
+    const other = e.a===s.id ? e.b : e.a;
+    const o = IDX[other];
+    return `<li data-go="${other}"><i class="dot" style="background:${SITE_STYLE[o.t].c}"></i>
+      ${o.n}<span class="d">${ROAD_NAME[e.t]} ${e.days}日</span></li>`;
+  }).join('');
+
+  panelContent.innerHTML = `
+    <div class="panel-head">
+      <div class="ptype">${TYPE_NAME[s.t]}</div>
+      <div class="pname">${s.n}</div>
+      <div class="pmeta">${s.z} · 規模 ${'壹貳叁'[s.s-1]}等${s.home?' · 開局之地':''}</div>
+    </div>
+    <div class="pbody">
+      <p class="desc">${s.d}</p>
+      <div class="sec-t">可 為 之 事</div>
+      <div class="funcs">${s.f.map(f=>`<span>${f}</span>`).join('')}</div>
+      <div class="sec-t">可 通 之 地</div>
+      <ul class="neigh">${nb}</ul>
+      <button class="btn" data-act="origin">${origin===s.id?'取消出發點':'設為出發點'}</button>
+      <button class="btn ghost" data-act="center">置於圖心</button>
+    </div>`;
+  panel.classList.remove('hide');
+  bindPanel(s);
+}
+
+function bindPanel(s){
+  panelContent.querySelectorAll('[data-go]').forEach(li=>{
+    li.onclick = ()=>{ selectSite(li.dataset.go); };
+  });
+  const b1 = panelContent.querySelector('[data-act="origin"]');
+  if(b1) b1.onclick = ()=>{
+    origin = (origin===s.id) ? null : s.id;
+    clearRoute();
+    renderPanel(s);
+    toast(origin ? '已定出发点 · 再点一处可算行程' : '已取消出发点');
+  };
+  const b2 = panelContent.querySelector('[data-act="center"]');
+  if(b2) b2.onclick = ()=>{ centerOn(s); };
+}
+
+function centerOn(s){
+  const [x,y]=px(s.lon,s.lat);
+  const k = Math.max(view.k, 2);
+  view.k = k;
+  view.x = 630 - x*k;
+  view.y = 570 - y*k;
+  applyView();
+}
+
+function emptyPanel(){
+  return `<div class="empty">
+    <b>点选一处据点</b>，可见其规模、可为之亊、与四邻的通达日程。<br><br>
+    先在一地按下「設為出發點」，再点另一地，即可算出<b>最短行程与天数</b>——这是本图作为「可点可走」加权图的核心。<br><br>
+    滚轮缩放，拖拽平移；左上可筛选只看城、县、寨、府邸、名胜或关隘。
+  </div>`;
+}
+
+/* 最短路径（Dijkstra，按天数） */
+function shortest(from, to){
+  if(from===to) return null;
+  const dist={}, prev={}, seen={};
+  Object.keys(IDX).forEach(k=>dist[k]=Infinity);
+  dist[from]=0;
+  while(true){
+    let u=null, best=Infinity;
+    for(const k in dist){ if(!seen[k] && dist[k]<best){ best=dist[k]; u=k; } }
+    if(u===null) break;
+    if(u===to) break;
+    seen[u]=true;
+    (ADJ[u]||[]).forEach(e=>{
+      const v = e.a===u ? e.b : e.a;
+      const nd = dist[u]+e.days;
+      if(nd < dist[v]){ dist[v]=nd; prev[v]=u; }
+    });
+  }
+  if(dist[to]===Infinity) return null;
+  const path=[to];
+  let cur=to;
+  while(cur!==from){ cur=prev[cur]; if(!cur) break; path.unshift(cur); }
+  const edges=[];
+  for(let i=0;i<path.length-1;i++) edges.push(edgeOf(path[i],path[i+1]));
+  return {from,to,days:dist[to],path,edges,km:edges.reduce((a,b)=>a+b.km,0)};
+}
+
+function clearRoute(){
+  gRoute.innerHTML='';
+  panel.classList.add('hide');
+  routeShown=null;
+}
+
+function showRoute(rt){
+  routeShown = rt;
+  let h='';
+  rt.edges.forEach(e=>{
+    const A=IDX[e.a], B=IDX[e.b];
+    const [x1,y1]=px(A.lon,A.lat), [x2,y2]=px(B.lon,B.lat);
+    h += `<path d="M${x1},${y1} L${x2},${y2}" fill="none" stroke="#f6e7c2" stroke-width="7"
+      stroke-linecap="round" opacity=".65"/>`;
+    h += `<path d="M${x1},${y1} L${x2},${y2}" fill="none" stroke="#9c3527" stroke-width="3"
+      stroke-linecap="round" stroke-dasharray="1 0" opacity=".95"/>`;
+  });
+  rt.path.forEach((id,i)=>{
+    const s=IDX[id]; const [x,y]=px(s.lon,s.lat);
+    h += `<circle cx="${x}" cy="${y}" r="7" fill="#f6e7c2" stroke="#9c3527" stroke-width="2.2"/>`;
+    if(i>0 && i<rt.path.length-1){
+      h += `<text x="${x}" y="${y-13}" font-size="11" fill="#7a2a1e" text-anchor="middle"
+        font-weight="600" style="paint-order:stroke;stroke:#f6e7c2;stroke-width:3">${i+1}</text>`;
+    }
+  });
+  gRoute.innerHTML = h;
+
+  const names = rt.path.map(id=>IDX[id].n).join(' → ');
+  let acc=0;
+  const legs = rt.edges.map((e,i)=>{
+    acc+=e.days;
+    const A = IDX[rt.path[i]], B = IDX[rt.path[i+1]];
+    return `<div style="display:flex;font-size:11.5px;color:#6b573a;padding:2px 0">
+      <span>${A.n} 至 ${B.n}</span>
+      <span style="margin-left:auto">${ROAD_NAME[e.t]} · ${e.days}日</span></div>`;
+  }).join('');
+
+  panelContent.innerHTML = `
+    <div class="panel-head">
+      <div class="ptype">行 程 規 劃</div>
+      <div class="pname">${IDX[rt.from].n} → ${IDX[rt.to].n}</div>
+      <div class="pmeta">共 ${rt.path.length-1} 段 · ${Math.round(rt.km)} 里（估）</div>
+    </div>
+    <div class="pbody">
+      <div class="route-box">
+        <div class="big">${rt.days} 日</div>
+        <div style="font-size:12px;color:#8a7550;letter-spacing:.1em">依官道脚程计，未含途中耽搁</div>
+        <div class="path">${names}</div>
+      </div>
+      <div class="sec-t">逐 段 行 程</div>
+      ${legs}
+      <div style="height:14px"></div>
+      <button class="btn ghost" data-act="clear">清除行程</button>
+    </div>`;
+  panel.classList.remove('hide');
+  panelContent.querySelector('[data-act="clear"]').onclick = ()=>{ clearRoute(); origin=null; toast('行程已清除'); };
+}
+
+/* 筛选 */
+const filters = {types:new Set(Object.keys(SITE_STYLE))};
+const filterBar = document.getElementById('filters');
+const FILTER_DEF = [['city','城'],['county','县'],['market','集坊'],['fort','寨'],
+  ['clan','府邸'],['site','名胜'],['pass','关隘']];
+
+(function initFilters(){
+  filterBar.innerHTML = `<button class="chip on" data-f="all">全部</button>` +
+    FILTER_DEF.map(([k,n])=>`<button class="chip on" data-f="${k}">${n}</button>`).join('');
+  filterBar.addEventListener('click', e=>{
+    const b = e.target.closest('.chip'); if(!b) return;
+    const f = b.dataset.f;
+    if(f==='all'){
+      filters.types = new Set(Object.keys(SITE_STYLE));
+      filterBar.querySelectorAll('.chip').forEach(c=>c.classList.add('on'));
+    } else {
+      if(filters.types.has(f)) filters.types.delete(f); else filters.types.add(f);
+      b.classList.toggle('on');
+      const allOn = filters.types.size===Object.keys(SITE_STYLE).length;
+      filterBar.querySelector('[data-f="all"]').classList.toggle('on', allOn);
+    }
+    applyFilter();
+  });
+})();
+
+function applyFilter(){
+  gSites.querySelectorAll('.site').forEach(g=>{
+    const t = IDX[g.dataset.id].t;
+    g.style.opacity = filters.types.has(t) ? 1 : 0.08;
+    g.style.pointerEvents = filters.types.has(t) ? 'auto' : 'none';
+  });
+}
+applyFilter();
+
+/* toast */
+let toastTimer=null;
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),1900);
+}
+
+/* 初始化右栏 */
+panelContent.innerHTML = emptyPanel();
+window.addEventListener('resize', applyView);
+
+/* 键盘：Esc 清除 */
+window.addEventListener('keydown', e=>{
+  if(e.key==='Escape'){ clearRoute(); origin=null; toast('已清除'); }
+});
+
+/* 启动时把视野落到河北—中原一带，并选中开局之地 */
+setTimeout(()=>{
+  view.k = 1; view.x = 0; view.y = 0;
+  applyView();
+  selectSite('zhuojun');
+}, 240);
+</script>
+</body>
+</html>

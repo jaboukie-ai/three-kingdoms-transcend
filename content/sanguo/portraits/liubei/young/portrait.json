@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "liubei_young",
+  "character": "liubei",
+  "variant": "young",
+  "label": "青年·落魄仁厚",
+  "image": "portrait.png",
+  "promptFile": "prompt.txt",
+  "aspect": "4:5",
+  "size": "944x1180",
+  "status": "done",
+  "model": {
+    "provider": "WorkBuddy",
+    "name": "ImageGen 内置生图模型",
+    "version": "工具未返回模型版本号",
+    "mode": "text-to-image",
+    "seed": null
+  },
+  "generatedAt": "2026-12-09T07:48:00+08:00",
+  "notes": "原图 1024x1280；工具在右下角加水印，后期裁 944x1180 @(40,0) 去水印并保持 4:5。"
+}

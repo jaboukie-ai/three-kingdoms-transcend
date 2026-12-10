@@ -1,0 +1,648 @@
+[
+  {
+    "id": "day3_start",
+    "chapter": "第三日·桃园",
+    "location": "tavern",
+    "day": 3,
+    "time": "清晨",
+    "text": "第三日，张飞庄前的酒肆。\n\n张飞要了一桌酒肉。",
+    "next": "day3_with_liubei"
+  },
+  {
+    "id": "day3_with_liubei",
+    "location": "tavern",
+    "text": "张飞把刘备让到上座，你在旁边坐下。刘备头上的伤布还没有拆。\n\n楼下传来推车的声音。",
+    "next": "day3_guanyu"
+  },
+  {
+    "id": "day3_guanyu",
+    "location": "tavern",
+    "text": "一个推着车的大汉走进来，把车往门口一放，坐到另一张桌边，喊道：",
+    "next": "day3_gy1"
+  },
+  {
+    "id": "day3_gy1",
+    "speaker": "guanyu",
+    "text": "酒保，快斟酒来吃。我等赶入城去投军。",
+    "next": "day3_look"
+  },
+  {
+    "id": "day3_look",
+    "location": "tavern",
+    "text": "那人身高九尺，胡须长到胸前，面色像重枣，眼睛细长，样子很威风。\n\n张飞低声说：「这人看着像个好汉。」",
+    "next": "day3_gy_lb"
+  },
+  {
+    "id": "day3_gy_lb",
+    "location": "tavern",
+    "text": "刘备起身，邀那人过来同席。",
+    "next": "day3_gy_ask_liubei"
+  },
+  {
+    "id": "day3_gy_ask_liubei",
+    "speaker": "liubei",
+    "text": "壮士可愿同席？我等正欲招募乡勇，共破黄巾。",
+    "next": "day3_gy_answer"
+  },
+  {
+    "id": "day3_gy_answer",
+    "speaker": "guanyu",
+    "text": "关某，姓关名羽，字云长，河东解良人。\n\n因本处势豪倚势凌人，被吾杀了，逃难江湖五六年。闻此处招军破贼，特来应募。",
+    "next": "day3_gy_talk"
+  },
+  {
+    "id": "day3_gy_talk",
+    "location": "tavern",
+    "time": "上午",
+    "text": "关羽说到「势豪」二字，声音没变，眼睛却亮了一下。\n\n他喝了一大碗酒，把碗放下。",
+    "choices": [
+      {
+        "id": "wine",
+        "text": "献酒",
+        "hint": "再上一角好酒，推到他面前",
+        "enabledIf": {
+          "var": "gold",
+          "gte": 10
+        },
+        "disabledHint": "需要钱财 ≥ 10",
+        "effects": [
+          {
+            "op": "addVar",
+            "name": "gold",
+            "amount": -10
+          },
+          {
+            "op": "addRelation",
+            "char": "guanyu",
+            "familiarity": 10,
+            "friendliness": 15
+          },
+          {
+            "op": "journal",
+            "text": "向关羽献酒。"
+          }
+        ],
+        "goto": "day3_gy_wine"
+      },
+      {
+        "id": "sword",
+        "text": "请教刀法",
+        "hint": "问起他车上那把刀",
+        "effects": [
+          {
+            "op": "addSkillExp",
+            "skill": "wuyi",
+            "amount": 2
+          },
+          {
+            "op": "addRelation",
+            "char": "guanyu",
+            "familiarity": 10,
+            "friendliness": 5
+          },
+          {
+            "op": "journal",
+            "text": "向关羽请教刀法。"
+          }
+        ],
+        "goto": "day3_gy_sword"
+      },
+      {
+        "id": "listen",
+        "text": "静听",
+        "hint": "不插嘴",
+        "goto": "day3_gy_listen"
+      }
+    ]
+  },
+  {
+    "id": "day3_gy_wine",
+    "location": "tavern",
+    "text": "你叫酒保再上一角好酒，推到关羽面前。\n\n关羽看了你一眼，没有客气：「痛快。」",
+    "next": "day3_plan"
+  },
+  {
+    "id": "day3_gy_sword",
+    "location": "tavern",
+    "text": "你问起他车上那把刀。关羽把刀抽出一截，又推了回去。\n\n「刀不轻出。你要学，先学会什么时候不拔。」\n\n他说一句，你记一句。",
+    "next": "day3_plan"
+  },
+  {
+    "id": "day3_gy_listen",
+    "location": "tavern",
+    "text": "你在一旁听他们说话，没有插嘴。关羽注意到你，微微点了点头。",
+    "next": "day3_plan"
+  },
+  {
+    "id": "day3_plan",
+    "speaker": "zhangfei",
+    "portrait": "laugh",
+    "text": "我庄后有一桃园，花开正盛。\n\n今日就在园中祭告天地，我三人结为兄弟，协力同心，然后可图大事！",
+    "next": "ty_enter"
+  },
+  {
+    "id": "ty_enter",
+    "location": "taoyuan",
+    "time": "午后",
+    "text": "桃园里落了一地花瓣。庄客们摆下乌牛白马祭礼，青烟笔直地往上走。\n\n谁站在哪里，由这三天的所作所为决定。",
+    "branches": [
+      {
+        "if": {
+          "any": [
+            {
+              "rel": "zhangfei",
+              "kind": "friendliness",
+              "gte": 15
+            },
+            {
+              "rel": "guanyu",
+              "kind": "friendliness",
+              "gte": 15
+            }
+          ]
+        },
+        "goto": "ty_guest"
+      }
+    ],
+    "next": "ty_watcher"
+  },
+  {
+    "id": "ty_guest",
+    "location": "taoyuan",
+    "text": "张飞多摆了一张席：「今日桃园，也算你一个。坐！」\n\n你被安排在三人下手。乌牛白马祭礼已备，青烟正起。",
+    "onEnter": [
+      {
+        "op": "setVar",
+        "name": "ending_rank",
+        "value": "同席者"
+      }
+    ],
+    "choices": [
+      {
+        "id": "join",
+        "text": "共誓入盟",
+        "hint": "成为桃园的第四人，也一起承担募兵讨黄巾的风险",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "liubei",
+            "familiarity": 5,
+            "friendliness": 10
+          },
+          {
+            "op": "addRelation",
+            "char": "guanyu",
+            "familiarity": 10,
+            "friendliness": 20
+          },
+          {
+            "op": "addRelation",
+            "char": "zhangfei",
+            "familiarity": 10,
+            "friendliness": 20
+          },
+          {
+            "op": "addVar",
+            "name": "prestige",
+            "amount": 15
+          },
+          {
+            "op": "setFlag",
+            "name": "sworn_fourth"
+          },
+          {
+            "op": "setVar",
+            "name": "identity",
+            "value": "桃园第四人"
+          },
+          {
+            "op": "setVar",
+            "name": "epilogue",
+            "value": "你跪在三个人旁边，一起念了誓词。从此你多了一个大哥、两个兄长，也多了一场注定要打的仗。"
+          },
+          {
+            "op": "journal",
+            "text": "在桃园共誓，成为第四人。"
+          }
+        ],
+        "goto": "ty_ceremony"
+      },
+      {
+        "id": "self",
+        "text": "当场自荐",
+        "hint": "以武艺、技艺或口才换一个随从的名分",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "guanyu",
+            "familiarity": 10,
+            "friendliness": 10
+          },
+          {
+            "op": "addRelation",
+            "char": "zhangfei",
+            "familiarity": 10,
+            "friendliness": 10
+          },
+          {
+            "op": "setFlag",
+            "name": "follower"
+          },
+          {
+            "op": "setVar",
+            "name": "identity",
+            "value": "刘关张的随从"
+          },
+          {
+            "op": "setVar",
+            "name": "epilogue",
+            "value": "结义之后，你报了姓名，说自己愿意跟着他们。张飞说：「那今日起，你就是俺们的人了。」你没有跪下，但也没有走开。"
+          },
+          {
+            "op": "journal",
+            "text": "在桃园自荐，成为随从。"
+          }
+        ],
+        "goto": "ty_ceremony"
+      },
+      {
+        "id": "fund",
+        "text": "献礼助资",
+        "hint": "出钱操办这场结义，声望与人情双收",
+        "enabledIf": {
+          "var": "gold",
+          "gte": 20
+        },
+        "disabledHint": "需要钱财 ≥ 20",
+        "effects": [
+          {
+            "op": "addVar",
+            "name": "gold",
+            "amount": -20
+          },
+          {
+            "op": "addVar",
+            "name": "prestige",
+            "amount": 15
+          },
+          {
+            "op": "addRelation",
+            "char": "guanyu",
+            "familiarity": 5,
+            "friendliness": 10
+          },
+          {
+            "op": "addRelation",
+            "char": "zhangfei",
+            "familiarity": 5,
+            "friendliness": 15
+          },
+          {
+            "op": "setFlag",
+            "name": "patron"
+          },
+          {
+            "op": "setVar",
+            "name": "identity",
+            "value": "桃园结义的出资人"
+          },
+          {
+            "op": "setVar",
+            "name": "epilogue",
+            "value": "乌牛白马的祭礼是你出钱置办的。张飞在园子里嚷了三次「今日的酒都是这位请的」。你没有跪下，但三个人的名字里，从此都记着你这个人情。"
+          },
+          {
+            "op": "journal",
+            "text": "出资操办了桃园结义。"
+          }
+        ],
+        "goto": "ty_ceremony"
+      },
+      {
+        "id": "record",
+        "text": "静观记录",
+        "hint": "不改历史，只把它记住",
+        "effects": [
+          {
+            "op": "setFlag",
+            "name": "witness"
+          },
+          {
+            "op": "setVar",
+            "name": "epilogue",
+            "value": "你坐在席上，看着三个人跪下去。誓词的每一个字你都听清了，也记住了。没有人在意你没有跪。"
+          },
+          {
+            "op": "journal",
+            "text": "在桃园旁观结义，记下了全部誓词。"
+          }
+        ],
+        "goto": "ty_ceremony"
+      }
+    ]
+  },
+  {
+    "id": "ty_ceremony",
+    "location": "taoyuan",
+    "text": "礼成。庄客们抬上酒来。",
+    "next": "ty_feast"
+  },
+  {
+    "id": "ty_feast",
+    "location": "taoyuan",
+    "time": "傍晚",
+    "text": "酒到半酣，张飞来了兴致：「光喝酒没意思，行个酒令！以《诗》句相对，对不上的罚酒！」\n\n关羽抚着胡须，没有反对。",
+    "choices": [
+      {
+        "id": "quiz",
+        "text": "行酒令",
+        "hint": "诗句接续，看你的记诵与急智",
+        "goto": "ty_quiz_1"
+      },
+      {
+        "id": "drink",
+        "text": "安静喝酒",
+        "hint": "不逞这个能",
+        "effects": [
+          {
+            "op": "addSkillExp",
+            "skill": "jiuliang",
+            "amount": 3
+          },
+          {
+            "op": "addRelation",
+            "char": "zhangfei",
+            "familiarity": 5,
+            "friendliness": 5
+          },
+          {
+            "op": "journal",
+            "text": "在桃园陪着喝酒，没有行酒令。"
+          }
+        ],
+        "goto": "ty_wrap"
+      }
+    ]
+  },
+  {
+    "id": "ty_quiz_1",
+    "location": "taoyuan",
+    "challenge": {
+      "type": "quiz",
+      "title": "行酒令·诗句接续",
+      "skill": "biancai",
+      "prompt": "张飞：岂曰无衣？",
+      "options": [
+        "与子同袍",
+        "与子同泽",
+        "与子偕老",
+        "修我戈矛"
+      ],
+      "answer": 0,
+      "success": {
+        "text": "你接得干脆。张飞一拍桌子：「好！」关羽抚着胡须点头：「《秦风·无衣》。王于兴师，修我戈矛。好句子。」",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "guanyu",
+            "friendliness": 10
+          }
+        ],
+        "goto": "ty_quiz_2"
+      },
+      "failure": {
+        "text": "张飞愣了一下：「不对罢？」关羽替你把那碗罚酒喝了：「下次记住了。」",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "zhangfei",
+            "friendliness": 3
+          }
+        ],
+        "goto": "ty_wrap"
+      }
+    },
+    "text": "张飞把碗一放，起了个头。"
+  },
+  {
+    "id": "ty_quiz_2",
+    "location": "taoyuan",
+    "challenge": {
+      "type": "quiz",
+      "title": "行酒令·再对一句",
+      "skill": "biancai",
+      "prompt": "关羽：蒹葭苍苍，",
+      "options": [
+        "白露为霜",
+        "白露未晞",
+        "杨柳依依",
+        "风雨如晦"
+      ],
+      "answer": 0,
+      "success": {
+        "text": "「蒹葭苍苍，白露为霜。所谓伊人，在水一方。」你接得稳稳的。关羽多看了你一眼，把自己面前的酒推了过来。",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "guanyu",
+            "familiarity": 5,
+            "friendliness": 10
+          },
+          {
+            "op": "addVar",
+            "name": "prestige",
+            "amount": 5
+          }
+        ],
+        "goto": "ty_wrap"
+      },
+      "failure": {
+        "text": "你接错了。张飞哈哈大笑，替你把罚酒喝了：「不对不对，是「白露为霜」！这都不会？」",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "zhangfei",
+            "familiarity": 5
+          }
+        ],
+        "goto": "ty_wrap"
+      }
+    },
+    "text": "张飞还不肯放过：「再来一句！」关羽却先开了口。"
+  },
+  {
+    "id": "ty_wrap",
+    "location": "taoyuan",
+    "text": "酒到后来，话渐渐少了。风把落花卷进席来，落在每个人的衣襟上。\n\n没有人去拂。",
+    "next": "ending_demo"
+  },
+  {
+    "id": "ty_watcher",
+    "location": "taoyuan",
+    "text": "没有人给你安排席位。你站在园子边上，夹在庄客和仆役中间。\n\n祭礼已备，青烟正起，三人立在案前。",
+    "onEnter": [
+      {
+        "op": "setVar",
+        "name": "ending_rank",
+        "value": "旁观者"
+      }
+    ],
+    "choices": [
+      {
+        "id": "record",
+        "text": "静观记录",
+        "hint": "听全誓词，看清每个人的反应",
+        "effects": [
+          {
+            "op": "setFlag",
+            "name": "witness"
+          },
+          {
+            "op": "addRelation",
+            "char": "liubei",
+            "familiarity": 3
+          },
+          {
+            "op": "addRelation",
+            "char": "guanyu",
+            "familiarity": 3
+          },
+          {
+            "op": "addRelation",
+            "char": "zhangfei",
+            "familiarity": 3
+          },
+          {
+            "op": "setVar",
+            "name": "epilogue",
+            "value": "你听见了全部誓词。刘备的声音不高，但每个字都咬得很实；关羽念到「背义忘恩」时抬了头；张飞把酒碗捏得咯咯响。没有人看见你。"
+          },
+          {
+            "op": "journal",
+            "text": "在园边旁观桃园结义，记下了誓词。"
+          }
+        ],
+        "goto": "ending_demo"
+      },
+      {
+        "id": "self",
+        "text": "当场自荐",
+        "hint": "从庄客中间站出来，换一面之缘",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "guanyu",
+            "familiarity": 5,
+            "friendliness": 5
+          },
+          {
+            "op": "addRelation",
+            "char": "zhangfei",
+            "familiarity": 10,
+            "friendliness": 10
+          },
+          {
+            "op": "setFlag",
+            "name": "follower"
+          },
+          {
+            "op": "setVar",
+            "name": "identity",
+            "value": "自荐于桃园的人"
+          },
+          {
+            "op": "setVar",
+            "name": "epilogue",
+            "value": "你从庄客中间站出来，报了姓名，说愿意相随。张飞看了你一眼，扔过来一只碗：「先坐下喝。」你就这样入了席——排在最后。"
+          },
+          {
+            "op": "journal",
+            "text": "在桃园自荐。"
+          }
+        ],
+        "goto": "ending_demo"
+      },
+      {
+        "id": "disrupt",
+        "text": "搅局改史",
+        "hint": "挑拨、抢先结拜，或当场拦住他们",
+        "enabledIf": {
+          "any": [
+            {
+              "skill": "wuyi",
+              "levelGte": 3
+            },
+            {
+              "skill": "biancai",
+              "levelGte": 3
+            }
+          ]
+        },
+        "disabledHint": "需要武艺或辩才达到 3 级",
+        "effects": [
+          {
+            "op": "addVar",
+            "name": "history_drift",
+            "amount": 20
+          },
+          {
+            "op": "setFlag",
+            "name": "disrupted"
+          },
+          {
+            "op": "setVar",
+            "name": "epilogue",
+            "value": "你站了出来，说了那句不该说的话。"
+          },
+          {
+            "op": "journal",
+            "text": "在桃园搅局。"
+          }
+        ],
+        "goto": "ending_demo"
+      },
+      {
+        "id": "card",
+        "text": "事后投帖",
+        "hint": "今日不入席，明日再叩门",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "zhangfei",
+            "familiarity": 10
+          },
+          {
+            "op": "setFlag",
+            "name": "card_sent"
+          },
+          {
+            "op": "setVar",
+            "name": "identity",
+            "value": "投帖于张飞庄上的人"
+          },
+          {
+            "op": "setVar",
+            "name": "epilogue",
+            "value": "当晚你没有留下。次日一早，你带着一张自己写的名帖，去了张飞庄上。门房看了你一眼，进去禀报了。你在门外等了很久。"
+          },
+          {
+            "op": "journal",
+            "text": "结义次日，赴张飞庄上投帖。"
+          }
+        ],
+        "goto": "ending_demo"
+      }
+    ]
+  },
+  {
+    "id": "ending_demo",
+    "location": "taoyuan",
+    "time": "夜里",
+    "ending": {
+      "title": "序章·终",
+      "rank": "{ending_rank}",
+      "text": "桃园的花落了一地。\n\n{epilogue}\n\n—— Demo 到此结束。\n\n你以「{identity}」的身份走过了涿郡三日：钱财 {gold}，声望 {prestige}，历史偏移值 {history_drift}。桃园之后的路，还在后面。"
+    },
+    "text": "礼成。"
+  }
+]

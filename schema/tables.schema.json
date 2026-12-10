@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sanguochuanyuelu.local/schema/tables.schema.json",
+  "title": "数据表行（characters / skills / items / locations）",
+  "description": "《三国穿越录》内容格式 v0.1 四张数据表的行结构（docs/内容格式v0.1.md §4）。本文件描述单行；表文件顶层是该行结构的数组。顶层用 anyOf：四张表的基础字段（id、name）相同，oneOf 无法区分 {\"id\",\"name\"} 这样的行。因此顶层用 anyOf，各定义以 unevaluatedProperties: false 限定允许的键。若与本文件不一致，以规范为准。",
+  "anyOf": [
+    { "$ref": "#/$defs/character" },
+    { "$ref": "#/$defs/skill" },
+    { "$ref": "#/$defs/item" },
+    { "$ref": "#/$defs/location" }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "小写字母开头，仅含小写字母、数字、下划线"
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+      "description": "#RRGGBB 或 #RRGGBBAA"
+    },
+    "portrait": {
+      "type": "object",
+      "description": "立绘变体（characters.portraits 的一项）。图片路径相对内容包根目录。",
+      "unevaluatedProperties": false,
+      "required": ["id", "image"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "image": {
+          "type": "string",
+          "pattern": "^(?!.*\\.\\.)(?!/)(?:[A-Za-z]:)?[^\\s]+\\.(png|jpg|jpeg|webp)$",
+          "description": "包内相对路径，只允许 png/jpg/jpeg/webp，禁止绝对路径与 .."
+        },
+        "label": { "type": "string", "description": "给作者看的说明，界面不显示" },
+        "default": { "type": "boolean", "description": "节点未指定 portrait 时使用；每个角色最多一张" }
+      }
+    },
+    "character": {
+      "type": "object",
+      "description": "角色表 characters.json 的一行。player 可以登记为主角条目，但它是保留 id：界面姓名取 player.name，不能声明立绘。",
+      "unevaluatedProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string" },
+        "title": { "type": "string" },
+        "type": { "type": "string", "description": "角色类型（作者与工具使用，界面不显示），如 主角 / 路人NPC / 关键隐藏NPC" },
+        "color": { "$ref": "#/$defs/color" },
+        "desc": { "type": "string" },
+        "portraits": {
+          "type": "array",
+          "description": "多张立绘：不同年龄、表情、伤势。缺省表示没有美术资源；player 不能声明立绘",
+          "items": { "$ref": "#/$defs/portrait" }
+        }
+      }
+    },
+    "skill": {
+      "type": "object",
+      "description": "技能表 skills.json 的一行",
+      "unevaluatedProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string" },
+        "desc": { "type": "string" },
+        "maxLevel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99,
+          "description": "缺省 10，范围 1–99"
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "description": "物品表 items.json 的一行",
+      "unevaluatedProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string" },
+        "desc": { "type": "string" },
+        "kind": {
+          "enum": ["credential", "gift", "technique", "tool", "treasure", "consumable", "other"],
+          "description": "凭证 / 礼物 / 技艺 / 工具 / 贵重物 / 消耗品 / 其他"
+        }
+      }
+    },
+    "location": {
+      "type": "object",
+      "description": "地点表 locations.json 的一行",
+      "unevaluatedProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string" },
+        "region": { "type": "string" },
+        "backgroundImage": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "对应 backgrounds/<背景id>/background.png，与文件夹名一致"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+[
+  { "id": "hemostasis", "name": "止血术", "desc": "在医馆旁观学来的止血包扎手法。", "kind": "technique" },
+  { "id": "yangsheng", "name": "养生", "desc": "医者传授的内伤调养之法：饮食有节、起居有常、不妄作劳。", "kind": "technique" },
+  { "id": "medicine", "name": "伤药", "desc": "跌打损伤敷用的药末，内伤病气治不了。", "kind": "consumable" },
+  { "id": "wine_gift", "name": "一坛浊酒", "desc": "街市酒肆打的散酒，待客或送礼都拿得出手。", "kind": "gift" },
+  { "id": "fruit_gift", "name": "一篮鲜果", "desc": "时令果子，寻常却讨喜。", "kind": "gift" }
+]

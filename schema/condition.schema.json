@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sanguochuanyuelu.local/schema/condition.schema.json",
+  "title": "条件（condition）",
+  "description": "《三国穿越录》内容格式 v0.1 的条件对象（docs/内容格式v0.1.md §6）。条件是一个 JSON 对象，九种写法只能用一种，未列出的键不合法；var / rel 条件只能带一个比较键 gte/gt/lte/lt/eq/ne，其中 gt/gte/lt/lte 的比较值必须是数字。若与本文件不一致，以规范为准。",
+  "type": "object",
+  "oneOf": [
+    { "$ref": "#/$defs/all" },
+    { "$ref": "#/$defs/any" },
+    { "$ref": "#/$defs/not" },
+    { "$ref": "#/$defs/flag" },
+    { "$ref": "#/$defs/var" },
+    { "$ref": "#/$defs/skill" },
+    { "$ref": "#/$defs/item" },
+    { "$ref": "#/$defs/rel" }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "varId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]*$"
+    },
+    "compareNumber": {
+      "type": "number"
+    },
+    "compareValue": {
+      "type": ["number", "string"],
+      "description": "数字或字符串；字符串只能配合 eq / ne"
+    },
+    "numericCompare": {
+      "description": "有且只有一个数值比较键",
+      "oneOf": [
+        { "required": ["gte"], "properties": { "gte": { "$ref": "#/$defs/compareNumber" } } },
+        { "required": ["gt"], "properties": { "gt": { "$ref": "#/$defs/compareNumber" } } },
+        { "required": ["lte"], "properties": { "lte": { "$ref": "#/$defs/compareNumber" } } },
+        { "required": ["lt"], "properties": { "lt": { "$ref": "#/$defs/compareNumber" } } }
+      ]
+    },
+    "anyCompare": {
+      "description": "有且只有一个比较键",
+      "oneOf": [
+        { "required": ["gte"], "properties": { "gte": { "$ref": "#/$defs/compareNumber" } } },
+        { "required": ["gt"], "properties": { "gt": { "$ref": "#/$defs/compareNumber" } } },
+        { "required": ["lte"], "properties": { "lte": { "$ref": "#/$defs/compareNumber" } } },
+        { "required": ["lt"], "properties": { "lt": { "$ref": "#/$defs/compareNumber" } } },
+        { "required": ["eq"], "properties": { "eq": { "$ref": "#/$defs/compareValue" } } },
+        { "required": ["ne"], "properties": { "ne": { "$ref": "#/$defs/compareValue" } } }
+      ]
+    },
+    "all": {
+      "description": "全部成立",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["all"],
+      "properties": {
+        "all": {
+          "type": "array",
+          "items": { "$ref": "#" }
+        }
+      }
+    },
+    "any": {
+      "description": "至少一个成立",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["any"],
+      "properties": {
+        "any": {
+          "type": "array",
+          "items": { "$ref": "#" }
+        }
+      }
+    },
+    "not": {
+      "description": "不成立",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["not"],
+      "properties": {
+        "not": { "$ref": "#" }
+      }
+    },
+    "flag": {
+      "description": "名为 flag 的标记等于 value（缺省 true）；标记不需要预先声明，未设置视为 false",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["flag"],
+      "properties": {
+        "flag": { "type": "string", "minLength": 1 },
+        "value": { "type": "boolean" }
+      }
+    },
+    "var": {
+      "description": "变量比较，只能带一个比较键；字符串变量只能用 eq / ne",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["var"],
+      "properties": {
+        "var": { "$ref": "#/$defs/varId" },
+        "gte": { "$ref": "#/$defs/compareNumber" },
+        "gt": { "$ref": "#/$defs/compareNumber" },
+        "lte": { "$ref": "#/$defs/compareNumber" },
+        "lt": { "$ref": "#/$defs/compareNumber" },
+        "eq": { "$ref": "#/$defs/compareValue" },
+        "ne": { "$ref": "#/$defs/compareValue" }
+      },
+      "oneOf": [{ "$ref": "#/$defs/anyCompare" }]
+    },
+    "skill": {
+      "description": "技能等级 ≥ levelGte，或技能经验 ≥ expGte，两者只能用一个",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["skill"],
+      "properties": {
+        "skill": { "$ref": "#/$defs/id" },
+        "levelGte": { "type": "number" },
+        "expGte": { "type": "number" }
+      },
+      "oneOf": [
+        { "required": ["levelGte"] },
+        { "required": ["expGte"] }
+      ]
+    },
+    "item": {
+      "description": "背包中物品数量 ≥ countGte（缺省 1）",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["item"],
+      "properties": {
+        "item": { "$ref": "#/$defs/id" },
+        "countGte": { "type": "number" }
+      }
+    },
+    "rel": {
+      "description": "关系数值比较，kind 必填，只能带一个比较键",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rel", "kind"],
+      "properties": {
+        "rel": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["familiarity", "friendliness"] },
+        "gte": { "$ref": "#/$defs/compareNumber" },
+        "gt": { "$ref": "#/$defs/compareNumber" },
+        "lte": { "$ref": "#/$defs/compareNumber" },
+        "lt": { "$ref": "#/$defs/compareNumber" },
+        "eq": { "$ref": "#/$defs/compareValue" },
+        "ne": { "$ref": "#/$defs/compareValue" }
+      },
+      "oneOf": [{ "$ref": "#/$defs/anyCompare" }]
+    }
+  }
+}

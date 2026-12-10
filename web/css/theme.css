@@ -1,0 +1,573 @@
+/* ==========================================================================
+ * 主题层：太阁立志传 5 风格的纸、墨、朱印
+ * ========================================================================== */
+
+:root {
+  --paper-0: #fbf5e7;
+  --paper-1: #f4e8cd;
+  --paper-2: #e8d5b2;
+  --paper-3: #d8bd93;
+  --paper-4: #c4a678;
+
+  --ink: #2a1f16;
+  --ink-soft: #4a3624;
+  --ink-faint: #7b6650;
+  --ink-ghost: #a08a70;
+
+  --vermillion: #8e2a20;
+  --vermillion-2: #a83a2b;
+  --vermillion-3: #6f1d16;
+  --gold: #b98b45;
+  --gold-2: #d9b26a;
+  --gold-3: #8f6a2f;
+  --jade: #4f6b52;
+
+  /* 内心独白：浅灰月色，无边框无底色，只靠字色与柔光浮在画面上 */
+  --thought-ink: #e6e0d2;
+  --thought-ink-soft: rgba(230, 224, 210, 0.7);
+
+  --font-body: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+  --font-display: "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif CJK SC", "Songti SC", serif;
+  --font-ui: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-soft: cubic-bezier(0.4, 0.02, 0.2, 1);
+
+  --shadow-panel: 0 22px 48px rgba(46, 26, 10, 0.28), 0 4px 10px rgba(46, 26, 10, 0.18);
+  --shadow-float: 0 12px 30px rgba(46, 26, 10, 0.24);
+}
+
+/* ---------- 纸面板 ---------- */
+
+.panel {
+  position: relative;
+  border: 2px solid rgba(59, 42, 28, 0.88);
+  border-radius: 3px;
+  background:
+    linear-gradient(168deg, rgba(252, 247, 236, 0.98) 0%, rgba(244, 232, 208, 0.98) 58%, rgba(235, 218, 188, 0.98) 100%);
+  box-shadow: var(--shadow-panel), inset 0 0 0 1px rgba(185, 139, 69, 0.42);
+  color: var(--ink);
+}
+
+.panel::before {
+  /* 内框金线 */
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgba(185, 139, 69, 0.42);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+.panel::after {
+  /* 纸面纤维的淡淡横向纹理 */
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.4;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(120, 88, 48, 0.028) 0px,
+    rgba(120, 88, 48, 0.028) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  border-radius: inherit;
+}
+
+.panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* 内心独白卡：只要文字，不要纸框。边框、底色、投影、金线、纸纹一律去掉。 */
+.panel--thought {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--thought-ink);
+}
+
+.panel--thought::before,
+.panel--thought::after {
+  content: none;
+  display: none;
+}
+
+/* ---------- 说话人签 ---------- */
+
+.speaker-tag {
+  position: absolute;
+  top: -23px;
+  left: 26px;
+  z-index: 4;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 3px;
+  background: linear-gradient(180deg, var(--gold-2), var(--gold-3));
+  clip-path: polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%);
+  filter: drop-shadow(0 7px 12px rgba(40, 20, 8, 0.28));
+}
+
+/* 说话人签位于对话框内部，相对对话框左上角定位。
+   用更高特异性盖过 .panel > * 的 position: relative；
+   top / left / height 仍由上面的 .speaker-tag 及响应式规则控制。 */
+.panel--dialogue > .speaker-tag {
+  position: absolute;
+  z-index: 4;
+}
+
+.speaker-tag::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  background: linear-gradient(180deg, #a33528 0%, var(--vermillion) 42%, var(--vermillion-3) 100%);
+  clip-path: polygon(7px 0, 100% 0, 100% 100%, 7px 100%, 0 50%);
+}
+
+.speaker-tag > * {
+  position: relative;
+  z-index: 1;
+}
+
+.speaker-tag__dot {
+  width: 7px;
+  height: 7px;
+  margin-left: 22px;
+  border-radius: 50%;
+  background: var(--tag-dot, var(--gold-2));
+  box-shadow: 0 0 0 2px rgba(255, 236, 196, 0.25);
+}
+
+.speaker-tag__name {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  color: #f9edd2;
+  padding-right: 18px;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.speaker-tag__title {
+  font-family: var(--font-body);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: rgba(249, 237, 210, 0.72);
+  padding-right: 18px;
+  border-left: 1px solid rgba(249, 237, 210, 0.28);
+  padding-left: 12px;
+  white-space: nowrap;
+}
+
+.speaker-tag__title:empty {
+  display: none;
+}
+
+/* ---------- 正文 ---------- */
+
+.story-text {
+  font-family: var(--font-body);
+  font-size: clamp(16px, 1.02vw + 0.62vh, 20px);
+  line-height: 1.95;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  text-align: justify;
+  text-justify: inter-character;
+  word-break: break-word;
+}
+
+.story-text p {
+  margin: 0;
+  text-indent: 2em;
+}
+
+.story-text p + p {
+  margin-top: 0.2em;
+}
+
+.story-text p.stage-line {
+  text-indent: 0;
+  font-size: 0.9em;
+  color: var(--ink-faint);
+  letter-spacing: 0.08em;
+  padding: 0.15em 0 0.15em 0.9em;
+  border-left: 2px solid rgba(142, 42, 32, 0.28);
+  margin: 0.15em 0;
+}
+
+.story-text p.stage-line + p.stage-line {
+  margin-top: 0.35em;
+}
+
+.story-text p.blank-line {
+  height: 0.6em;
+}
+
+.story-text--narration {
+  text-align: left;
+}
+
+.story-text--narration p {
+  text-indent: 2em;
+}
+
+.story-text--narration p.stage-line {
+  text-indent: 0;
+  text-align: center;
+  border-left: 0;
+  padding-left: 0;
+  font-size: 0.92em;
+}
+
+/* 内心独白：楷体（古风字）斜体、浅灰月色，居中浮动，不靠任何框区分“在想”。
+   字要读得清：大一号、字距稍松，再加一层柔光底衬，不给方块底色。 */
+.story-text--thought {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  color: var(--thought-ink);
+  font-size: clamp(23px, 1.3vw + 0.95vh, 32px);
+  line-height: 1.9;
+  letter-spacing: 0.12em;
+  text-align: center;
+  /* 画面会为独白压暗，这里只补一点墨影把字和山水细节分开 */
+  text-shadow:
+    0 1px 2px rgba(18, 12, 7, 0.55),
+    0 0 18px rgba(18, 12, 7, 0.3);
+}
+
+.story-text--thought p {
+  text-indent: 0;
+}
+
+.story-text--thought p + p {
+  margin-top: 0.34em;
+}
+
+.story-text--thought .em {
+  color: var(--thought-ink);
+}
+
+/* 独白里出现的演出提示行（【…】）：比旁白更淡，不抢心声 */
+.story-text--thought p.stage-line {
+  text-indent: 0;
+  border-left: 0;
+  padding-left: 0;
+  text-align: center;
+  font-style: normal;
+  font-size: 0.84em;
+  letter-spacing: 0.14em;
+  color: var(--thought-ink-soft);
+}
+
+.story-text .em {
+  color: var(--vermillion);
+}
+
+/* ---------- 按钮 ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 9px 22px;
+  border: 1px solid rgba(59, 42, 28, 0.72);
+  border-radius: 2px;
+  background: linear-gradient(180deg, #f9f1de 0%, #ecd9b7 100%);
+  box-shadow: 0 2px 0 rgba(59, 42, 28, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.42);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  letter-spacing: 0.12em;
+  transition: transform 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out), background 0.16s;
+}
+
+.btn:hover {
+  background: linear-gradient(180deg, #fffaf0 0%, #f2e2c4 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(59, 42, 28, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+
+.btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 rgba(59, 42, 28, 0.25);
+}
+
+.btn--primary {
+  border-color: #5d1b14;
+  background: linear-gradient(180deg, #a83a2b 0%, #87251c 55%, #6f1d16 100%);
+  color: #f9ecd0;
+  box-shadow: 0 3px 0 rgba(74, 20, 14, 0.45), inset 0 0 0 1px rgba(233, 196, 133, 0.35);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.btn--primary:hover {
+  background: linear-gradient(180deg, #b84534 0%, #932a20 55%, #7a2118 100%);
+  box-shadow: 0 5px 14px rgba(74, 20, 14, 0.35), inset 0 0 0 1px rgba(233, 196, 133, 0.4);
+}
+
+.btn--ghost {
+  border-color: rgba(59, 42, 28, 0.4);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-soft);
+}
+
+.btn--ghost:hover {
+  background: rgba(255, 250, 238, 0.45);
+  box-shadow: none;
+}
+
+.btn--wide {
+  width: 100%;
+  min-height: 48px;
+  font-size: 17px;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ---------- 选项 ---------- */
+
+.story-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 28vh;
+  margin-top: 0;
+  padding: 0 24px 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.panel.has-actions-overflow .story-actions {
+  mask-image: linear-gradient(180deg, #000 84%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 84%, transparent 100%);
+}
+
+.panel.has-overflow .panel__body {
+  mask-image: linear-gradient(180deg, #000 86%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 86%, transparent 100%);
+}
+
+.panel--narration .story-actions {
+  padding: 0 28px 4px;
+}
+
+.choice {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px 10px 12px;
+  border: 1px solid rgba(59, 42, 28, 0.36);
+  border-left: 3px solid rgba(142, 42, 32, 0.7);
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(255, 251, 240, 0.8), rgba(244, 232, 208, 0.62));
+  color: var(--ink);
+  text-align: left;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+  letter-spacing: 0.02em;
+  transition: transform 0.16s var(--ease-out), background 0.16s, box-shadow 0.16s;
+  animation: choice-in 0.4s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+.choice:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(255, 253, 245, 0.98), rgba(248, 238, 216, 0.95));
+  transform: translateX(4px);
+  box-shadow: 0 6px 16px rgba(59, 42, 28, 0.14);
+}
+
+.choice:active:not(:disabled) {
+  transform: translateX(2px);
+}
+
+.choice:disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+  border-left-color: rgba(59, 42, 28, 0.28);
+}
+
+.choice__num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  border-radius: 2px;
+  background: var(--vermillion);
+  color: #f9ecd0;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(233, 196, 133, 0.45);
+}
+
+.choice:disabled .choice__num {
+  background: var(--ink-ghost);
+}
+
+.choice__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.choice__text {
+  font-size: 1.02em;
+}
+
+.choice__hint {
+  font-size: 0.8em;
+  color: var(--ink-faint);
+  line-height: 1.5;
+}
+
+.choice__hint--locked {
+  color: rgba(142, 42, 32, 0.72);
+}
+
+@keyframes choice-in {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- 输入 ---------- */
+
+.field {
+  display: block;
+  margin: 18px 0;
+}
+
+.field__label {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  color: var(--ink-faint);
+}
+
+.field__input {
+  width: 100%;
+  padding: 10px 6px;
+  border: 0;
+  border-bottom: 2px solid rgba(59, 42, 28, 0.42);
+  border-radius: 0;
+  background: rgba(255, 252, 244, 0.35);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 24px;
+  letter-spacing: 0.12em;
+  text-align: center;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.field__input:focus {
+  outline: none;
+  border-bottom-color: var(--vermillion);
+  background: rgba(255, 253, 247, 0.75);
+}
+
+.field__input::placeholder {
+  color: rgba(123, 102, 80, 0.5);
+}
+
+.gender-row {
+  display: flex;
+  gap: 10px;
+}
+
+.gender-btn {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid rgba(59, 42, 28, 0.4);
+  border-radius: 2px;
+  background: rgba(255, 250, 238, 0.45);
+  color: var(--ink-soft);
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  transition: 0.18s;
+}
+
+.gender-btn.is-on {
+  border-color: #5d1b14;
+  background: linear-gradient(180deg, #a3382a, #7d231a);
+  color: #f9ecd0;
+  box-shadow: inset 0 0 0 1px rgba(233, 196, 133, 0.4);
+}
+
+/* ---------- 小印章 ---------- */
+
+.seal {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--vermillion);
+  color: #f8e9c8;
+  font-family: var(--font-display);
+  font-size: 12px;
+  line-height: 1;
+  box-shadow: inset 0 0 0 1px rgba(233, 196, 133, 0.4);
+}
+
+/* ---------- 动效 ---------- */
+
+@keyframes pulse-next {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateY(3px);
+    opacity: 1;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

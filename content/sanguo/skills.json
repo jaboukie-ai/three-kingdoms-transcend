@@ -1,0 +1,15 @@
+[
+  { "id": "wuyi", "name": "武艺", "desc": "阵前格斗、单挑、护身。", "maxLevel": 10 },
+  { "id": "qishe", "name": "骑射", "desc": "骑战、追逐、长途奔袭。", "maxLevel": 10 },
+  { "id": "jiuliang", "name": "酒量", "desc": "宴饮结交、酒令、失言判定。", "maxLevel": 10 },
+  { "id": "xingying", "name": "行营", "desc": "部队移动、补给、扎营、夜袭。", "maxLevel": 10 },
+  { "id": "zhentu", "name": "阵图", "desc": "战场布阵、以少胜多。", "maxLevel": 10 },
+  { "id": "yuewu", "name": "乐舞", "desc": "宴席表演、雅集。", "maxLevel": 10 },
+  { "id": "gewu", "name": "格物", "desc": "器物制作、工艺改良、发明树。", "maxLevel": 10 },
+  { "id": "xuanmen", "name": "玄门", "desc": "方术、炼丹、道门人脉。", "maxLevel": 10 },
+  { "id": "zhoushi", "name": "舟师", "desc": "水战、航运、江防。", "maxLevel": 10 },
+  { "id": "hanmo", "name": "翰墨", "desc": "文书起草、题字、士林声望。", "maxLevel": 10 },
+  { "id": "danqing", "name": "丹青", "desc": "绘画、鉴藏、以画结交。", "maxLevel": 10 },
+  { "id": "biancai", "name": "辩才", "desc": "论辩、游说、诗句问答。", "maxLevel": 10 },
+  { "id": "qihuang", "name": "岐黄", "desc": "疗伤、行医、制药、疫病处置。", "maxLevel": 10 }
+]

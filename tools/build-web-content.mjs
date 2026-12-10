@@ -1,0 +1,443 @@
+#!/usr/bin/env node
+/**
+ * 把 content/sanguo 的内容包打包成网页可用的单文件数据。
+ *
+ * 为什么需要这一步：
+ * - 网页要能直接双击 index.html 打开（file:// 协议），此时浏览器不允许 fetch 本地 JSON；
+ * - 于是把 JSON 内联成 web/data/sanguo.js，网页用普通 <script> 加载，不依赖服务器。
+ *
+ * 用法：node tools/build-web-content.mjs
+ * 产物：web/data/sanguo.js（覆盖）、web/assets/portraits/**（覆盖）
+ *
+ * 内容改动后必须重新运行本脚本，网页才会看到新剧情。
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const packDir = path.join(root, 'content', 'sanguo');
+const webDir = path.join(root, 'web');
+
+const readJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
+const exists = (p) => fs.existsSync(p);
+
+function fail(msg) {
+  console.error(`[build-web-content] 失败：${msg}`);
+  process.exit(1);
+}
+
+const manifestPath = path.join(packDir, 'manifest.json');
+if (!exists(manifestPath)) fail('找不到 content/sanguo/manifest.json');
+
+const manifest = readJson(manifestPath);
+const files = manifest.files || {};
+const loadList = (rel) => {
+  const p = path.join(packDir, rel);
+  if (!exists(p)) fail(`manifest.files 指向的文件不存在：${rel}`);
+  return readJson(p);
+};
+
+const characters = loadList(files.characters);
+const skills = loadList(files.skills);
+const items = loadList(files.items);
+const locations = loadList(files.locations);
+
+// ---------- 场景背景图：检查并复制到 web/assets/backgrounds/ ----------
+// 三端规格（desktop/tablet/phone）由 tools/prepare-web-backgrounds.py 生成，
+// 这里只做存在性检查与复制，避免覆盖已裁剪好的素材（与立绘同一做法）。
+
+const VARIANTS = ['background.png', 'desktop.png', 'tablet.png', 'phone.png'];
+const backgroundFiles = [];
+for (const loc of locations) {
+  if (!loc.backgroundImage) continue;
+  const src = path.join(packDir, 'backgrounds', loc.backgroundImage, 'background.png');
+  if (!exists(src)) {
+    console.warn(`[build-web-content] 背景图不存在（将回退 SVG）：${src}`);
+    continue;
+  }
+  backgroundFiles.push({ id: loc.backgroundImage, src });
+}
+
+const bgWebRoot = path.join(webDir, 'assets', 'backgrounds');
+fs.mkdirSync(bgWebRoot, { recursive: true });
+
+let prepared = 0;
+for (const bg of backgroundFiles) {
+  const srcDir = path.dirname(bg.src);
+  const dstDir = path.join(bgWebRoot, bg.id);
+  fs.mkdirSync(dstDir, { recursive: true });
+
+  // 原图只在没有裁剪版时兜底复制，不覆盖 python 生成的三端规格
+  let copied = 0;
+  for (const name of VARIANTS) {
+    const variantSrc = path.join(srcDir, name);
+    if (!exists(variantSrc)) continue;
+    fs.copyFileSync(variantSrc, path.join(dstDir, name));
+    copied++;
+  }
+  if (!exists(path.join(dstDir, 'desktop.png'))) {
+    console.warn(`[build-web-content] ${bg.id}: 缺三端裁剪版，先运行 python tools/prepare-web-backgrounds.py（当前仅用原图 object-fit 显示）`);
+  } else prepared++;
+  if (copied === 0) console.warn(`[build-web-content] ${bg.id}: 没有可复制的图片文件`);
+}
+
+console.log(`[build-web-content] 背景图 ${backgroundFiles.length} 张 -> web/assets/backgrounds/（三端规格齐全 ${prepared} 张）`);
+const storyFiles = Array.isArray(files.story) ? files.story : [files.story];
+const story = [];
+for (const rel of storyFiles) {
+  const nodes = loadList(rel);
+  if (!Array.isArray(nodes)) fail(`${rel} 顶层必须是数组`);
+  nodes.forEach((n) => {
+    n.__source = rel;
+    story.push(n);
+  });
+}
+
+// ---------- 基本完整性检查（不替代 SDK 的完整校验，但拦得住会让网页白屏的低级错误） ----------
+
+const issues = [];
+const legacyThoughtTags = [];
+const nodeIds = new Set();
+for (const n of story) {
+  if (!n.id) issues.push(`剧情节点缺少 id（来自 ${n.__source}）`);
+  else if (nodeIds.has(n.id)) issues.push(`剧情节点 id 重复：${n.id}`);
+  else nodeIds.add(n.id);
+}
+
+const charIds = new Set(characters.map((c) => c.id));
+const skillIds = new Set(skills.map((s) => s.id));
+const itemIds = new Set(items.map((i) => i.id));
+const locationIds = new Set(locations.map((l) => l.id));
+const charById = new Map(characters.map((c) => [c.id, c]));
+const itemById = new Map(items.map((i) => [i.id, i]));
+
+// 警告收集（不阻断打包）
+const warnings = [];
+const warn = (msg) => warnings.push(msg);
+
+// 内容包内被 setFlag（value !== false）置位过的 flag 集合，用于检测"永假 showIf"
+const flagsEverSet = new Set();
+for (const n of story) {
+  const fx = [...(n.onEnter || [])];
+  for (const c of n.choices || []) fx.push(...(c.effects || []));
+  for (const b of n.branches || []) fx.push(...(b.effects || []));
+  if (n.challenge) {
+    fx.push(...(n.challenge.success?.effects || []), ...(n.challenge.failure?.effects || []));
+  }
+  for (const f of fx) if (f && f.op === 'setFlag' && f.value !== false) flagsEverSet.add(f.name);
+}
+
+/** 递归收集条件里引用的 flag（规格 §6）。 */
+function collectFlags(cond, out) {
+  if (!cond || typeof cond !== 'object') return;
+  if (cond.all) cond.all.forEach((c) => collectFlags(c, out));
+  if (cond.any) cond.any.forEach((c) => collectFlags(c, out));
+  if (cond.not) collectFlags(cond.not, out);
+  if (Object.prototype.hasOwnProperty.call(cond, 'flag')) out.push(cond.flag);
+}
+
+/** 校验一条在场人物项（地点常驻 / 剧情临时共用，规格 §2.0）。 */
+function checkPresentEntry(entry, where) {
+  if (!entry || typeof entry !== 'object') {
+    issues.push(`${where} 的在场人物项不是对象`);
+    return;
+  }
+  if (!entry.char || !charIds.has(entry.char)) {
+    issues.push(`${where} 的在场人物 char "${entry.char}" 不存在于 characters.json`);
+  } else if (entry.char === 'player') {
+    issues.push(`${where} 的在场人物 char 不能是保留 id "player"`);
+  } else if (entry.portrait) {
+    const c = charById.get(entry.char);
+    if (!(c && (c.portraits || []).some((p) => p.id === entry.portrait))) {
+      issues.push(`${where} 的人物 ${entry.char} 指定了不存在的立绘变体 ${entry.portrait}`);
+    }
+  }
+  if (entry.talkNode && !nodeIds.has(entry.talkNode)) {
+    issues.push(`${where} 的人物 ${entry.char} talkNode 指向不存在的节点 ${entry.talkNode}`);
+  }
+  if (entry.gifts) {
+    if (!Array.isArray(entry.gifts)) issues.push(`${where} 的人物 ${entry.char} gifts 必须是数组`);
+    else for (const g of entry.gifts) {
+      if (!g || !g.item || !itemIds.has(g.item)) issues.push(`${where} 的人物 ${entry.char} gifts 引用了不存在物品 ${JSON.stringify(g && g.item)}`);
+      if (g && g.showIf) checkCondRefs(g.showIf, `${where}/${entry.char}.gifts`);
+    }
+  }
+  if (entry.showIf) {
+    checkCondRefs(entry.showIf, `${where}/${entry.char}.showIf`);
+    const flags = [];
+    collectFlags(entry.showIf, flags);
+    for (const f of flags) {
+      if (!flagsEverSet.has(f)) warn(`${where} 的人物 ${entry.char} showIf 引用了内容包内从不置位的 flag "${f}"，该人物可能永不出现`);
+    }
+  }
+}
+
+/** 复用现有条件引用校验（item/skill/rel），扩展到 showIf/enabledIf 之外的在场项。 */
+function checkCondRefs(cond, where) {
+  for (const ref of collectRefs(cond)) {
+    if (ref.kind === 'item' && !itemIds.has(ref.id)) issues.push(`${where} 引用了不存在物品 ${ref.id}`);
+    if (ref.kind === 'skill' && !skillIds.has(ref.id)) issues.push(`${where} 引用了不存在技能 ${ref.id}`);
+    if (ref.kind === 'rel' && !charIds.has(ref.id)) issues.push(`${where} 引用了不存在角色 ${ref.id}`);
+  }
+}
+
+for (const n of story) {
+  const where = `节点 ${n.id}`;
+  if (n.next && !nodeIds.has(n.next)) issues.push(`${where} 的 next 指向不存在的节点 ${n.next}`);
+  for (const b of n.branches || []) if (b.goto && !nodeIds.has(b.goto)) issues.push(`${where} 的 branches 指向不存在的节点 ${b.goto}`);
+  for (const c of n.choices || []) {
+    if (c.goto && !nodeIds.has(c.goto)) issues.push(`${where} 的选项 ${c.id} 指向不存在的节点 ${c.goto}`);
+    if (c.showIf || c.enabledIf) {
+      for (const cond of [c.showIf, c.enabledIf]) {
+        for (const ref of collectRefs(cond)) {
+          if (ref.kind === 'item' && !itemIds.has(ref.id)) issues.push(`${where} 的条件引用了不存在物品 ${ref.id}`);
+          if (ref.kind === 'skill' && !skillIds.has(ref.id)) issues.push(`${where} 的条件引用了不存在技能 ${ref.id}`);
+          if (ref.kind === 'rel' && !charIds.has(ref.id)) issues.push(`${where} 的条件引用了不存在角色 ${ref.id}`);
+        }
+      }
+    }
+  }
+  if (n.challenge) {
+    const ch = n.challenge;
+    if (!Array.isArray(ch.options) || ch.options.length < 2) issues.push(`${where} 的挑战选项少于 2 个`);
+    if (typeof ch.answer !== 'number' || ch.answer < 0 || ch.answer >= (ch.options || []).length) issues.push(`${where} 的挑战答案下标越界`);
+    if (!ch.success || !ch.success.goto) issues.push(`${where} 的挑战缺少 success.goto`);
+    if (!ch.failure || !ch.failure.goto) issues.push(`${where} 的挑战缺少 failure.goto`);
+    if (ch.success && ch.success.goto && !nodeIds.has(ch.success.goto)) issues.push(`${where} 的挑战 success 指向不存在的节点 ${ch.success.goto}`);
+    if (ch.failure && ch.failure.goto && !nodeIds.has(ch.failure.goto)) issues.push(`${where} 的挑战 failure 指向不存在的节点 ${ch.failure.goto}`);
+  }
+  if (n.speaker && n.speaker !== 'player' && !charIds.has(n.speaker)) issues.push(`${where} 的说话人 ${n.speaker} 不在 characters.json 中`);
+  if (n.voice != null && n.voice !== 'thought') issues.push(`${where} 的 voice 只能缺省或 "thought"，当前是 ${JSON.stringify(n.voice)}`);
+  if (n.voice === 'thought' && n.portrait) issues.push(`${where} 标了 voice: "thought" 又指定 portrait：内心独白卡不显示立绘`);
+  if (n.voice !== 'thought' && /(^|\n)\s*[（(]\s*(心里|内心|心中|心想|暗想|暗道|OS|os)\s*[)）]/.test(n.text || '')) {
+    legacyThoughtTags.push(where);
+  }
+  if (n.location && !locationIds.has(n.location)) issues.push(`${where} 的地点 ${n.location} 不在 locations.json 中`);
+  if (n.portrait) {
+    const c = characters.find((x) => x.id === n.speaker);
+    if (!c) issues.push(`${where} 指定了立绘变体但说话人不是角色`);
+    else if (!(c.portraits || []).some((p) => p.id === n.portrait)) issues.push(`${where} 的立绘变体 ${n.portrait} 不存在于角色 ${n.speaker}`);
+  }
+
+  // ---- 在场人物系统：剧情节点 present / visitEnd（规格 §5.4.2 / §5.4.5）----
+  if (n.present != null) {
+    if (typeof n.present !== 'object' || Array.isArray(n.present)) {
+      issues.push(`${where} 的 present 必须是对象`);
+    } else {
+      const mode = n.present.mode || 'set';
+      if (!['set', 'add', 'clear'].includes(mode)) issues.push(`${where} 的 present.mode 只能是 set/add/clear，当前 ${JSON.stringify(mode)}`);
+      if (n.present.characters != null) {
+        if (!Array.isArray(n.present.characters)) issues.push(`${where} 的 present.characters 必须是数组`);
+        else {
+          const seen = new Set();
+          for (const entry of n.present.characters) {
+            if (entry && entry.char) {
+              if (seen.has(entry.char)) issues.push(`${where} 的 present.characters 中 char "${entry.char}" 重复（请用 mode:"add" 分两次声明）`);
+              seen.add(entry.char);
+            }
+            checkPresentEntry(entry, `${where}.present`);
+          }
+        }
+      }
+      if (n.present.showIf) checkCondRefs(n.present.showIf, `${where}.present.showIf`);
+    }
+  }
+
+  if (n.visitEnd === true) {
+    const forbidden = ['next', 'choices', 'challenge', 'ending', 'present'].filter((k) => n[k] != null && (!Array.isArray(n[k]) || n[k].length));
+    if (forbidden.length) issues.push(`${where} 是 visitEnd 终点，不得同时含 ${forbidden.join('/')}`);
+    if (n.branches && n.branches.length) issues.push(`${where} 是 visitEnd 终点，不得同时含 branches`);
+    if (!n.text || !String(n.text).trim()) issues.push(`${where} 是 visitEnd 终点，必须有 text`);
+  }
+}
+
+function collectRefs(cond) {
+  const out = [];
+  const walk = (c) => {
+    if (!c || typeof c !== 'object') return;
+    if (c.all) c.all.forEach(walk);
+    if (c.any) c.any.forEach(walk);
+    if (c.not) walk(c.not);
+    if (c.item) out.push({ kind: 'item', id: c.item });
+    if (c.skill) out.push({ kind: 'skill', id: c.skill });
+    if (c.rel) out.push({ kind: 'rel', id: c.rel });
+  };
+  walk(cond);
+  return out;
+}
+
+// ---------- 在场人物：地点常驻 / 角色礼物 / 访谈链可达性 ----------
+
+// 可"用钱反复购买或反复获得"的物品 id —— 用于警告刷好感的主导策略（规格 §5.4.8）。
+// 内容作者可用 manifest.shopItems 显式声明；这里也把 kind=consumable 视为可反复获得。
+const shopItemIds = new Set(manifest.shopItems || []);
+// 自动识别：某效果组里同时出现"减钱财"与"addItem 该物品" = 可用钱反复购买
+for (const n of story) {
+  const groups = [
+    ...(n.onEnter || []).map((fx) => [fx]),
+    ...(n.choices || []).map((c) => c.effects || []),
+    ...(n.branches || []).map((b) => b.effects || []),
+  ];
+  if (n.challenge) groups.push(n.challenge.success?.effects || [], n.challenge.failure?.effects || []);
+  // 更宽松：把节点内所有效果合并也检查一次（购买常在 choices.effects 内）
+  groups.push((n.onEnter || []).concat(...(n.choices || []).map((c) => c.effects || [])));
+  for (const g of groups) {
+    const spendsGold = g.some((f) => f && f.op === 'addVar' && f.name === 'gold' && Number(f.amount) < 0);
+    if (!spendsGold) continue;
+    for (const f of g) if (f && f.op === 'addItem') shopItemIds.add(f.item);
+  }
+}
+const shopishGiftWarned = new Set();
+
+function checkGiftConfig(gifts, where) {
+  for (const g of gifts || []) {
+    if (!g || !g.item || !itemIds.has(g.item)) {
+      issues.push(`${where} 的礼物引用了不存在物品 ${JSON.stringify(g && g.item)}`);
+      continue;
+    }
+    if (g.showIf) checkCondRefs(g.showIf, `${where}/${g.item}.showIf`);
+    if (shopItemIds.has(g.item) && g.once !== true && !shopishGiftWarned.has(`${where}/${g.item}`)) {
+      shopishGiftWarned.add(`${where}/${g.item}`);
+      warn(`${where} 将可反复获得的物品 "${g.item}" 设为可重复礼物且未设 once:true，可能形成刷好感的主导策略`);
+    }
+  }
+}
+
+// 地点常驻人物（规格 §5.4.1 / §5.4.7）
+for (const loc of locations) {
+  const entries = loc.presentCharacters || [];
+  if (!Array.isArray(entries)) {
+    issues.push(`地点 ${loc.id} 的 presentCharacters 必须是数组`);
+    continue;
+  }
+  for (const entry of entries) {
+    checkPresentEntry(entry, `地点 ${loc.id}.presentCharacters`);
+    // 警告7：既无 talkNode 又无可用礼物 → 只能查看详情
+    if (entry && entry.char && entry.char !== 'player') {
+      const merged = giftsForBuild(charById.get(entry.char), entry);
+      if (!entry.talkNode && !merged.length) warn(`${loc.id} 的在场人物 ${entry.char} 既无 talkNode 又无可用礼物，只能查看详情`);
+    }
+  }
+}
+
+// 角色礼物偏好（规格 §5.4.3）
+for (const c of characters) {
+  if (c.gifts != null && !Array.isArray(c.gifts)) issues.push(`角色 ${c.id} 的 gifts 必须是数组`);
+  else checkGiftConfig(c.gifts, `角色 ${c.id}.gifts`);
+}
+
+function giftsForBuild(char, entry) {
+  const map = new Map();
+  for (const g of (char && char.gifts) || []) if (g && g.item) map.set(g.item, g);
+  for (const g of (entry && entry.gifts) || []) if (g && g.item) map.set(g.item, g);
+  return [...map.values()];
+}
+
+// 所有被 talkNode 引用的节点 id（可达性根 + 警告6）
+const talkRoots = new Set();
+for (const loc of locations) {
+  for (const e of loc.presentCharacters || []) if (e && e.talkNode) talkRoots.add(e.talkNode);
+}
+for (const n of story) {
+  const present = n.present;
+  if (present && present.characters) {
+    for (const e of present.characters) if (e && e.talkNode) talkRoots.add(e.talkNode);
+  }
+}
+
+// 错误4：每条 talkNode 链必须能走到某个 visitEnd（沿 next/choices/branches 有向可达）
+function reachesVisitEnd(startId, visiting) {
+  let node = nodeById.get(startId);
+  if (!node) return false;
+  if (node.visitEnd) return true;
+  visiting = visiting || new Set();
+  if (visiting.has(startId)) return false; // 环：视为不可达终点
+  visiting.add(startId);
+  const outs = [];
+  if (node.next) outs.push(node.next);
+  for (const c of node.choices || []) if (c.goto) outs.push(c.goto);
+  for (const b of node.branches || []) if (b.goto) outs.push(b.goto);
+  for (const o of outs) if (reachesVisitEnd(o, visiting)) return true;
+  visiting.delete(startId);
+  return false;
+}
+const nodeById = new Map(story.map((n) => [n.id, n]));
+for (const rootId of talkRoots) {
+  if (!reachesVisitEnd(rootId, new Set())) issues.push(`聊天入口 ${rootId} 的对话链无法到达任何 visitEnd 终点（玩家进聊天后回不来）`);
+}
+
+// ---------- 立绘 ----------
+
+// 立绘按原相对路径由 tools/prepare-web-portraits.py 抠底后写入 web/assets，
+// 这里只做存在性检查，不复制原图，避免覆盖已抠成透明底的网页素材。
+const portraitFiles = [];
+for (const c of characters) {
+  for (const p of c.portraits || []) {
+    if (!p.image) continue;
+    const src = path.join(packDir, p.image);
+    if (!exists(src)) issues.push(`角色 ${c.id} 的立绘文件不存在：${p.image}`);
+    else portraitFiles.push({ rel: p.image, src });
+  }
+}
+
+// 警告6：从 startNode 不可达的节点；被 talkNode 引用的节点（含其链）视为可达根
+const reachable = new Set();
+const queue = [manifest.startNode];
+while (queue.length) {
+  const id = queue.shift();
+  if (reachable.has(id)) continue;
+  reachable.add(id);
+  const n = nodeById.get(id);
+  if (!n) continue;
+  if (n.next) queue.push(n.next);
+  for (const c of n.choices || []) if (c.goto) queue.push(c.goto);
+  for (const b of n.branches || []) if (b.goto) queue.push(b.goto);
+  if (n.challenge) {
+    if (n.challenge.success?.goto) queue.push(n.challenge.success.goto);
+    if (n.challenge.failure?.goto) queue.push(n.challenge.failure.goto);
+  }
+}
+// 拜访链上的全部节点（从各 talkRoot 沿 next/choices/branches 可达）整体豁免不可达警告。
+const talkReachable = new Set();
+const talkQueue = [...talkRoots];
+while (talkQueue.length) {
+  const id = talkQueue.shift();
+  if (talkReachable.has(id)) continue;
+  talkReachable.add(id);
+  const n = nodeById.get(id);
+  if (!n) continue;
+  if (n.next) talkQueue.push(n.next);
+  for (const c of n.choices || []) if (c.goto) talkQueue.push(c.goto);
+  for (const b of n.branches || []) if (b.goto) talkQueue.push(b.goto);
+}
+for (const n of story) {
+  if (!reachable.has(n.id) && !talkReachable.has(n.id)) warn(`节点 ${n.id} 从 startNode 不可达（且不在任何 talkNode 聊天链上）`);
+}
+
+if (issues.length) {
+  console.error('[build-web-content] 内容校验未通过：');
+  for (const it of issues) console.error(`  - ${it}`);
+  process.exit(1);
+}
+if (warnings.length) {
+  for (const w of warnings) console.warn(`[build-web-content] 警告：${w}`);
+}
+
+// ---------- 写数据 ----------
+
+fs.mkdirSync(path.join(webDir, 'data'), { recursive: true });
+const pack = { manifest, characters, skills, items, locations, story };
+const banner = `/* 由 tools/build-web-content.mjs 自动生成，请勿手改。\n * 源目录：content/sanguo\n * 生成时间：${new Date().toISOString()}\n */\n`;
+const out = `${banner}window.SG_CONTENT_PACKS = window.SG_CONTENT_PACKS || {};\nwindow.SG_CONTENT_PACKS.sanguo = ${JSON.stringify(pack, null, 2)};\n`;
+fs.writeFileSync(path.join(webDir, 'data', 'sanguo.js'), out, 'utf8');
+
+// 立绘由 prepare-web-portraits.py 处理，不再从内容包直接复制
+const bytes = Buffer.byteLength(out, 'utf8');
+console.log(`[build-web-content] 内容包 ${manifest.id} v${manifest.version}`);
+console.log(`  剧情节点 ${story.length} 个，角色 ${characters.length} 个，技能 ${skills.length} 个，物品 ${items.length} 个，地点 ${locations.length} 个`);
+console.log(`  立绘引用 ${portraitFiles.length} 张（透明底由 python tools/prepare-web-portraits.py 生成）`);
+console.log(`  数据 -> web/data/sanguo.js（${(bytes / 1024).toFixed(1)} KB）`);
+if (legacyThoughtTags.length) {
+  console.warn(`  提示：${legacyThoughtTags.length} 个节点还在正文里写“（心里）”（${legacyThoughtTags.join('、')}），建议改成 voice: "thought"`);
+}

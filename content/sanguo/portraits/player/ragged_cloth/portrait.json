@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "player_ragged_cloth",
+  "character": "player",
+  "variant": "ragged_cloth",
+  "label": "乞所一夜·破旧布衣",
+  "image": "portrait.png",
+  "promptFile": "prompt.txt",
+  "aspect": "4:5",
+  "size": "1024x1280",
+  "status": "done",
+  "model": {
+    "provider": "豆包工作（桌面端）",
+    "name": "自动（豆包图像生成）",
+    "version": "站点默认",
+    "mode": "text-to-image",
+    "seed": null
+  },
+  "generatedAt": "2026-12-10T07:57:49+08:00",
+  "notes": "第一日在乞所过后换上捡来的破旧布衣。第一版肤色暗黄、脸型偏宽且衣有金纹护肩，已废弃重画；本版用与 modern_tee 逐字相同的五官描述收紧提示词，得到清瘦长脸、白净肤色、剑眉细眼、薄唇、眉尾浅疤的同一张脸。未使用参考图上传（豆包客户端该入口需多层面板，成本高），靠提示词保持一致。豆包原图 1373x1717，裁底边 85px。"
+}

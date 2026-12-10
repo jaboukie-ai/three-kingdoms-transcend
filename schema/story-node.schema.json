@@ -1,0 +1,219 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sanguochuanyuelu.local/schema/story-node.schema.json",
+  "title": "剧情节点（story node）",
+  "description": "《三国穿越录》内容格式 v0.1 的单个剧情节点（docs/内容格式v0.1.md §5）。story/*.json 文件顶层是本结构的数组。next / choices / challenge / ending 四者在一个节点中至多出现一个（null 或空的 choices 视为未出现），且必须有其一或存在非空的 branches。若与本文件不一致，以规范为准。",
+  "type": "object",
+  "required": ["id", "text"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "节点 id，包内唯一"
+    },
+    "chapter": { "type": ["string", "null"], "description": "章节名" },
+    "location": {
+      "type": ["string", "null"],
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "地点 id"
+    },
+    "day": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "description": "正整数。进入节点时把当前天数设为此值"
+    },
+    "time": { "type": ["string", "null"], "description": "时段文字" },
+    "speaker": {
+      "type": ["string", "null"],
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "说话人：角色 id 或 player；缺省或 null 表示旁白"
+    },
+    "voice": {
+      "type": ["string", "null"],
+      "enum": ["thought", null],
+      "description": "这段话的呈现方式：缺省或 null 是开口说话（speaker 存在走对话卡，否则走旁白卡）；\"thought\" 是内心独白——居中、无对话框边框与底色、浅灰斜体楷体，不显示说话人签与立绘（docs/内容格式v0.1.md §5.5）"
+    },
+    "portrait": {
+      "type": ["string", "null"],
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "说话人立绘的变体 id（见 characters.portraits）；缺省用该角色的 default 立绘。旁白与 player 不能指定"
+    },
+    "text": { "type": "string", "description": "正文，支持占位符，\\n 分段" },
+    "onEnter": {
+      "type": ["array", "null"],
+      "items": { "$ref": "effect.schema.json" },
+      "description": "进入节点时立刻执行的效果数组"
+    },
+    "branches": {
+      "type": ["array", "null"],
+      "items": { "$ref": "#/$defs/branch" },
+      "description": "自动分支数组，按顺序判断，第一个条件成立即跳转"
+    },
+    "next": {
+      "type": ["string", "null"],
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "无选项时点击\"继续\"去往的节点"
+    },
+    "choices": {
+      "type": ["array", "null"],
+      "items": { "$ref": "#/$defs/choice" }
+    },
+    "challenge": {
+      "oneOf": [
+        { "$ref": "#/$defs/challenge" },
+        { "type": "null" }
+      ]
+    },
+    "ending": {
+      "oneOf": [
+        { "$ref": "#/$defs/ending" },
+        { "type": "null" }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "description": "必须有 next / choices / challenge / ending 之一，或存在非空的 branches",
+      "anyOf": [
+        { "required": ["branches"], "properties": { "branches": { "type": "array", "minItems": 1 } } },
+        { "anyOf": [
+          { "$ref": "#/$defs/hasNext" },
+          { "$ref": "#/$defs/hasChoices" },
+          { "$ref": "#/$defs/hasChallenge" },
+          { "$ref": "#/$defs/hasEnding" }
+        ] }
+      ]
+    },
+    {
+      "description": "next / choices / challenge / ending 至多出现一个",
+      "not": {
+        "anyOf": [
+          { "allOf": [{ "$ref": "#/$defs/hasNext" }, { "$ref": "#/$defs/hasChoices" }] },
+          { "allOf": [{ "$ref": "#/$defs/hasNext" }, { "$ref": "#/$defs/hasChallenge" }] },
+          { "allOf": [{ "$ref": "#/$defs/hasNext" }, { "$ref": "#/$defs/hasEnding" }] },
+          { "allOf": [{ "$ref": "#/$defs/hasChoices" }, { "$ref": "#/$defs/hasChallenge" }] },
+          { "allOf": [{ "$ref": "#/$defs/hasChoices" }, { "$ref": "#/$defs/hasEnding" }] },
+          { "allOf": [{ "$ref": "#/$defs/hasChallenge" }, { "$ref": "#/$defs/hasEnding" }] }
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "nodeId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "hasNext": {
+      "required": ["next"],
+      "properties": { "next": { "type": "string" } }
+    },
+    "hasChoices": {
+      "required": ["choices"],
+      "properties": { "choices": { "type": "array", "minItems": 1 } }
+    },
+    "hasChallenge": {
+      "required": ["challenge"],
+      "properties": { "challenge": { "type": "object" } }
+    },
+    "hasEnding": {
+      "required": ["ending"],
+      "properties": { "ending": { "type": "object" } }
+    },
+    "choice": {
+      "type": "object",
+      "description": "选项",
+      "required": ["id", "text", "goto"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "选项 id，节点内唯一"
+        },
+        "text": { "type": "string", "description": "按钮文字，支持占位符" },
+        "hint": { "type": ["string", "null"] },
+        "showIf": {
+          "oneOf": [
+            { "$ref": "condition.schema.json" },
+            { "type": "null" }
+          ]
+        },
+        "enabledIf": {
+          "oneOf": [
+            { "$ref": "condition.schema.json" },
+            { "type": "null" }
+          ]
+        },
+        "disabledHint": { "type": ["string", "null"] },
+        "effects": {
+          "type": ["array", "null"],
+          "items": { "$ref": "effect.schema.json" }
+        },
+        "goto": { "$ref": "#/$defs/nodeId" }
+      }
+    },
+    "branch": {
+      "type": "object",
+      "description": "自动分支：条件成立即跳转到 goto",
+      "required": ["if", "goto"],
+      "properties": {
+        "if": { "$ref": "condition.schema.json" },
+        "goto": { "$ref": "#/$defs/nodeId" }
+      }
+    },
+    "challenge": {
+      "type": "object",
+      "description": "挑战。v0.1 只有 quiz（选择题）",
+      "required": ["type", "prompt", "options", "answer", "success", "failure"],
+      "properties": {
+        "type": { "const": "quiz" },
+        "title": { "type": ["string", "null"] },
+        "skill": {
+          "type": ["string", "null"],
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "关联技能 id，答对时额外获得 1 点经验"
+        },
+        "prompt": { "type": "string" },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 8,
+          "items": { "type": "string" }
+        },
+        "answer": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "正确选项的下标（从 0 起），须小于 options 的长度"
+        },
+        "success": { "$ref": "#/$defs/challengeResult" },
+        "failure": { "$ref": "#/$defs/challengeResult" }
+      }
+    },
+    "challengeResult": {
+      "type": "object",
+      "description": "挑战结果",
+      "required": ["goto"],
+      "properties": {
+        "text": { "type": ["string", "null"] },
+        "effects": {
+          "type": ["array", "null"],
+          "items": { "$ref": "effect.schema.json" }
+        },
+        "goto": { "$ref": "#/$defs/nodeId" }
+      }
+    },
+    "ending": {
+      "type": "object",
+      "description": "结局。进入后游戏结束",
+      "required": ["title", "text"],
+      "properties": {
+        "title": { "type": "string" },
+        "text": { "type": "string" },
+        "rank": { "type": ["string", "null"], "description": "结局档位标签" }
+      }
+    }
+  }
+}

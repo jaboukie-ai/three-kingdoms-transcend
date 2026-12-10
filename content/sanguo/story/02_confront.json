@@ -1,0 +1,109 @@
+[
+  {
+    "id": "confront_block",
+    "location": "zhuo_road",
+    "speaker": "player",
+    "text": "站住！\n人被你撞成这样，你连头都不回？",
+    "next": "confront_soldier"
+  },
+  {
+    "id": "confront_soldier",
+    "speaker": "soldier_horse",
+    "text": "一介野民，也敢拦官军？\n找死！",
+    "next": "confront_hit"
+  },
+  {
+    "id": "confront_hit",
+    "text": "【动作提示：兵痞蛮横动手，将玩家殴打推倒，骂骂咧咧上马走了】",
+    "next": "confront_leg"
+  },
+  {
+    "id": "confront_leg",
+    "text": "【动作提示：玩家被打伤瘸腿，行动迟缓，一瘸一拐挪到石阶旁】\n【剧情判定：救治时机彻底延误】",
+    "next": "confront_dying_action"
+  },
+  {
+    "id": "confront_dying_action",
+    "text": "【动作提示：买鞋汉子气若游丝，血沫从嘴角涌出来】",
+    "next": "confront_dying"
+  },
+  {
+    "id": "confront_dying",
+    "speaker": "liubei_hidden",
+    "text": "我中山靖王之后……乱世未平……吾不甘心……\n后生……你要……",
+    "next": "confront_dead"
+  },
+  {
+    "id": "confront_dead",
+    "text": "【动作提示：话音落，彻底断气】",
+    "next": "confront_tag"
+  },
+  {
+    "id": "confront_tag",
+    "text": "【道具触发：尸体旁掉落一枚木质名牌，字样清晰：涿郡 刘备 玄德】",
+    "next": "confront_shock"
+  },
+  {
+    "id": "confront_shock",
+    "speaker": "player",
+    "voice": "thought",
+    "text": "……刘备？\n玄德？\n这是三国？！\n我、我竟然害死了刘备？！",
+    "next": "confront_oldman"
+  },
+  {
+    "id": "confront_oldman",
+    "speaker": "townsfolk_normal",
+    "text": "这位是涿郡刘皇叔，素来仁厚。\n可惜……世道如此，无人敢得罪官军啊。",
+    "next": "confront_oldman2"
+  },
+  {
+    "id": "confront_oldman2",
+    "speaker": "townsfolk_normal",
+    "text": "后生，人死不能复生。\n还是寻个荒地，好好安葬了吧。",
+    "next": "graveyard"
+  },
+  {
+    "id": "graveyard",
+    "location": "graveyard",
+    "time": "午后",
+    "text": "【场景转场：乱葬岗】\n【动作提示：路人指了路便走了。荒草没膝，四下无人】",
+    "next": "graveyard_thought"
+  },
+  {
+    "id": "graveyard_thought",
+    "speaker": "player",
+    "voice": "thought",
+    "text": "他救了我一命。\n现在他躺在这儿，连个收尸的人都没有。",
+    "next": "burial_action"
+  },
+  {
+    "id": "burial_action",
+    "text": "【动作提示：尸身旁落着那枚木牌，还有一双没卖完的草鞋】",
+    "onEnter": [
+      { "op": "setFlag", "name": "nameless_wanderer" },
+      { "op": "setFlag", "name": "destroyed_credential" },
+      { "op": "setVar", "name": "identity", "value": "无名野民" },
+      { "op": "addVar", "name": "history_drift", "amount": 20 },
+      { "op": "journal", "text": "亲手埋葬刘备，烧掉木牌与草鞋，以无名之身入世。" }
+    ],
+    "next": "bury_scene"
+  },
+  {
+    "id": "bury_scene",
+    "text": "【动作提示：你用草席裹了他，挖了个浅坑。木牌丢进火里，草鞋一并烧了】",
+    "next": "bury_line"
+  },
+  {
+    "id": "bury_line",
+    "speaker": "player",
+    "text": "刘玄德，你的名字我还给你。\n我这条命是你救的——往后，我自己走。",
+    "next": "nameless_ending"
+  },
+  {
+    "id": "nameless_ending",
+    "location": "graveyard",
+    "time": "傍晚",
+    "text": "【动作提示：火灭了，你站起身，往涿县的方向走】\n\n你拖着疲惫的身躯走进城门，守门兵卒看你一身灰土、面容憔悴，只冷冷瞥了一眼，便不再多问。\n\n踏入县城，映入眼帘的正是那熟悉又陌生的街道景象。",
+    "next": "county_city_enter"
+  }
+]

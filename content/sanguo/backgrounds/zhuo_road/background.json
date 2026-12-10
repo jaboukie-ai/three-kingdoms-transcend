@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "zhuo_road",
+  "label": "涿县城外官道",
+  "image": "background.png",
+  "promptFile": "prompt.txt",
+  "aspect": "16:9",
+  "size": "1920x1080",
+  "status": "generated",
+  "model": {
+    "provider": "豆包工作（桌面端）",
+    "name": "自动（豆包图像生成）",
+    "version": "站点默认",
+    "mode": "text-to-image",
+    "seed": null
+  },
+  "generatedAt": "2026-12-09",
+  "notes": "桌面端自动化生成；原图已裁去底部水印并缩放为 1920x1080"
+}

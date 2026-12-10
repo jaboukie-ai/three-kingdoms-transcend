@@ -1,0 +1,266 @@
+{
+ "root": "D:\\sanguochuanyuelu\\小说",
+ "time": "2026-12-09",
+ "files": [
+  {
+   "rel": "三国志.txt",
+   "size": 1346650,
+   "sha256": "ef3edd98483ee17c5b95405568b397bdd38f8b54ca814d75921defa9fb85aaa2"
+  },
+  {
+   "rel": "三国演义.txt",
+   "size": 1790589,
+   "sha256": "28cfc0eec4616d6225b24016f27ca6eaabe1188a1e8c62916f9c9491ddbd0602"
+  },
+  {
+   "rel": "其他网络小说_剧情大纲.md",
+   "size": 435581,
+   "sha256": "c0cb4aa99d6e81689e01cc1486a965469ee8425c0c447d179357e3f9a65aa504"
+  },
+  {
+   "rel": "后汉书.txt",
+   "size": 2544459,
+   "sha256": "f41a501c109026a2314c806b9143d8a7ec0f17bc1dc9fe44bbc9fb2884c8d9a4"
+  },
+  {
+   "rel": "网络小说正版阅读清单.md",
+   "size": 14460,
+   "sha256": "cb219390adb0830c2bdcc81d696206fe82b5259ba988ea6799ae2f307eb6e626"
+  },
+  {
+   "rel": "说明.md",
+   "size": 8148,
+   "sha256": "0f9241abb4333cdba66a637ce39f220a4a3e2df833ae136055b694f03cbbc9e5"
+  },
+  {
+   "rel": "资治通鉴.txt",
+   "size": 9439767,
+   "sha256": "2935bd92e303faae638a41887eb3c26030db0c841b0cb4f0687318f0dc621f62"
+  },
+  {
+   "rel": "起点三国穿越小说_免费章节剧情总结.md",
+   "size": 626198,
+   "sha256": "9de123c25d1cffe8d6df13fd4b8045e8bc48c7e342c520e5c0c6f77d6a165e13"
+  },
+  {
+   "rel": "黄巾求生指南_前300章剧情大纲.md",
+   "size": 295060,
+   "sha256": "895b61ef1f0e8a6c17ddbf976fd457362f2b501236565f14d65b3f48104a2c9d"
+  },
+  {
+   "rel": "novel-research-kit/README.md",
+   "size": 2783,
+   "sha256": "e83305f4d09826bf3b92e3ece90c2472c12dba0be8cd66cb73e0410995aa716e"
+  },
+  {
+   "rel": "novel-research-kit/SKILL.md",
+   "size": 8046,
+   "sha256": "8797e53b3ef696955abe61b55574f22b2e077b166e4542762daf6fe52e55a042"
+  },
+  {
+   "rel": "novel-research-kit/references/copyright-boundary.md",
+   "size": 3004,
+   "sha256": "6e5172fe234c8ea46265323d90b28f097d4c0e86731faba566b57424ca9c200a"
+  },
+  {
+   "rel": "novel-research-kit/references/pitfalls.md",
+   "size": 3554,
+   "sha256": "d6c4c4544cb5a140b5ca3ebf5b4632545bcd6a18ec88749389cd5736ee7e5d0b"
+  },
+  {
+   "rel": "novel-research-kit/references/site-parsing.md",
+   "size": 4084,
+   "sha256": "776eb4fd05313cc98d386614a15edc9217dd2b097f8d9a234e85055e0561c5a7"
+  },
+  {
+   "rel": "novel-research-kit/references/summary-pipeline.md",
+   "size": 3182,
+   "sha256": "860323f156c55cf73ca8ccd7cbd0dc1336c7084c7ffdb078827a670408468b3a"
+  },
+  {
+   "rel": "novel-research-kit/scripts/book_list.py",
+   "size": 3908,
+   "sha256": "b16e12781d61628457726b235b5a671d64de64c1ca29e5e22299cfb5eee175eb"
+  },
+  {
+   "rel": "novel-research-kit/scripts/build_reading_list.py",
+   "size": 6328,
+   "sha256": "072b543a30c62181bbdf15dfb25a2ed57846ab8da51cb03d9e72f3e8c3326ad5"
+  },
+  {
+   "rel": "novel-research-kit/scripts/check_all_sums.py",
+   "size": 2020,
+   "sha256": "d068592ea5c194f82e99017b29f9d112b5b254fbca06e617201633f6bb523300"
+  },
+  {
+   "rel": "novel-research-kit/scripts/check_final.py",
+   "size": 1663,
+   "sha256": "b666234a0799c75042e36bdc08aa3f499a20077d078ce66b8225b0da9a45b688"
+  },
+  {
+   "rel": "novel-research-kit/scripts/extract_books.py",
+   "size": 3948,
+   "sha256": "e0c0461d57871dbd33af84fe31f74c26989fc934f8f06df80a7eec4204a97626"
+  },
+  {
+   "rel": "novel-research-kit/scripts/extract_outline.py",
+   "size": 3175,
+   "sha256": "4fed1dc01d7838bbfe03463cbecd61e099f506770f4accd8d2005a0666f1ca4d"
+  },
+  {
+   "rel": "novel-research-kit/scripts/fetch_sanguo_sources.py",
+   "size": 5736,
+   "sha256": "444ae5668d64dfffe7259ac3837408e219be105a76832f377c6e962b9e807f45"
+  },
+  {
+   "rel": "novel-research-kit/scripts/fetch_sanguoyanyi.py",
+   "size": 2678,
+   "sha256": "f69292b6eff15186e4fa769b080c4ef7f198750e4a00b996ed5be1cd048e8c46"
+  },
+  {
+   "rel": "novel-research-kit/scripts/fetch_wenshuoge.py",
+   "size": 4074,
+   "sha256": "3df87bebcaf0c8ff090e3ac08781620e91a4a0dcdd0afa8584855d6f16fb2ad3"
+  },
+  {
+   "rel": "novel-research-kit/scripts/fetch_zztj_shard.py",
+   "size": 2094,
+   "sha256": "7abb8ff38bbb455780f568458270100d337cf07eb14fdd68411ecf670fbf2393"
+  },
+  {
+   "rel": "novel-research-kit/scripts/fix_two_books.py",
+   "size": 3700,
+   "sha256": "7b9298af2978301349908780d897886dda076b16e165bb6a19a3e9ca56435f53"
+  },
+  {
+   "rel": "novel-research-kit/scripts/generate_outlines.py",
+   "size": 5287,
+   "sha256": "0fbe5f967bb2cf5f23248a9638ee3aeefd577899e45d7e95b78ec3a0654a55c1"
+  },
+  {
+   "rel": "novel-research-kit/scripts/locate_over.py",
+   "size": 816,
+   "sha256": "90b56b46171443c707829a78cd7a16187ae916bc64563bcd9fa8d183f8bfbfc3"
+  },
+  {
+   "rel": "novel-research-kit/scripts/make_tasks.py",
+   "size": 1830,
+   "sha256": "141132d4b8b7b1037cf432b37e102be9fa3a5a5819e09e24f99289b4bf17c022"
+  },
+  {
+   "rel": "novel-research-kit/scripts/merge_summaries.py",
+   "size": 3858,
+   "sha256": "44bf520a0c9d0d2795074e06eafd485556e780a7490bd10f5771d35641685e9f"
+  },
+  {
+   "rel": "novel-research-kit/scripts/merge_zztj.py",
+   "size": 1195,
+   "sha256": "d6758b94e63b259b09ac7d658a5c5140e4361611783c46de364a4b982a136b44"
+  },
+  {
+   "rel": "novel-research-kit/scripts/probe_books.py",
+   "size": 2361,
+   "sha256": "7224e8e62c5842127431cc6f8c864f9f569b400f73976f486d89cdbe5aa64037"
+  },
+  {
+   "rel": "novel-research-kit/scripts/probe_qq.py",
+   "size": 1766,
+   "sha256": "6e13c3f4b0d2cb19169f0f3724600d9c96fa008d551740c4a24c5cfcf02b69e2"
+  },
+  {
+   "rel": "novel-research-kit/scripts/probe_sources.py",
+   "size": 2591,
+   "sha256": "a2aa12f0dea416bc2f6b99ed461ea31c2e166d8bff3da16d51fc733a842993a7"
+  },
+  {
+   "rel": "novel-research-kit/scripts/qidian_pipeline.py",
+   "size": 3181,
+   "sha256": "1a46c6848e1a1b2b1c5d2ec8c5fdcd9b3fca3638df5385e9240ee38c58276d12"
+  },
+  {
+   "rel": "novel-research-kit/scripts/qq_fetch.py",
+   "size": 1792,
+   "sha256": "14dbded58f1e88ec2eb530cacc2419d7b809babf89a2e86cfa966b9d2b290e6f"
+  },
+  {
+   "rel": "novel-research-kit/scripts/qq_fetch2.py",
+   "size": 2262,
+   "sha256": "6aafde8562a898e8e09ed0830f98af7ade2c5a90358bd984c8dad7fd2fb52ae3"
+  },
+  {
+   "rel": "novel-research-kit/scripts/smart_fetch.py",
+   "size": 4800,
+   "sha256": "40c5250a4e213c855d544885a5f4da9fb41f300a4974f24bae6eb97e2f3d43df"
+  },
+  {
+   "rel": "novel-research-kit/scripts/verify_books.py",
+   "size": 2030,
+   "sha256": "ee6aa2fc2214dcad12b7a1f59a6b7daab5fa3cac92ed1e56d4f229defa4badd9"
+  },
+  {
+   "rel": "三国史料野史传记/世说新语.txt",
+   "size": 236637,
+   "sha256": "f7b05213e7143eba53a1e22bafb2661e0acd4e6963b4c9477aced88f1b795f72"
+  },
+  {
+   "rel": "三国史料野史传记/东观汉记.txt",
+   "size": 1268001,
+   "sha256": "fb907406e541960e8de3a4ab2c4af10b54139d7ab68bdebf6e2aed0c1e417702"
+  },
+  {
+   "rel": "三国史料野史传记/九州春秋.txt",
+   "size": 18177,
+   "sha256": "8fce5ceae5e75600f2912e3d85d94bca4e7b11068c0741441db106b421e5ccdf"
+  },
+  {
+   "rel": "三国史料野史传记/华阳国志.txt",
+   "size": 360078,
+   "sha256": "59c4702f820489ee0f8b3ec33476431a091580c3d2254ae0707fa38e7c5e6479"
+  },
+  {
+   "rel": "三国史料野史传记/博物志.txt",
+   "size": 58383,
+   "sha256": "c2b4718b34e07a267576ff95f6f50c3a3fde65bc935ffc15d57d9e6bfa9162a8"
+  },
+  {
+   "rel": "三国史料野史传记/后汉书补逸.txt",
+   "size": 466900,
+   "sha256": "06fcd06782f6c74a6416722d61d5c91ff9813ea0467affcc33f3394c61ad4de3"
+  },
+  {
+   "rel": "三国史料野史传记/后汉纪.txt",
+   "size": 1307504,
+   "sha256": "e438e1f0fbfc248a5c0f8bb7fb97a68042245ea5db27dfc6df14c86f3586d841"
+  },
+  {
+   "rel": "三国史料野史传记/搜神记.txt",
+   "size": 214790,
+   "sha256": "5cc028d3b1705186015ee31d75aadf9c9a294ee9a86517ba5e9ecadfd290ab51"
+  },
+  {
+   "rel": "三国史料野史传记/汉晋春秋.txt",
+   "size": 63886,
+   "sha256": "f5437d91da0d8d185cff689aa029e84f8adb2e95775bd48bf1673dc9c5b0eda3"
+  },
+  {
+   "rel": "三国史料野史传记/汉末英雄记.txt",
+   "size": 37062,
+   "sha256": "7651db2feb8c6174f29030cdc501092c706452ded9987bb793d6e1d0574ed7bd"
+  },
+  {
+   "rel": "三国史料野史传记/襄阳耆旧记.txt",
+   "size": 45402,
+   "sha256": "14c5d62dafd85ac4e003bcd2714e02a6372b0132a0ea6923fdb13e10f07b1cee"
+  },
+  {
+   "rel": "三国史料野史传记/诸葛亮集.txt",
+   "size": 98314,
+   "sha256": "de63e953b5dd29077f123103f985cba715c2a218911144f7548e948d2a858871"
+  },
+  {
+   "rel": "三国史料野史传记/高士传.txt",
+   "size": 56448,
+   "sha256": "2ac3465ddcc87b8be8e40bec8aec6c0386f2207f0f57e024bc816ca2ef1c1b21"
+  }
+ ]
+}

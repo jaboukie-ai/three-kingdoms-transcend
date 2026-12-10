@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "description": "《三国穿越录》免费 AI 出图站点优先级与登录保活配置。顺序即优先级：前一个能出合格图就不去后一个。",
+  "profileDir": ".local/imagegen/chrome-profile",
+  "refreshIntervalHours": 6,
+  "sites": [
+    {
+      "id": "doubao",
+      "name": "豆包",
+      "url": "https://www.doubao.com/",
+      "refreshUrl": "https://www.doubao.com/chat/",
+      "authCookies": ["sessionid", "sessionid_ss", "sid_tt", "uid_tt"],
+      "loginHint": "手机号或抖音扫码登录"
+    },
+    {
+      "id": "jimeng",
+      "name": "即梦",
+      "url": "https://jimeng.jianying.com/",
+      "refreshUrl": "https://jimeng.jianying.com/ai-tool/home",
+      "authCookies": ["sessionid", "sessionid_ss", "sid_tt"],
+      "loginHint": "手机号或剪映账号登录"
+    },
+    {
+      "id": "bing",
+      "name": "Bing Image Creator",
+      "url": "https://www.bing.com/images/create",
+      "refreshUrl": "https://www.bing.com/images/create",
+      "authCookies": ["_U"],
+      "loginHint": "Microsoft 账号登录"
+    }
+  ]
+}

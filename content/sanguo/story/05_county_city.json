@@ -1,0 +1,490 @@
+[
+  {
+    "id": "county_city_enter",
+    "chapter": "第二日·县城内",
+    "location": "street_market",
+    "day": 2,
+    "time": "清晨",
+    "text": "你从集坊医馆出来，站在涿县城内的街道上。\n\n晨雾未散，青砖灰瓦的屋脊连成一片。街道两旁，招幌随风轻晃：挂着「客」字旗的客栈、门楼粉刷得鲜亮的青楼、飘着酒香的酒肆、紧闭门扉的民房、隐约传来骰子声的赌场、破烂不堪的乞所、巍峨森严的内城方向、以及通往城外的城门。\n\n你低头看了看自己这身奇装异服，又摸了摸空空如也的怀袖。",
+    "next": "county_city_hub"
+  },
+
+  {
+    "id": "county_city_hub",
+    "location": "street_market",
+    "text": "【涿县城内】\n\n你站在街道中央，四下打量。\n\n东首是【客栈】，西首是【青楼】；南边有【酒肆】与【赌场】相邻，再远些是几户【民房】；北边尽头能看见【内城】的高墙，城门方向是【出城】；身后便是你刚出来的【医馆】；街角阴影里，有一座破败的【乞所】。\n\n该去哪里？",
+    "choices": [
+      {
+        "id": "go_shelter",
+        "text": "进【乞所】",
+        "hint": "没钱没身份，这里总能避一避风雨",
+        "goto": "shelter_enter"
+      },
+      {
+        "id": "go_clinic",
+        "text": "回【医馆】",
+        "hint": "也许医者还有话要说，或能再学点手艺",
+        "goto": "clinic_enter"
+      },
+      {
+        "id": "go_inn",
+        "text": "进【客栈】",
+        "hint": "歇脚、打听消息、或许能找活计",
+        "goto": "inn_rejected"
+      },
+      {
+        "id": "go_brothel",
+        "text": "进【青楼】",
+        "hint": "花柳地头，看看这世道的风月",
+        "goto": "brothel_rejected"
+      },
+      {
+        "id": "go_tavern",
+        "text": "进【酒肆】",
+        "hint": "喝两碗，搏个脸熟，赌场也在旁边",
+        "goto": "tavern_enter"
+      },
+      {
+        "id": "go_house",
+        "text": "敲【民房】门",
+        "hint": "讨口水喝，或打听个住处",
+        "goto": "house_rejected"
+      },
+      {
+        "id": "go_casino",
+        "text": "进【赌场】",
+        "hint": "手气好能翻身，手气不好连裤子都得输",
+        "enabledIf": { "var": "gold", "gte": 5 },
+        "disabledHint": "需要钱财 ≥ 5 才敢进场",
+        "goto": "casino_enter"
+      },
+      {
+        "id": "go_inner",
+        "text": "往【内城】去",
+        "hint": "官府衙门在那边，或许有招募的榜文",
+        "goto": "inner_rejected"
+      },
+      {
+        "id": "go_exit",
+        "text": "【出城】",
+        "hint": "出城去城外看看，说不定有别的路",
+        "goto": "exit_rejected"
+      }
+    ]
+  },
+
+  {
+    "id": "clinic_enter",
+    "location": "clinic",
+    "time": "上午",
+    "text": "你折回医馆。白须老者正对着药柜发呆，见你进来，头也不抬：",
+    "next": "clinic_doctor"
+  },
+  {
+    "id": "clinic_doctor",
+    "speaker": "doctor",
+    "text": "怎么，伤好了还想学？\n止血法你已经会了。想学别的，得自己摸索——或者去别处拜师。\n\n除非……你有钱买药，或有伤再来找我。",
+    "choices": [
+      {
+        "id": "clinic_learn",
+        "text": "请教内伤调养",
+        "hint": "花费 10 钱，学一点养生之法（获得技艺：养生）",
+        "enabledIf": { "var": "gold", "gte": 10 },
+        "disabledHint": "需要钱财 ≥ 10",
+        "effects": [
+          { "op": "addVar", "name": "gold", "amount": -10 },
+          { "op": "addItem", "item": "yangsheng" },
+          { "op": "addSkillExp", "skill": "qihuang", "amount": 1 },
+          { "op": "journal", "text": "在医馆花钱请教内伤调养之法。" }
+        ],
+        "goto": "clinic_learn_done"
+      },
+      {
+        "id": "clinic_buy",
+        "text": "买点伤药",
+        "hint": "花费 5 钱，获得「伤药」一瓶",
+        "enabledIf": { "var": "gold", "gte": 5 },
+        "disabledHint": "需要钱财 ≥ 5",
+        "effects": [
+          { "op": "addVar", "name": "gold", "amount": -5 },
+          { "op": "addItem", "item": "medicine" },
+          { "op": "journal", "text": "在医馆买了伤药。" }
+        ],
+        "goto": "clinic_buy_done"
+      },
+      {
+        "id": "clinic_leave",
+        "text": "告辞离开",
+        "goto": "county_city_hub"
+      }
+    ]
+  },
+  {
+    "id": "clinic_learn_done",
+    "location": "clinic",
+    "speaker": "doctor",
+    "text": "「养生」二字，说穿了就是：饿不死、累不垮、病不倒。\n饮食有节、起居有常、不妄作劳、精气神内守。\n\n你记好了，药钱不退。",
+    "next": "county_city_hub"
+  },
+  {
+    "id": "clinic_buy_done",
+    "location": "clinic",
+    "speaker": "doctor",
+    "text": "跌打损伤、刀剑外伤，敷上裹紧。\n内伤、病气，这药治不了。\n\n拿去吧。",
+    "next": "county_city_hub"
+  },
+
+  {
+    "id": "inn_rejected",
+    "location": "county_inn",
+    "text": "你推开客栈的门，伙计正擦桌子，抬眼一看你这身打扮，眉头一皱：",
+    "next": "inn_rejected2"
+  },
+  {
+    "id": "inn_rejected2",
+    "speaker": "vendor_road",
+    "text": "客官……您这身衣裳，怕是住不起咱们这儿吧？\n前头乞所招收流民，您往那边走走。",
+    "choices": [
+      {
+        "id": "inn_leave",
+        "text": "灰溜溜退出来",
+        "goto": "county_city_hub"
+      }
+    ]
+  },
+
+  {
+    "id": "brothel_rejected",
+    "location": "county_brothel",
+    "text": "你刚踏上青楼的台阶，门口的龟奴伸手一拦，上下打量：",
+    "next": "brothel_rejected2"
+  },
+  {
+    "id": "brothel_rejected2",
+    "speaker": "townsfolk_normal",
+    "text": "呦，这位爷，咱们这儿是清倌人等消遣的地界。\n您这副模样……还是去乞所凑合凑合吧，别坏了姑娘们的雅兴。",
+    "choices": [
+      {
+        "id": "brothel_leave",
+        "text": "悻悻而退",
+        "goto": "county_city_hub"
+      }
+    ]
+  },
+
+  {
+    "id": "house_rejected",
+    "location": "county_house",
+    "text": "你敲了敲一户民房的门。门缝里露出一张惊恐的脸，随即「砰」地关上了，里头传来低声骂骂咧咧：",
+    "next": "house_rejected2"
+  },
+  {
+    "id": "house_rejected2",
+    "speaker": "townsfolk_normal",
+    "text": "哪来的怪人……这年月，门都不敢随便开啊。",
+    "choices": [
+      {
+        "id": "house_leave",
+        "text": "无奈离去",
+        "goto": "county_city_hub"
+      }
+    ]
+  },
+
+  {
+    "id": "inner_rejected",
+    "location": "county_inner",
+    "text": "你往北走，想进内城看看。还没靠近城墙根，两名持戟士兵便横枪拦住：",
+    "next": "inner_rejected2"
+  },
+  {
+    "id": "inner_rejected2",
+    "speaker": "soldier_horse",
+    "text": "内城非允许不得擅入！\n你是哪户人家的？手里有路引没有？\n没有就滚回外城去！",
+    "choices": [
+      {
+        "id": "inner_leave",
+        "text": "不敢造次，退回街道",
+        "goto": "county_city_hub"
+      }
+    ]
+  },
+
+  {
+    "id": "exit_rejected",
+    "location": "county_exit",
+    "time": "上午",
+    "text": "你走到城门口，透过门洞往外望去：\n\n城外尘土飞扬，隐约可见兵马聚集，旗帜猎猎，喊杀声、马嘶声夹杂着风声传来。时不时有逃难的百姓抱头鼠窜冲进城来，哭声震天。\n\n守门兵卒推着拒马，大声吼道：",
+    "next": "exit_rejected2"
+  },
+  {
+    "id": "exit_rejected2",
+    "speaker": "soldier_horse",
+    "text": "城外兵荒马乱，黄巾贼离这儿不过百里！\n没军令、没路引，一律不准出城！\n乖乖在城里待着，别添乱！",
+    "choices": [
+      {
+        "id": "exit_leave",
+        "text": "打消出城念头，转回街道",
+        "goto": "county_city_hub"
+      }
+    ]
+  },
+
+  {
+    "id": "tavern_enter",
+    "location": "county_tavern",
+    "time": "上午",
+    "text": "你推开酒肆的门，一股浓烈的酒肉香扑面而来。\n\n堂里坐着三五成群的乡勇、商贩，也有几个打扮像落魄武师的。墙角放着一张八仙桌，几个汉子正围着掷骰子，赢家拍桌大笑，输家咬牙切齿。\n\n掌柜的从柜台后探出头：",
+    "next": "tavern_menu"
+  },
+  {
+    "id": "tavern_menu",
+    "speaker": "vendor_road",
+    "text": "客官里请！吃酒？住店？还是去后头赌场试试手气？\n吃酒五钱一碗，住店十钱一夜。赌场最小注五钱，输光了别赖账。",
+    "choices": [
+      {
+        "id": "tavern_drink",
+        "text": "要碗酒喝",
+        "hint": "花费 5 钱，恢复些许精力，或许能听到风声",
+        "enabledIf": { "var": "gold", "gte": 5 },
+        "disabledHint": "需要钱财 ≥ 5",
+        "effects": [
+          { "op": "addVar", "name": "gold", "amount": -5 },
+          { "op": "addSkillExp", "skill": "jiuliang", "amount": 1 },
+          { "op": "journal", "text": "在酒肆喝了一碗酒。" }
+        ],
+        "goto": "tavern_drink_done"
+      },
+      {
+        "id": "tavern_listen",
+        "text": "旁敲侧击打听消息",
+        "hint": "不花钱，靠嘴皮子套话（需辩才 ≥ 1）",
+        "enabledIf": { "skill": "biancai", "levelGte": 1 },
+        "disabledHint": "需要辩才 ≥ 1",
+        "effects": [
+          { "op": "addSkillExp", "skill": "biancai", "amount": 1 },
+          { "op": "journal", "text": "在酒肆打听到：城外黄巾军逼近，县令正招募乡勇，内城衙门有榜文。" }
+        ],
+        "goto": "tavern_listen_done"
+      },
+      {
+        "id": "tavern_gamble",
+        "text": "去赌场碰碰运气",
+        "hint": "最小注 5 钱，大胜大败全凭天命",
+        "enabledIf": { "var": "gold", "gte": 5 },
+        "disabledHint": "需要钱财 ≥ 5",
+        "goto": "casino_enter"
+      },
+      {
+        "id": "tavern_leave",
+        "text": "暂不消费，出门",
+        "goto": "county_city_hub"
+      }
+    ]
+  },
+  {
+    "id": "tavern_drink_done",
+    "location": "county_tavern",
+    "speaker": "vendor_road",
+    "text": "好酒！客官海量啊。\n这酒虽烈，喝多了头晕，行路不稳，您自个儿掂量着来。",
+    "next": "tavern_menu"
+  },
+  {
+    "id": "tavern_listen_done",
+    "location": "county_tavern",
+    "speaker": "vendor_road",
+    "text": "既问到了，老板也不好意思藏着：\n\n「这两日城外不太平，黄巾贼离涿县不过百里。县令大人在内城衙门挂了榜，招募乡勇讨贼，给钱给粮，还有功名。\n\n只是……进内城得有路引，或是有人担保。外城咱们这些人，想进去难啊。」",
+    "next": "tavern_menu"
+  },
+
+  {
+    "id": "casino_enter",
+    "location": "county_casino",
+    "time": "上午",
+    "text": "你穿过酒肆后堂，来到赌场。烟气熏天，骰子撞击碗盆的声音急促密集。\n\n一位面目狰狞的庄家推了推眼皮：",
+    "next": "casino_menu"
+  },
+  {
+    "id": "casino_menu",
+    "speaker": "townsfolk_normal",
+    "text": "赌大小、赌单双、赌围骰，规矩你懂。\n最小注五钱，封顶五十。赢了拿钱走人，输了别耍赖。\n\n怎么赌？",
+    "choices": [
+      {
+        "id": "casino_small",
+        "text": "压小（押 5 钱）",
+        "hint": "骰子点数和 3-10 为小，赢得 5 钱",
+        "enabledIf": { "var": "gold", "gte": 5 },
+        "disabledHint": "需要钱财 ≥ 5",
+        "goto": "casino_roll_small"
+      },
+      {
+        "id": "casino_big",
+        "text": "压大（押 5 钱）",
+        "hint": "骰子点数和 11-18 为大，赢得 5 钱",
+        "enabledIf": { "var": "gold", "gte": 5 },
+        "disabledHint": "需要钱财 ≥ 5",
+        "goto": "casino_roll_big"
+      },
+      {
+        "id": "casino_leave",
+        "text": "不赌了，离开",
+        "goto": "county_city_hub"
+      }
+    ]
+  },
+  {
+    "id": "casino_roll_small",
+    "location": "county_casino",
+    "text": "你把五钱铜板推上桌：「压小！」\n\n庄家冷笑一声，揭开碗——三颗骰子滚出来：",
+    "next": "casino_result_small"
+  },
+  {
+    "id": "casino_roll_big",
+    "location": "county_casino",
+    "text": "你把五钱铜板推上桌：「压大！」\n\n庄家冷笑一声，揭开碗——三颗骰子滚出来：",
+    "next": "casino_result_big"
+  },
+  {
+    "id": "casino_result_small",
+    "challenge": {
+      "type": "quiz",
+      "title": "赌大小·压小",
+      "skill": "jiuliang",
+      "prompt": "三颗骰子点数之和为（3-10 为小，11-18 为大）：",
+      "options": [
+        "4 点（小）",
+        "9 点（小）",
+        "12 点（大）",
+        "16 点（大）"
+      ],
+      "answer": 1,
+      "success": {
+        "text": "「小！」庄家不情愿地推给你十钱：「好手气。」",
+        "effects": [
+          { "op": "addVar", "name": "gold", "amount": 5 },
+          { "op": "addSkillExp", "skill": "jiuliang", "amount": 1 },
+          { "op": "journal", "text": "在赌场压小赢了 5 钱。" }
+        ],
+        "goto": "casino_menu"
+      },
+      "failure": {
+        "text": "「大！收钱。」庄家毫不客气地把你的五钱扫走。",
+        "effects": [
+          { "op": "addVar", "name": "gold", "amount": -5 },
+          { "op": "journal", "text": "在赌场压小输了 5 钱。" }
+        ],
+        "goto": "casino_menu"
+      }
+    },
+    "text": "骰子在碗里乱滚，定下的一刻——"
+  },
+  {
+    "id": "casino_result_big",
+    "challenge": {
+      "type": "quiz",
+      "title": "赌大小·压大",
+      "skill": "jiuliang",
+      "prompt": "三颗骰子点数之和为（3-10 为小，11-18 为大）：",
+      "options": [
+        "4 点（小）",
+        "9 点（小）",
+        "12 点（大）",
+        "16 点（大）"
+      ],
+      "answer": 2,
+      "success": {
+        "text": "「大！」庄家脸色一沉，推给你十钱。",
+        "effects": [
+          { "op": "addVar", "name": "gold", "amount": 5 },
+          { "op": "addSkillExp", "skill": "jiuliang", "amount": 1 },
+          { "op": "journal", "text": "在赌场压大赢了 5 钱。" }
+        ],
+        "goto": "casino_menu"
+      },
+      "failure": {
+        "text": "「小！收钱。」你的五钱没了。",
+        "effects": [
+          { "op": "addVar", "name": "gold", "amount": -5 },
+          { "op": "journal", "text": "在赌场压大输了 5 钱。" }
+        ],
+        "goto": "casino_menu"
+      }
+    },
+    "text": "骰子在碗里乱滚，定下的一刻——"
+  },
+
+  {
+    "id": "shelter_enter",
+    "location": "county_shelter",
+    "time": "上午",
+    "text": "你拨开破烂的帘子，走进乞所。\n\n里面臭气熏天，十几个衣衫褴褛的流民蜷缩在发霉的草席上，有的咳嗽，有的发呆，有的已经不动了。角落里堆着几碗稀得能照出影子的粥。\n\n一个看管模样的老头瞥了你一眼，懒洋洋地指指空着的草席：",
+    "next": "shelter_menu"
+  },
+  {
+    "id": "shelter_menu",
+    "speaker": "townsfolk_normal",
+    "text": "进来就别出去了，外头乱得很。\n想歇一天？草席随便挑，粥想喝自己舀。\n明儿个早些走，别在这儿占地儿。",
+    "choices": [
+      {
+        "id": "shelter_rest",
+        "text": "【休息一日】",
+        "hint": "度过这一天，自然进入第二天剧情",
+        "effects": [
+          { "op": "addVar", "name": "day", "amount": 1 },
+          { "op": "setVar", "name": "time", "value": "清晨" },
+          { "op": "journal", "text": "在乞所度过了一夜。" }
+        ],
+        "goto": "shelter_clothes_change"
+      },
+      {
+        "id": "shelter_stay",
+        "text": "暂时不睡，在角落坐着",
+        "goto": "shelter_sit"
+      },
+      {
+        "id": "shelter_leave",
+        "text": "离开乞所，回街道",
+        "goto": "county_city_hub"
+      }
+    ]
+  },
+  {
+    "id": "shelter_sit",
+    "location": "county_shelter",
+    "time": "午后",
+    "text": "你在角落坐了一会儿，听着周围的咳嗽声、呻吟声、细碎的低语。\n\n一个老乞丐凑过来，塞给你半个硬馍：",
+    "next": "shelter_sit2"
+  },
+  {
+    "id": "shelter_sit2",
+    "speaker": "townsfolk_normal",
+    "text": "娃娃，初来乍到？\n这涿县啊，城外黄巾近了，城里人心浮动。\n你若没门路、没本事、没钱财……早早想条后路吧。\n\n听说县令在内城招乡勇，有路引才能进。\n张飞庄上也在募人，那是外城，好进些。\n\n馍拿着，别饿坏了。",
+    "choices": [
+      {
+        "id": "shelter_sit_rest",
+        "text": "【休息一日】",
+        "hint": "度过这一天，自然进入第二天剧情",
+        "effects": [
+          { "op": "addVar", "name": "day", "amount": 1 },
+          { "op": "setVar", "name": "time", "value": "清晨" },
+          { "op": "journal", "text": "在乞所度过了一夜。" }
+        ],
+        "goto": "shelter_clothes_change"
+      },
+      {
+        "id": "shelter_sit_leave",
+        "text": "道谢离开",
+        "goto": "county_city_hub"
+      }
+    ]
+  },
+  {
+    "id": "shelter_clothes_change",
+    "location": "county_shelter",
+    "time": "清晨",
+    "speaker": "player",
+    "portrait": "ragged_cloth",
+    "text": "天将亮时，你在草席上翻了个身。\n\n身旁的老乞丐已经起身，把一件叠得歪歪扭扭的旧布衣丢在你脚边——上头打着七八个补丁，领口磨得起了毛，凑近还有一股酸腐气。\n\n「穿着吧。」他含混地嘟囔，「你这身怪衣裳，出去要招人盯上的。」\n\n你捏了捏鼻尖，脱下那件现代短袖，换上了破布衣。衣服不合身，却比原先那身惹眼的打扮安全得多。",
+    "next": "day2_arrive"
+  }
+]

@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>演出方案对比 · 三国穿越录</title>
+<style>
+  :root{
+    --accent:#8a2b1d;
+    --paper-top:#f6efe0;
+    --paper-bot:#e6d7b8;
+    --ink:#2b2118;
+    --muted:#7a6a52;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;
+    background:linear-gradient(160deg,var(--paper-top),var(--paper-bot));
+    color:var(--ink);
+    min-height:100vh;
+    padding:18px 14px 40px;
+  }
+  .wrap{max-width:960px;margin:0 auto;}
+
+  /* ---------- 控制栏（中性，不抢舞台） ---------- */
+  .controls{
+    background:#2b2622;color:#f0e8d8;border-radius:10px;
+    padding:14px 16px;box-shadow:0 6px 18px rgba(0,0,0,.22);
+  }
+  .ctl-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px;}
+  .ctl-row:last-child{margin-bottom:0;}
+  .ctl-label{font-size:12px;letter-spacing:.12em;color:#c9bda7;min-width:62px;}
+  .btn{
+    border:1px solid #55493c;background:#3a332c;color:#efe6d5;
+    padding:8px 14px;border-radius:7px;cursor:pointer;font-size:14px;
+    transition:background .15s,border-color .15s,transform .08s;
+  }
+  .btn:hover{background:#4a4137;}
+  .btn:active{transform:translateY(1px);}
+  .btn.on{background:var(--accent);border-color:#b3472f;color:#fff;}
+  .btn--plan{font-weight:600;font-size:15px;padding:10px 16px;}
+  .btn--play{background:#b3472f;border-color:#d0613f;color:#fff;font-weight:600;}
+  .btn--play:hover{background:#c2512f;}
+  .spacer{flex:1;}
+  .toggle{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#d9cdb8;cursor:pointer;user-select:none;}
+  .toggle input{accent-color:var(--accent);width:15px;height:15px;cursor:pointer;}
+  .status{font-size:12px;color:#b9ad97;min-width:150px;text-align:right;}
+
+  .desc{
+    margin:12px 2px 4px;padding:10px 14px;border-left:4px solid var(--accent);
+    background:rgba(138,43,29,.06);border-radius:0 8px 8px 0;
+    font-size:13.5px;line-height:1.6;color:#4a3b2c;
+  }
+  .desc b{color:var(--accent);}
+
+  /* ---------- 舞台 ---------- */
+  .stage-wrap{
+    margin-top:14px;padding:10px;border-radius:12px;
+    background:rgba(255,250,240,.55);
+    border:1px solid rgba(138,43,29,.28);
+    box-shadow:0 10px 30px rgba(80,50,20,.15),inset 0 0 0 1px rgba(255,255,255,.6);
+    position:relative;
+  }
+  .stage-wrap::before,.stage-wrap::after{
+    content:"";position:absolute;width:14px;height:14px;border:2px solid var(--accent);
+  }
+  .stage-wrap::before{top:5px;left:5px;border-right:0;border-bottom:0;}
+  .stage-wrap::after{bottom:5px;right:5px;border-left:0;border-top:0;}
+
+  .stage{
+    position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;
+    border-radius:6px;background:#1a1410;will-change:transform;
+  }
+  .camera{position:absolute;inset:0;will-change:transform,filter;}
+  .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;will-change:filter;}
+
+  .vignette,.vignette-focus,.ink,.speedlines,.flashbar,.fullflash{
+    position:absolute;inset:0;pointer-events:none;
+  }
+  .vignette{
+    background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 38%,rgba(0,0,0,.82) 100%);
+    opacity:0;
+  }
+  .vignette-focus{
+    background:radial-gradient(ellipse at 30% 55%,rgba(0,0,0,0) 24%,rgba(0,0,0,.9) 88%);
+    opacity:0;
+  }
+  .ink{
+    background:
+      radial-gradient(circle at 6% 32%,rgba(96,54,22,.78),transparent 22%),
+      radial-gradient(circle at 93% 66%,rgba(96,54,22,.72),transparent 20%),
+      radial-gradient(circle at 18% 90%,rgba(80,45,18,.62),transparent 18%),
+      radial-gradient(circle at 80% 10%,rgba(96,54,22,.58),transparent 16%);
+    opacity:0;
+  }
+  .speedlines{
+    background:repeating-conic-gradient(from 0deg at 50% 50%,
+      rgba(255,255,255,0) 0deg 2deg,rgba(255,252,240,.92) 2deg 3deg);
+    -webkit-mask-image:radial-gradient(circle at 50% 50%,transparent 22%,#000 72%);
+    mask-image:radial-gradient(circle at 50% 50%,transparent 22%,#000 72%);
+    opacity:0;will-change:transform,opacity;
+  }
+  .flashbar{height:14%;inset:auto 0 auto 0;opacity:0;}
+  .flashbar--top{top:0;background:linear-gradient(to bottom,rgba(255,255,255,.98),rgba(255,255,255,0));}
+  .flashbar--bottom{bottom:0;background:linear-gradient(to top,rgba(255,255,255,.98),rgba(255,255,255,0));}
+  .fullflash{background:red;opacity:0;mix-blend-mode:screen;}
+
+  .portrait{position:absolute;bottom:0;height:94%;will-change:transform,opacity;}
+  .portrait img{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:contain;object-position:bottom center;
+    filter:drop-shadow(0 10px 16px rgba(0,0,0,.55));
+    -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 86%,rgba(0,0,0,.35) 100%);
+    mask-image:linear-gradient(to bottom,#000 0,#000 86%,rgba(0,0,0,.35) 100%);
+    will-change:transform,opacity;
+  }
+
+  .caption{
+    position:absolute;left:6%;right:6%;bottom:9%;
+    text-align:center;pointer-events:none;opacity:0;
+    font-family:KaiTi,STKaiti,"楷体","Kaiti SC",serif;
+    font-size:clamp(18px,2.6vw,28px);line-height:1.5;letter-spacing:.04em;
+    color:#f7f0df;
+    text-shadow:0 2px 2px #000,0 0 10px rgba(0,0,0,.9),1px 1px 0 #000,-1px -1px 0 #000;
+    transition:opacity .12s linear;
+  }
+  .caption--thought{
+    color:#d9d2c4;font-style:italic;
+    text-shadow:0 2px 3px #000,0 0 12px rgba(0,0,0,.95);
+  }
+  .scene-tag{
+    position:absolute;top:12px;left:14px;z-index:5;
+    font-size:12px;letter-spacing:.1em;color:#f0e4cf;
+    background:rgba(43,38,34,.55);border:1px solid rgba(240,228,207,.25);
+    padding:4px 10px;border-radius:20px;pointer-events:none;
+  }
+  .hint{margin:10px 2px 0;font-size:12px;color:var(--muted);line-height:1.6;}
+
+  @media(max-width:640px){
+    .ctl-label{min-width:100%;}
+    .btn{padding:7px 10px;font-size:13px;}
+    .btn--plan{padding:8px 10px;font-size:13px;}
+    .status{text-align:left;min-width:100%;}
+    .caption{font-size:16px;}
+  }
+  @media(prefers-reduced-motion:reduce){
+    .btn,.caption{transition:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="controls">
+    <div class="ctl-row">
+      <span class="ctl-label">演出方案</span>
+      <button class="btn btn--plan" data-plan="A">现状红屏</button>
+      <button class="btn btn--plan on" data-plan="B">冷暧痛三调 · 推荐</button>
+      <button class="btn btn--plan" data-plan="C">保留红色区分</button>
+    </div>
+    <div class="ctl-row">
+      <span class="ctl-label">高潮场景</span>
+      <button class="btn" data-scene="hit">被撞</button>
+      <button class="btn on" data-scene="rescue">救人</button>
+      <button class="btn" data-scene="beat">挨打</button>
+      <span class="spacer"></span>
+      <button class="btn btn--play" id="playBtn">▶ 播放 / 重播</button>
+    </div>
+    <div class="ctl-row">
+      <label class="toggle"><input type="checkbox" id="soundChk" checked> 音效</label>
+      <label class="toggle"><input type="checkbox" id="skipChk"> 跳过动画（直接看终态）</label>
+      <span class="spacer"></span>
+      <span class="status" id="status">就绪</span>
+    </div>
+  </div>
+
+  <div class="desc" id="desc"></div>
+
+  <div class="stage-wrap">
+    <div class="stage" id="stage">
+      <div class="camera" id="camera">
+        <img class="bg" id="bg" src="assets/backgrounds/street_market/desktop.png" alt="街市背景">
+        <div class="vignette" id="vignette"></div>
+        <div class="vignette-focus" id="vignetteFocus"></div>
+        <div class="ink" id="ink"></div>
+        <div class="speedlines" id="speedlines"></div>
+        <div class="portrait" id="slotA"><img id="slotA1" alt=""><img id="slotA2" alt=""></div>
+        <div class="portrait" id="slotB"><img id="slotB1" alt=""><img id="slotB2" alt=""></div>
+        <div class="flashbar flashbar--top" id="flashTop"></div>
+        <div class="flashbar flashbar--bottom" id="flashBottom"></div>
+        <div class="fullflash" id="fullflash"></div>
+      </div>
+      <div class="scene-tag" id="sceneTag"></div>
+      <div class="caption" id="caption"></div>
+    </div>
+  </div>
+
+  <p class="hint">页面打开即自动播放推荐方案（冷暧痛三调 · 被撞）。切换方案或场景会自动重播同一场戏，方便反复对比；每场演完停在最后一帧。想跳过动画时手动勾选“跳过动画”即可直达终态。<span id="soundTip">· 浏览器自动播放策略：点击页面任意处开启音效</span></p>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+var ASSET = {
+  bg:'assets/backgrounds/street_market/desktop.png',
+  soldier:'assets/portraits/soldier_horse/default/portrait.png',
+  playerModern:'assets/portraits/player/modern_tee/portrait.png',
+  playerRagged:'assets/portraits/player/ragged_cloth/portrait.png',
+  liubeiHidden:'assets/portraits/liubei_hidden/default/portrait.png',
+  liubeiYoung:'assets/portraits/liubei/young/portrait.png',
+  liubeiWounded:'assets/portraits/liubei/wounded/portrait.png'
+};
+
+var PLANS = {
+  A:{name:'现状红屏',desc:'<b>现状对照：</b>三场高潮都只有「全屏红闪 + 整页抖动」，没有镜头、立绘变化与色调区分——被撞、救人、挨打看起来几乎一样，冲击力靠红屏硬撑。'},
+  B:{name:'冷暧痛三调（推荐）',desc:'<b>推荐方案：</b>被撞走<b>冷调</b>（急推＋局部闪白＋失焦＋冷灰歪斜）、救人走<b>暖调</b>（慢镜＋定格＋切受伤立绘＋sepia）、挨打走<b>痛调</b>（双震＋速度线＋墨迹＋倾倒＋冷灰不回暖）。镜头缓推、立绘变体、暗角与独白分层并行，三场情绪一眼可分。'},
+  C:{name:'保留红色区分',desc:'<b>折中方案：</b>三场都保留「红闪」作为统一视觉符号，靠闪红时长与色调区分——被撞短红(0.25s)＋快推，救人偏暖橙(0.15s)＋慢镜定格＋切立绘，挨打最长最刺红(0.4s)＋双震＋速度线＋墨迹。'}
+};
+
+function $(id){return document.getElementById(id);}
+var el = {
+  stage:$('stage'),camera:$('camera'),bg:$('bg'),
+  vignette:$('vignette'),vignetteFocus:$('vignetteFocus'),
+  ink:$('ink'),speedlines:$('speedlines'),
+  flashTop:$('flashTop'),flashBottom:$('flashBottom'),fullflash:$('fullflash'),
+  caption:$('caption'),sceneTag:$('sceneTag'),desc:$('desc'),status:$('status'),
+  slotA:{root:$('slotA'),img1:$('slotA1'),img2:$('slotA2')},
+  slotB:{root:$('slotB'),img1:$('slotB1'),img2:$('slotB2')}
+};
+
+// 保留变量定义（兼容可能引用处），但不再用它设置 skipChk 默认值：
+// 本页就是用来看动画对比的，默认跳过会让用户以为动画没播放。
+var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/* ---------- 合成音效（Web Audio，零外部资源） ---------- */
+var Audio = {
+  ctx:null,master:null,noiseBuf:null,enabled:true,
+  ensure:function(){
+    if(!this.enabled) return false;
+    if(!this.ctx){
+      var AC = window.AudioContext||window.webkitAudioContext;
+      if(!AC) return false;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.9;
+      this.master.connect(this.ctx.destination);
+      var len = Math.floor(this.ctx.sampleRate*1);
+      this.noiseBuf = this.ctx.createBuffer(1,len,this.ctx.sampleRate);
+      var d = this.noiseBuf.getChannelData(0);
+      for(var i=0;i<len;i++) d[i] = Math.random()*2-1;
+    }
+    if(this.ctx.state==='suspended'){ this.ctx.resume(); }
+    return true;
+  },
+  tone:function(freq,dur,type,gain,delay,slideTo){
+    if(!this.ensure()) return;
+    var t=this.ctx.currentTime+(delay||0);
+    var o=this.ctx.createOscillator(),g=this.ctx.createGain();
+    o.type=type||'sine';
+    o.frequency.setValueAtTime(freq,t);
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(gain,t+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g);g.connect(this.master);o.start(t);o.stop(t+dur+0.03);
+  },
+  noise:function(dur,type,freq,gain,delay){
+    if(!this.ensure()) return;
+    var t=this.ctx.currentTime+(delay||0);
+    var s=this.ctx.createBufferSource();s.buffer=this.noiseBuf;
+    var f=this.ctx.createBiquadFilter();f.type=type||'lowpass';f.frequency.value=freq;
+    var g=this.ctx.createGain();
+    g.gain.setValueAtTime(Math.max(0.0001,gain),t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    s.connect(f);f.connect(g);g.connect(this.master);s.start(t);s.stop(t+dur+0.03);
+  },
+  horseHoovesFast:function(){for(var i=0;i<7;i++) this.tone(150+i*6,0.09,'triangle',0.09,i*0.11);},
+  horseImpact:function(){this.tone(60,0.35,'sine',0.16);this.noise(0.25,'lowpass',200,0.09);},
+  armorClank:function(){for(var i=0;i<3;i++) this.tone(820+i*180,0.14,'triangle',0.05,i*0.05);},
+  crowdGasp:function(){for(var i=0;i<5;i++) this.tone(620+Math.random()*360,0.4,'sine',0.035,i*0.07);},
+  mudSplash:function(){this.noise(0.16,'bandpass',800,0.06);this.tone(300,0.1,'triangle',0.035);},
+  tinnitus:function(){this.tone(4200,1.2,'sine',0.02);},
+  silence:function(){this.tone(80,2,'sine',0.006);},
+  horseNeigh:function(){this.tone(600,0.9,'sawtooth',0.09,0,1200);}
+};
+
+/* ---------- 时间轴运行器 ---------- */
+var playback = {timers:[],anims:[]};
+function clearPlayback(){
+  playback.timers.forEach(clearTimeout);playback.timers=[];
+  playback.anims.forEach(function(a){try{a.cancel();}catch(e){}});playback.anims=[];
+}
+function shakeFrames(k){
+  var r=Math.round;
+  return [
+    {transform:'translate(0,0)'},
+    {transform:'translate('+(-k)+'px,'+r(k*0.4)+'px)'},
+    {transform:'translate('+k+'px,'+(-r(k*0.3))+'px)'},
+    {transform:'translate('+(-r(k*0.7))+'px,'+r(k*0.2)+'px)'},
+    {transform:'translate('+r(k*0.5)+'px,'+(-r(k*0.2))+'px)'},
+    {transform:'translate('+(-r(k*0.25))+'px,0)'},
+    {transform:'translate(0,0)'}
+  ];
+}
+function setCaption(text,mode){
+  el.caption.textContent = text||'';
+  el.caption.className = 'caption'+(mode==='thought'?' caption--thought':'');
+  el.caption.style.opacity = text?'1':'0';
+}
+function place(which,src,css){
+  var s = which==='A'?el.slotA:el.slotB;
+  s.img1.src=src;
+  s.img1.style.opacity = (css.opacity!=null?css.opacity:'1');
+  s.img1.style.transform = css.transform||'';
+  if(css.left){s.root.style.left=css.left;s.root.style.right='auto';}
+  if(css.right){s.root.style.right=css.right;s.root.style.left='auto';}
+  s.root.style.width = css.width||'36%';
+  s.img2.src='';s.img2.style.opacity='0';s.img2.style.transform='';
+}
+function resetStage(){
+  clearPlayback();
+  el.camera.style.transform='';el.camera.style.filter='';
+  el.bg.style.filter='';el.stage.style.transform='';
+  el.vignette.style.opacity='0';el.vignetteFocus.style.opacity='0';
+  el.ink.style.opacity='0';el.speedlines.style.opacity='0';el.speedlines.style.transform='rotate(0deg)';
+  el.flashTop.style.opacity='0';el.flashBottom.style.opacity='0';
+  el.fullflash.style.opacity='0';el.fullflash.style.background='red';
+  el.bg.src=ASSET.bg;
+  [el.slotA,el.slotB].forEach(function(s){
+    s.img1.src='';s.img2.src='';
+    s.img1.style.opacity='0';s.img2.style.opacity='0';
+    s.img1.style.transform='';s.img2.style.transform='';
+  });
+  setCaption('','narration');
+}
+function makeCtx(instant){
+  return {
+    anim:function(node,frames,opts){
+      if(instant){var last=frames[frames.length-1];for(var k in last){if(k!=='offset')node.style[k]=last[k];}return null;}
+      var a=node.animate(frames,Object.assign({fill:'forwards',easing:'ease-in-out'},opts||{}));
+      playback.anims.push(a);return a;
+    },
+    sound:function(name){if(!instant&&Audio.enabled&&Audio[name])Audio[name]();},
+    caption:setCaption,
+    crossfade:function(which,src,dur){
+      var s=which==='A'?el.slotA:el.slotB;
+      if(instant){s.img1.src=src;s.img1.style.opacity='1';s.img2.style.opacity='0';return;}
+      s.img2.src=src;
+      var a1=s.img2.animate([{opacity:0},{opacity:1}],{duration:dur,fill:'forwards',easing:'ease-in-out'});
+      var a2=s.img1.animate([{opacity:1},{opacity:0}],{duration:dur,fill:'forwards',easing:'ease-in-out'});
+      playback.anims.push(a1,a2);
+    },
+    shake:function(k,dur){this.anim(el.stage,shakeFrames(k),{duration:dur,easing:'linear'});}
+  };
+}
+
+/* ---------- 三方案 × 三场景脚本 ---------- */
+var A_TEXT = {
+  hit:'你被狠狠撞开——眼前一红',
+  rescue:'汉子把你推开，自己重撞倒地——眼前一红',
+  beat:'兵痞一拳打来，你踉跄倒地——眼前一红'
+};
+function planASteps(c,text){
+  return [{at:0,fn:function(){
+    c.caption(text,'narration');
+    c.anim(el.fullflash,[{opacity:0},{opacity:0.95,offset:0.15},{opacity:0.95,offset:0.55},{opacity:0}],{duration:300,easing:'ease-out'});
+    c.shake(15,500);
+  }}];
+}
+
+var SCRIPTS = {
+  'A-hit':{total:1000,steps:function(c){return planASteps(c,A_TEXT.hit);}},
+  'A-rescue':{total:1000,steps:function(c){return planASteps(c,A_TEXT.rescue);}},
+  'A-beat':{total:1000,steps:function(c){return planASteps(c,A_TEXT.beat);}},
+
+  'B-hit':{total:3000,steps:function(c){return [
+    {at:0,fn:function(){
+      place('A',ASSET.playerModern,{left:'10%',width:'34%',transform:'rotate(0deg)',opacity:'1'});
+      place('B',ASSET.soldier,{right:'-2%',width:'40%',transform:'translateX(120%)',opacity:'1'});
+      c.caption('蹄声不对——','narration');c.sound('horseHoovesFast');
+      c.anim(el.camera,[{transform:'scale(1)'},{transform:'scale(1.06)'}],{duration:1200,easing:'ease-out'});
+      c.anim(el.slotB.img1,[{transform:'translateX(120%)'},{transform:'translateX(0%)'}],{duration:1200,easing:'ease-in'});
+    }},
+    {at:1200,fn:function(){
+      c.caption('','');c.sound('horseImpact');c.sound('armorClank');
+      c.anim(el.camera,[{transform:'scale(1.06)'},{transform:'scale(1.14)'}],{duration:300,easing:'ease-in'});
+      c.anim(el.flashTop,[{opacity:0},{opacity:0.95,offset:0.25},{opacity:0}],{duration:300});
+      c.anim(el.flashBottom,[{opacity:0},{opacity:0.95,offset:0.25},{opacity:0}],{duration:300});
+      c.shake(15,120);
+    }},
+    {at:1340,fn:function(){c.shake(15,120);}},
+    {at:1500,fn:function(){
+      c.sound('tinnitus');
+      c.anim(el.camera,[{filter:'grayscale(0)'},{filter:'grayscale(0.5)'}],{duration:1500});
+      c.anim(el.bg,[{filter:'blur(0px)'},{filter:'blur(4px)'}],{duration:1200});
+      c.anim(el.vignette,[{opacity:0},{opacity:1}],{duration:1000});
+      c.anim(el.slotB.img1,[{opacity:1,transform:'translateX(0%)'},{opacity:0,transform:'translateX(-60%)'}],{duration:600});
+      c.anim(el.slotA.img1,[{transform:'rotate(0deg)'},{transform:'rotate(-8deg)'}],{duration:800});
+      c.caption('这不是拍戏……','thought');
+    }}
+  ];}},
+
+  'B-rescue':{total:3200,steps:function(c){return [
+    {at:0,fn:function(){
+      place('A',ASSET.liubeiHidden,{left:'-2%',width:'40%',transform:'translateX(-120%) skewX(-6deg)',opacity:'1'});
+      c.caption('电光石火间，一个人影侧身撞来——','narration');c.sound('crowdGasp');
+      c.anim(el.camera,[{transform:'scale(1)',filter:'sepia(0)'},{transform:'scale(1.04)',filter:'sepia(0.35)'}],{duration:800,easing:'ease-out'});
+      c.anim(el.slotA.img1,[{transform:'translateX(-120%) skewX(-6deg)'},{transform:'translateX(0%) skewX(0deg)'}],{duration:800,easing:'ease-out'});
+    }},
+    {at:800,fn:function(){
+      c.sound('horseImpact');c.sound('mudSplash');
+      c.anim(el.vignetteFocus,[{opacity:0},{opacity:0.9}],{duration:200});
+    }},
+    {at:1000,fn:function(){
+      c.crossfade('A',ASSET.liubeiWounded,400);
+      c.anim(el.bg,[{filter:'blur(0px)'},{filter:'blur(5px)'}],{duration:1200});
+      c.anim(el.camera,[{transform:'scale(1.04)'},{transform:'scale(1.0)'}],{duration:1200,easing:'ease-out'});
+      c.caption('地上的人一动不动。','thought');c.sound('silence');
+    }}
+  ];}},
+
+  'B-beat':{total:2600,steps:function(c){return [
+    {at:0,fn:function(){
+      place('A',ASSET.soldier,{right:'4%',width:'40%',transform:'translateX(100%)',opacity:'1'});
+      place('B',ASSET.playerRagged,{left:'26%',width:'36%',transform:'rotate(0deg) translateY(0)',opacity:'1'});
+      c.caption('兵痞二话不说，扬鞭抽来——','narration');c.sound('armorClank');
+      c.anim(el.camera,[{transform:'scale(1) translateY(0)'},{transform:'scale(1.03) translateY(0)'}],{duration:600,easing:'ease-out'});
+      c.anim(el.slotA.img1,[{transform:'translateX(100%)'},{transform:'translateX(0%)'}],{duration:600,easing:'ease-in'});
+    }},
+    {at:600,fn:function(){
+      c.sound('fallImpact');c.sound('horseNeigh');c.caption('','');
+      c.shake(12,200);
+      c.anim(el.camera,[{transform:'scale(1.03)'},{transform:'scale(1.05)'}],{duration:200});
+      c.anim(el.speedlines,[{opacity:0,transform:'rotate(0deg)'},{opacity:0.9,transform:'rotate(70deg)'}],{duration:500});
+      c.anim(el.ink,[{opacity:0},{opacity:1}],{duration:400});
+      c.anim(el.flashTop,[{opacity:0},{opacity:0.9,offset:0.2},{opacity:0}],{duration:350});
+      c.anim(el.slotB.img1,[{transform:'rotate(0deg) translateY(0)'},{transform:'rotate(72deg) translateY(42%)'}],{duration:500,easing:'ease-in'});
+    }},
+    {at:820,fn:function(){c.shake(10,200);}},
+    {at:1100,fn:function(){
+      c.sound('tinnitus');c.sound('silence');
+      c.anim(el.camera,[{transform:'scale(1.05) translateY(0)',filter:'grayscale(0)'},{transform:'scale(1.05) translateY(60px)',filter:'grayscale(0.6)'}],{duration:900});
+      c.anim(el.vignette,[{opacity:0},{opacity:0.95}],{duration:900});
+      c.anim(el.speedlines,[{opacity:0.9},{opacity:0}],{duration:600});
+      c.anim(el.ink,[{opacity:1},{opacity:0.25}],{duration:600});
+      c.anim(el.slotB.img1,[{transform:'rotate(72deg) translateY(42%)'},{transform:'rotate(15deg) translateY(25%)'}],{duration:900});
+      c.caption('救治时机彻底延误。','thought');
+    }}
+  ];}},
+
+  'C-hit':{total:1600,steps:function(c){return [
+    {at:0,fn:function(){
+      place('A',ASSET.playerModern,{left:'10%',width:'34%',opacity:'1'});
+      place('B',ASSET.soldier,{right:'2%',width:'40%',opacity:'1'});
+      c.caption(A_TEXT.hit,'narration');c.sound('horseImpact');c.sound('armorClank');
+      c.anim(el.fullflash,[{opacity:0},{opacity:0.9,offset:0.2},{opacity:0}],{duration:250});
+      c.anim(el.camera,[{transform:'scale(1)'},{transform:'scale(1.12)'}],{duration:400,easing:'ease-in'});
+      c.shake(15,300);
+    }}
+  ];}},
+
+  'C-rescue':{total:1800,steps:function(c){return [
+    {at:0,fn:function(){
+      place('A',ASSET.liubeiHidden,{left:'8%',width:'40%',opacity:'1'});
+      c.caption(A_TEXT.rescue,'narration');c.sound('crowdGasp');c.sound('horseImpact');
+      c.anim(el.fullflash,[{opacity:0},{opacity:0.7,offset:0.2},{opacity:0}],{duration:150});
+      el.fullflash.style.background='#e8703a';
+      c.anim(el.camera,[{transform:'scale(1)',filter:'sepia(0)'},{transform:'scale(1.08)',filter:'sepia(0.3)'}],{duration:900,easing:'ease-out'});
+    }},
+    {at:900,fn:function(){
+      c.crossfade('A',ASSET.liubeiWounded,350);
+      c.anim(el.vignetteFocus,[{opacity:0},{opacity:0.85}],{duration:300});
+      c.caption('地上的人一动不动。','thought');c.sound('silence');
+    }}
+  ];}},
+
+  'C-beat':{total:1800,steps:function(c){return [
+    {at:0,fn:function(){
+      place('A',ASSET.soldier,{right:'4%',width:'40%',opacity:'1'});
+      place('B',ASSET.playerRagged,{left:'26%',width:'36%',transform:'rotate(0deg) translateY(0)',opacity:'1'});
+      c.caption(A_TEXT.beat,'narration');c.sound('fallImpact');c.sound('horseNeigh');
+      c.anim(el.fullflash,[{opacity:0},{opacity:1,offset:0.2},{opacity:0.9,offset:0.6},{opacity:0}],{duration:400});
+      c.shake(14,220);
+      c.anim(el.speedlines,[{opacity:0,transform:'rotate(0deg)'},{opacity:0.9,transform:'rotate(80deg)'}],{duration:500});
+      c.anim(el.ink,[{opacity:0},{opacity:1}],{duration:400});
+      c.anim(el.slotB.img1,[{transform:'rotate(0deg) translateY(0)'},{transform:'rotate(70deg) translateY(40%)'}],{duration:500});
+    }},
+    {at:230,fn:function(){c.shake(12,220);}}
+  ];}}
+};
+
+/* ---------- 控制 ---------- */
+var state = {plan:'B',scene:'hit'};
+var PLAN_CN = {A:'现状红屏',B:'冷暧痛三调',C:'保留红色'};
+var SCENE_CN = {hit:'被撞',rescue:'救人',beat:'挨打'};
+
+function refreshUI(){
+  el.desc.innerHTML = PLANS[state.plan].desc;
+  el.sceneTag.textContent = PLAN_CN[state.plan]+' · '+SCENE_CN[state.scene];
+  Array.prototype.forEach.call(document.querySelectorAll('[data-plan]'),function(b){
+    b.classList.toggle('on',b.getAttribute('data-plan')===state.plan);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-scene]'),function(b){
+    b.classList.toggle('on',b.getAttribute('data-scene')===state.scene);
+  });
+}
+function play(){
+  var key=state.plan+'-'+state.scene;
+  var script=SCRIPTS[key];
+  if(!script) return;
+  resetStage();
+  refreshUI();
+  // 跳过动画完全由用户手动勾选的复选框决定，不在播放期掺入其他判断，
+  // 否则无头/预览环境会把动画强制跳到终态，用户以为没播放。
+  var instant = $('skipChk').checked;
+  var c = makeCtx(instant);
+  var steps = script.steps(c);
+  if(instant){
+    steps.forEach(function(s){s.fn();});
+    el.status.textContent='已完成 · 终态（跳过动画）';
+  }else{
+    Audio.enabled = $('soundChk').checked;
+    if(Audio.enabled) Audio.ensure();
+    steps.forEach(function(s){playback.timers.push(setTimeout(function(){s.fn();},s.at));});
+    playback.timers.push(setTimeout(function(){el.status.textContent='演出完成 · 停在最后一帧';},script.total+80));
+    el.status.textContent='播放中…';
+  }
+}
+
+Array.prototype.forEach.call(document.querySelectorAll('[data-plan]'),function(b){
+  b.addEventListener('click',function(){state.plan=b.getAttribute('data-plan');play();});
+});
+Array.prototype.forEach.call(document.querySelectorAll('[data-scene]'),function(b){
+  b.addEventListener('click',function(){state.scene=b.getAttribute('data-scene');play();});
+});
+$('playBtn').addEventListener('click',play);
+$('soundChk').addEventListener('change',function(){Audio.enabled=this.checked;if(this.checked)Audio.ensure();});
+$('skipChk').addEventListener('change',play);
+
+// 浏览器自动播放策略：首次手势时才真正解锁 AudioContext；动画本身不依赖音频。
+document.addEventListener('click',function unlock(){
+  if($('soundChk').checked) Audio.ensure();
+  var tip=$('soundTip'); if(tip) tip.textContent='· 音效已开启';
+  document.removeEventListener('click',unlock);
+});
+
+// 页面加载即自动播放推荐方案的代表场景（B-hit），打开就看到动画。
+// skipChk 默认 unchecked（由 HTML 决定），不因 prefers-reduced-motion 自动勾选。
+state.plan='B'; state.scene='hit';
+play();
+})();
+</script>
+</body>
+</html>

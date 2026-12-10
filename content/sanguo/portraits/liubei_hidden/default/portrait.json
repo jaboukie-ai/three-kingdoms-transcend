@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "liubei_hidden_default",
+  "character": "liubei_hidden",
+  "variant": "default",
+  "label": "买鞋汉子·未揭示身份的刘备",
+  "image": "portrait.png",
+  "promptFile": "prompt.txt",
+  "aspect": "4:5",
+  "size": "1024x1280",
+  "status": "done",
+  "model": {
+    "provider": "豆包工作（桌面端）",
+    "name": "自动（豆包图像生成）",
+    "version": "站点默认",
+    "mode": "text-to-image",
+    "seed": null
+  },
+  "generatedAt": "2026-12-10T07:57:49+08:00",
+  "notes": "关键：此角色就是刘备本人，只是尚未揭示身份。本图与 liubei/young 明显是同一张脸——长脸高颧骨、浓黑剑眉、细长单眼皮、沉稳隐忍眼神、鼻梁挺直、薄唇、唇下稀疏短须、黑发乱束成髻、面色偏暗黄；只换素麻布衣与肩挂草鞋，不换五官。豆包原图 1373x1717，裁底边 85px 去水印后裁 4:5。"
+}

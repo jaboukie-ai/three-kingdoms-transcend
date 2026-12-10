@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "vendor_road_default",
+  "character": "vendor_road",
+  "variant": "default",
+  "label": "街边小贩·嘴碎眼尖",
+  "image": "portrait.png",
+  "promptFile": "prompt.txt",
+  "aspect": "4:5",
+  "size": "1024x1280",
+  "status": "done",
+  "model": {
+    "provider": "豆包工作（桌面端）",
+    "name": "自动（豆包图像生成）",
+    "version": "站点默认",
+    "mode": "text-to-image",
+    "seed": null
+  },
+  "generatedAt": "2026-12-10T07:57:49+08:00",
+  "notes": "序章官道旁摆摊的路人。五官基准：圆脸黝黑、眼角细纹、稀疏短髭、旧灰布巾。豆包返回正方形 1536x1536，裁底边 76px 后居中裁 4:5 缩至 1024x1280。"
+}

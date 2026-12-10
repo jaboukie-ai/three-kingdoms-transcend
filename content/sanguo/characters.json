@@ -1,0 +1,112 @@
+[
+  {
+    "id": "player",
+    "name": "玩家",
+    "type": "主角",
+    "desc": "现代穿越者，本作可控主角。界面显示的姓名取变量 player.name。",
+    "portraits": [
+      { "id": "modern_tee", "image": "portraits/player/modern_tee/portrait.png", "label": "初临·现代短袖", "default": true },
+      { "id": "ragged_cloth", "image": "portraits/player/ragged_cloth/portrait.png", "label": "乞所一夜·破旧布衣" }
+    ]
+  },
+  {
+    "id": "vendor_road",
+    "name": "路边小贩",
+    "type": "路人NPC",
+    "color": "#7a6a58",
+    "desc": "涿郡街边摆摊的百姓。嘴碎，眼尖，见谁都敢评一句。",
+    "portraits": [
+      { "id": "default", "image": "portraits/vendor_road/default/portrait.png", "label": "街边小贩·嘴碎眼尖", "default": true }
+    ]
+  },
+  {
+    "id": "soldier_horse",
+    "name": "骑马兵痞",
+    "type": "冲突NPC",
+    "color": "#8a2b1d",
+    "desc": "传递州府军报的驿马官军。蛮横跋扈，视百姓如草芥。",
+    "portraits": [
+      { "id": "default", "image": "portraits/soldier_horse/default/portrait.png", "label": "驿马兵痞·蛮横跋扈", "default": true }
+    ]
+  },
+  {
+    "id": "townsfolk_normal",
+    "name": "路人百姓",
+    "type": "群演NPC",
+    "color": "#5b6b7a",
+    "desc": "涿郡围观的普通民众。胆小畏事，只敢在远处低声说话。",
+    "portraits": [
+      { "id": "default", "image": "portraits/townsfolk_normal/default/portrait.png", "label": "涿郡百姓·怯懦存善", "default": true }
+    ]
+  },
+  {
+    "id": "liubei_hidden",
+    "name": "买鞋汉子",
+    "type": "关键隐藏NPC",
+    "color": "#2f6b4f",
+    "desc": "未揭示身份的刘备。前期匿名的救人者，被驿马撞成重伤。",
+    "portraits": [
+      { "id": "default", "image": "portraits/liubei_hidden/default/portrait.png", "label": "买鞋汉子·未揭示身份的刘备", "default": true }
+    ]
+  },
+  {
+    "id": "liubei",
+    "name": "刘备",
+    "title": "织席贩履之人",
+    "type": "关键角色",
+    "color": "#2f6b4f",
+    "desc": "涿县人，自称汉室宗亲。寡言，记恩，也记仇。",
+    "portraits": [
+      { "id": "young", "image": "portraits/liubei/young/portrait.png", "label": "青年·落魄仁厚", "default": true },
+      { "id": "wounded", "image": "portraits/liubei/wounded/portrait.png", "label": "额角带血·勉力端坐" }
+    ],
+    "gifts": [
+      {
+        "item": "medicine",
+        "friendliness": 8,
+        "familiarity": 1,
+        "once": true,
+        "showIf": { "not": { "flag": "gift_liubei_medicine" } }
+      },
+      { "item": "fruit_gift", "friendliness": 5, "familiarity": 1 }
+    ]
+  },
+  {
+    "id": "guanyu",
+    "name": "关羽",
+    "title": "逃难的外乡人",
+    "type": "关键角色",
+    "color": "#b03a2e",
+    "desc": "河东解良人，因杀了势豪流落至此。话少，看重义气。",
+    "portraits": [
+      { "id": "default", "image": "portraits/guanyu/default/portrait.png", "label": "青年·孤高持刀", "default": true }
+    ]
+  },
+  {
+    "id": "zhangfei",
+    "name": "张飞",
+    "title": "涿郡庄主",
+    "type": "关键角色",
+    "color": "#8a5a2b",
+    "desc": "世居涿郡，卖酒屠猪，颇有庄田。嗓门大，性子直。",
+    "portraits": [
+      { "id": "default", "image": "portraits/zhangfei/default/portrait.png", "label": "豪直·环眼虬须", "default": true },
+      { "id": "laugh", "image": "portraits/zhangfei/laugh/portrait.png", "label": "拊掌大笑" }
+    ]
+  },
+  {
+    "id": "doctor",
+    "name": "医者",
+    "title": "集坊医馆",
+    "type": "配角",
+    "color": "#5b6b7a",
+    "desc": "白须老者，手上有真功夫，嘴上没有客气话。",
+    "portraits": [
+      { "id": "default", "image": "portraits/doctor/default/portrait.png", "label": "白须·寡言", "default": true }
+    ],
+    "gifts": [
+      { "item": "wine_gift", "friendliness": 10, "familiarity": 1, "once": true },
+      { "item": "medicine", "friendliness": 3, "familiarity": 1 }
+    ]
+  }
+]

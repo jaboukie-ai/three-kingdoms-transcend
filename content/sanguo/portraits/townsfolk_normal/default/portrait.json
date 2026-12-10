@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "townsfolk_normal_default",
+  "character": "townsfolk_normal",
+  "variant": "default",
+  "label": "涿郡百姓·怯懦存善",
+  "image": "portrait.png",
+  "promptFile": "prompt.txt",
+  "aspect": "4:5",
+  "size": "1024x1280",
+  "status": "done",
+  "model": {
+    "provider": "豆包工作（桌面端）",
+    "name": "自动（豆包图像生成）",
+    "version": "站点默认",
+    "mode": "text-to-image",
+    "seed": null
+  },
+  "generatedAt": "2026-12-10T07:57:49+08:00",
+  "notes": "既用于序章围观百姓，也用于乞所塞馍的老者。五官基准：瘦长蜡黄脸、眼角深纹、稀疏胡须、旧毡帽、佝偻。豆包原图 1330x1773，裁底边 88px 去水印后裁 4:5。"
+}

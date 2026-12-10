@@ -1,0 +1,5 @@
+# 图片与二进制：不做换行转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.docx binary

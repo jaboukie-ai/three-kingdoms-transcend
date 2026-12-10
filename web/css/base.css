@@ -1,0 +1,183 @@
+/* ==========================================================================
+ * 基础层：重置、字体、全屏画布、可访问性
+ * ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #e9d7b6;
+}
+
+body {
+  color: var(--ink, #2a1f16);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+p,
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.app {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 场景层与纸纹 */
+.scene-root {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: linear-gradient(180deg, #f3e6cd 0%, #e6d2ae 62%, #dcc39d 100%);
+}
+
+.scene-root::after {
+  /* 在场景之上压一层暖光，避免画面太“数码” */
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(90% 70% at 72% 16%, rgba(255, 246, 222, 0.5), transparent 62%),
+    linear-gradient(180deg, rgba(255, 248, 232, 0.18), rgba(120, 86, 48, 0.12));
+  mix-blend-mode: soft-light;
+}
+
+.paper-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.5;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)' opacity='0.42'/%3E%3C/svg%3E");
+  background-size: 260px 260px;
+}
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 95% at 50% 44%, transparent 52%, rgba(58, 34, 14, 0.22) 100%),
+    linear-gradient(180deg, rgba(64, 40, 18, 0.16), transparent 16%, transparent 78%, rgba(58, 34, 14, 0.28));
+}
+
+/* 滚动条：页面不滚；弹窗内部滚动时也隐藏滚动条 */
+* {
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* 焦点：键盘可见，鼠标点击不显示 */
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid rgba(142, 42, 32, 0.75);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: rgba(142, 42, 32, 0.22);
+  color: var(--ink, #2a1f16);
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 致命错误 */
+.fatal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #f3e6cd;
+  color: #5a2a20;
+  font-size: 16px;
+  line-height: 1.8;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

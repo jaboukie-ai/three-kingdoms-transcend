@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "zhangfei_default",
+  "character": "zhangfei",
+  "variant": "default",
+  "label": "豪直·环眼虬须",
+  "image": "portrait.png",
+  "promptFile": "prompt.txt",
+  "aspect": "4:5",
+  "size": "944x1180",
+  "status": "done",
+  "model": {
+    "provider": "WorkBuddy",
+    "name": "ImageGen 内置生图模型",
+    "version": "工具未返回模型版本号",
+    "mode": "text-to-image",
+    "seed": null
+  },
+  "generatedAt": "2026-12-09T07:50:00+08:00",
+  "notes": "原图 1024x1280；裁 944x1180 @(40,0) 去水印并保持 4:5。"
+}

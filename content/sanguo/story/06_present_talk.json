@@ -1,0 +1,65 @@
+[
+  {
+    "id": "talk_liubei_clinic_1",
+    "chapter": "访·医馆",
+    "location": "clinic",
+    "speaker": "liubei",
+    "portrait": "wounded",
+    "text": "恩公……来得正好。备这身伤，倒药钱倒不急。",
+    "next": "talk_liubei_clinic_2"
+  },
+  {
+    "id": "talk_liubei_clinic_2",
+    "speaker": "liubei",
+    "portrait": "wounded",
+    "text": "敢问恩公，何以救一个素不相识的人？",
+    "choices": [
+      { "id": "ask_wound", "text": "问他的伤势", "hint": "关心一句，不图回报", "goto": "talk_liubei_ask_wound" },
+      { "id": "say_rest", "text": "劝他好生将养", "goto": "talk_liubei_clinic_end" }
+    ]
+  },
+  {
+    "id": "talk_liubei_ask_wound",
+    "speaker": "liubei",
+    "portrait": "wounded",
+    "text": "皮肉伤罢了。些许药末，敷几日就好。\n倒是你，衣衫单薄，这涿县的秋风可不好受。",
+    "onEnter": [
+      { "op": "addRelation", "char": "liubei", "familiarity": 1 },
+      { "op": "journal", "text": "在医馆与刘备闲谈，问起他的伤。" }
+    ],
+    "next": "talk_liubei_clinic_end"
+  },
+  {
+    "id": "talk_liubei_clinic_end",
+    "speaker": "liubei",
+    "portrait": "wounded",
+    "visitEnd": true,
+    "text": "恩公自便。备在此处养伤，想来对谈有期。"
+  },
+  {
+    "id": "talk_doctor_clinic_1",
+    "location": "clinic",
+    "speaker": "doctor",
+    "text": "又来了？药钱先搁柜上。",
+    "next": "talk_doctor_clinic_end"
+  },
+  {
+    "id": "talk_doctor_clinic_end",
+    "speaker": "doctor",
+    "visitEnd": true,
+    "text": "医者只管治伤。旁的，老朽不多问。"
+  },
+  {
+    "id": "talk_vendor_tavern_1",
+    "location": "county_tavern",
+    "speaker": "vendor_road",
+    "text": "客官面生。吃酒五钱一碗，打听消息另算——不过今儿个，看你顺眼，先赊你一句：城外不太平。",
+    "next": "talk_vendor_tavern_end"
+  },
+  {
+    "id": "talk_vendor_tavern_end",
+    "speaker": "vendor_road",
+    "visitEnd": true,
+    "text": "内城榜文挂着呢。有路引，才进得去。"
+  }
+]

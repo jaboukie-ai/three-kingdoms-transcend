@@ -1,0 +1,53 @@
+[
+  { "id": "zhuo_road", "name": "涿县城外官道", "region": "幽州涿郡", "backgroundImage": "zhuo_road" },
+  { "id": "street_market", "name": "涿县街市", "region": "涿县", "backgroundImage": "street_market" },
+  {
+    "id": "clinic",
+    "name": "集坊医馆",
+    "region": "幽州涿郡",
+    "backgroundImage": "clinic",
+    "presentCharacters": [
+      {
+        "char": "doctor",
+        "label": "坐堂医者",
+        "talkNode": "talk_doctor_clinic_1",
+        "order": 0
+      }
+    ]
+  },
+  { "id": "graveyard", "name": "乱葬岗", "region": "涿县城外", "backgroundImage": "graveyard" },
+  { "id": "notice_board", "name": "城门榜下", "region": "涿县", "backgroundImage": "notice_board" },
+  {
+    "id": "tavern",
+    "name": "张飞庄前酒肆",
+    "region": "涿县",
+    "backgroundImage": "tavern",
+    "presentCharacters": [
+      {
+        "char": "zhangfei",
+        "label": "庄主"
+      }
+    ]
+  },
+  { "id": "taoyuan", "name": "桃园", "region": "张飞庄后", "backgroundImage": "taoyuan" },
+  { "id": "county_inn", "name": "客栈", "region": "涿县城内", "backgroundImage": "county_inn" },
+  { "id": "county_brothel", "name": "青楼", "region": "涿县城内", "backgroundImage": "county_brothel" },
+  {
+    "id": "county_tavern",
+    "name": "酒肆",
+    "region": "涿县城内",
+    "backgroundImage": "county_tavern",
+    "presentCharacters": [
+      {
+        "char": "vendor_road",
+        "label": "掌柜",
+        "talkNode": "talk_vendor_tavern_1"
+      }
+    ]
+  },
+  { "id": "county_house", "name": "民房", "region": "涿县城内", "backgroundImage": "county_house" },
+  { "id": "county_casino", "name": "赌场", "region": "涿县城内", "backgroundImage": "county_casino" },
+  { "id": "county_shelter", "name": "乞所", "region": "涿县城内", "backgroundImage": "county_shelter" },
+  { "id": "county_inner", "name": "内城", "region": "涿县城内", "backgroundImage": "county_inner" },
+  { "id": "county_exit", "name": "出城", "region": "涿县城门", "backgroundImage": "county_exit" }
+]

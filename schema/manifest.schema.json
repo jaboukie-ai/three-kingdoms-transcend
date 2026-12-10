@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sanguochuanyuelu.local/schema/manifest.schema.json",
+  "title": "manifest.json（内容包清单）",
+  "description": "《三国穿越录》内容格式 v0.1 的 manifest.json 结构。依据 docs/内容格式v0.1.md §3；若与本文件不一致，以规范为准。",
+  "type": "object",
+  "required": ["formatVersion", "id", "title", "version", "startNode", "variables", "files"],
+  "properties": {
+    "formatVersion": {
+      "const": "0.1",
+      "description": "内容格式版本，v0.1 固定为 \"0.1\""
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "包 id，全局唯一，用于存档与模组识别"
+    },
+    "title": {
+      "type": "string",
+      "description": "标题"
+    },
+    "subtitle": {
+      "type": "string",
+      "description": "副标题"
+    },
+    "version": {
+      "type": "string",
+      "description": "内容包版本（语义化版本）"
+    },
+    "authors": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "作者列表"
+    },
+    "license": {
+      "type": "string",
+      "description": "许可证"
+    },
+    "description": {
+      "type": "string",
+      "description": "给玩家看的简介"
+    },
+    "startNode": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "新游戏进入的第一个节点 id"
+    },
+    "playerCreation": {
+      "$ref": "#/$defs/playerCreation"
+    },
+    "rules": {
+      "$ref": "#/$defs/rules"
+    },
+    "variables": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/variable" },
+      "contains": {
+        "type": "object",
+        "required": ["id"],
+        "properties": { "id": { "const": "player.name" } }
+      },
+      "description": "变量定义表，至少声明 player.name"
+    },
+    "theme": {
+      "$ref": "#/$defs/theme"
+    },
+    "files": {
+      "$ref": "#/$defs/files"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "varId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]*$"
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+      "description": "#RRGGBB 或 #RRGGBBAA"
+    },
+    "playerCreation": {
+      "type": "object",
+      "description": "存在则新游戏先弹出角色创建界面",
+      "properties": {
+        "title": { "type": "string" },
+        "namePrompt": { "type": "string" },
+        "defaultName": { "type": "string" },
+        "genderPrompt": { "type": "string" },
+        "genderOptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "label"],
+            "properties": {
+              "id": { "type": "string" },
+              "label": { "type": "string" }
+            }
+          }
+        },
+        "defaultGender": { "type": "string" }
+      }
+    },
+    "rules": {
+      "type": "object",
+      "description": "数值规则",
+      "properties": {
+        "skillExpPerLevel": {
+          "type": "integer",
+          "description": "每升 1 级所需经验，缺省 10"
+        },
+        "relationMax": {
+          "type": "integer",
+          "description": "熟悉度、友好度上限，缺省 100"
+        },
+        "relationMin": {
+          "type": "integer",
+          "description": "熟悉度、友好度下限，缺省 -100"
+        }
+      }
+    },
+    "variable": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["id", "name", "kind", "start"],
+          "properties": {
+            "id": { "$ref": "#/$defs/varId" },
+            "name": { "type": "string" },
+            "kind": { "const": "number" },
+            "start": { "type": "number" },
+            "min": { "type": "number" },
+            "max": { "type": "number" },
+            "display": { "type": "boolean" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["id", "name", "kind", "start"],
+          "properties": {
+            "id": { "$ref": "#/$defs/varId" },
+            "name": { "type": "string" },
+            "kind": { "const": "string" },
+            "start": { "type": "string" },
+            "display": { "type": "boolean" },
+            "min": false,
+            "max": false
+          },
+          "description": "字符串变量；min / max 仅数值变量可用"
+        }
+      ]
+    },
+    "theme": {
+      "type": "object",
+      "description": "界面主题提示",
+      "required": ["fontFamily"],
+      "properties": {
+        "fontFamily": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "字体族名列表，按顺序取系统里第一个可用的"
+        },
+        "colors": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "accent": { "$ref": "#/$defs/color" },
+            "backgroundTop": { "$ref": "#/$defs/color" },
+            "backgroundBottom": { "$ref": "#/$defs/color" },
+            "panel": { "$ref": "#/$defs/color" },
+            "text": { "$ref": "#/$defs/color" },
+            "muted": { "$ref": "#/$defs/color" }
+          }
+        }
+      }
+    },
+    "files": {
+      "type": "object",
+      "description": "文件清单，五个键全部必需；值为相对路径，以 manifest.files 为准",
+      "required": ["characters", "skills", "items", "locations", "story"],
+      "properties": {
+        "characters": { "type": "string", "minLength": 1 },
+        "skills": { "type": "string", "minLength": 1 },
+        "items": { "type": "string", "minLength": 1 },
+        "locations": { "type": "string", "minLength": 1 },
+        "story": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}
