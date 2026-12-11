@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "note": "通用人物关系动作。只在非剧情对话（点在场人物卡片 → 人物菜单）出现；主线剧情节点里的选项由剧情自己配置，不读这张表。service:true 的服务性角色（医者、酒肆小二）不出现这些选项。",
+  "actions": [
+    {
+      "id": "mentor",
+      "label": "拜师",
+      "order": 10,
+      "minFriendliness": 30,
+      "requiresOppositeGender": false,
+      "single": false,
+      "friendliness": 5,
+      "familiarity": 2,
+      "accept": "既叫一声师父，我便教你。\n学不成，别怪我不留情面。",
+      "refuse": "拜师不是磕个头就完的。\n先让我看看你这人，再说传不传。",
+      "journal": "拜{name}为师。"
+    },
+    {
+      "id": "sworn",
+      "label": "结拜为兄弟",
+      "order": 20,
+      "minFriendliness": 40,
+      "requiresOppositeGender": false,
+      "single": false,
+      "friendliness": 8,
+      "familiarity": 2,
+      "accept": "好。今日你我结为兄弟。\n往后有难同当，有酒同喝。",
+      "refuse": "结拜是要换命的。\n交情还没到，这碗酒先不喝。",
+      "journal": "与{name}结为义兄弟。"
+    },
+    {
+      "id": "adopt",
+      "label": "拜为义父",
+      "order": 30,
+      "minFriendliness": 50,
+      "requiresOppositeGender": false,
+      "single": true,
+      "singleBlockedHint": "已有义父",
+      "friendliness": 10,
+      "familiarity": 3,
+      "accept": "你既开口，我便应了。\n从今往后，我拿你当自家孩儿看。",
+      "refuse": "义父二字，不是随口叫的。\n你我还没到这份上。",
+      "journal": "拜{name}为义父。"
+    },
+    {
+      "id": "betroth",
+      "label": "提亲",
+      "order": 40,
+      "minFriendliness": 60,
+      "requiresOppositeGender": true,
+      "single": true,
+      "singleBlockedHint": "已有婚约",
+      "friendliness": 5,
+      "familiarity": 2,
+      "accept": "……你既认真，我便记下了。\n余下的事，容我慢慢回你。",
+      "refuse": "这话说得太早。\n我与你，还没到谈婚论嫁的地步。",
+      "journal": "向{name}提亲，对方应下了。"
+    }
+  ]
+}

@@ -193,6 +193,24 @@ const careers = loadOptionalList(files.careers);
 const skillCards = loadOptionalList(files.skillCards);
 const memoryTypes = loadOptionalList(files.memoryTypes);
 
+// ---------- 通用人物关系动作表（非剧情对话的人物菜单）----------
+// 老内容包不含这张表时视为空表，人物菜单只剩聊天 / 送礼 / 详情。
+const npcActions = files.npcActions
+  ? (exists(path.join(packDir, files.npcActions)) ? readJson(path.join(packDir, files.npcActions)) : null)
+  : null;
+if (files.npcActions && !npcActions) fail(`manifest.files.npcActions 指向的文件不存在：${files.npcActions}`);
+if (npcActions) {
+  schemaCheck(files.npcActions, npcActions, 'npc-actions.schema.json');
+  if (Array.isArray(npcActions.actions)) {
+    const seenActions = new Set();
+    for (const [i, action] of npcActions.actions.entries()) {
+      if (!action || !action.id) continue;
+      if (seenActions.has(action.id)) issues.push(`${files.npcActions}[${i}] 动作 id "${action.id}" 重复`);
+      seenActions.add(action.id);
+    }
+  }
+}
+
 // ---------- 呈现层词表：场景别名 / 音效 / 画面 / 招牌坐标 ----------
 // 这些是题材相关的东西，属于内容不属于代码；缺文件时运行时用内置默认。
 const presentationPath = path.join(packDir, 'presentation.json');
@@ -1013,6 +1031,7 @@ const pack = { manifest, characters, skills, items, locations, story };
 if (careers.length) pack.careers = careers;
 if (skillCards.length) pack.skillCards = skillCards;
 if (memoryTypes.length) pack.memoryTypes = memoryTypes;
+if (npcActions) pack.npcActions = npcActions;
 if (presentation) pack.presentation = presentation;
 if (worldmap) pack.worldmap = worldmap;
 const banner = `/* 由 tools/build-web-content.mjs 自动生成，请勿手改。\n * 源目录：content/sanguo\n * 生成时间：${new Date().toISOString()}\n */\n`;
@@ -1023,6 +1042,9 @@ fs.writeFileSync(path.join(webDir, 'data', 'sanguo.js'), out, 'utf8');
 const bytes = Buffer.byteLength(out, 'utf8');
 console.log(`[build-web-content] 内容包 ${manifest.id} v${manifest.version}`);
 console.log(`  剧情节点 ${story.length} 个，角色 ${characters.length} 个，技能 ${skills.length} 个，物品 ${items.length} 个，地点 ${locations.length} 个`);
+if (npcActions && Array.isArray(npcActions.actions)) {
+  console.log(`  通用关系动作 ${npcActions.actions.length} 个（人物菜单）`);
+}
 if (careers.length || skillCards.length || memoryTypes.length) {
   console.log(`  NPC 系统：职业 ${careers.length} 个，技能卡 ${skillCards.length} 张，记忆类型 ${memoryTypes.length} 种`);
 }

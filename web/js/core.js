@@ -134,6 +134,8 @@
       careers: mapById(raw.careers),
       skillCards: mapById(raw.skillCards),
       memoryTypes: mapById(raw.memoryTypes),
+      // 通用人物关系动作表（可选）：非剧情对话的人物菜单读它。
+      npcActions: raw.npcActions || null,
       // 呈现层词表（场景别名 / 音效 / 画面 / 招牌坐标）随内容包走，代码里只留兜底默认。
       presentation: raw.presentation || {},
     };
@@ -173,13 +175,49 @@
   /** 宵禁时辰：进不了城、野外遭遇加倍。 */
   const CURFEW_HOURS = new Set([0, 1, 2, 10, 11]);
 
+  /**
+   * 内容里写的“时辰名”（节点 time / setVar time）↔ 时辰编号的锚点。
+   * 剧情与大地图共用同一个钟：写时辰名只是换个说法写 state.hour，
+   * state.time 由 writeHour 派生回标签，两边不会各走一套时间。
+   */
+  const TIME_LABEL_HOURS = { 夜里: 11, 清晨: 3, 上午: 5, 近午: 6, 午后: 7, 傍晚: 9 };
+
+  /** 时辰编号 → 界面上的时段标签（与 TIME_LABEL_HOURS 可往返）。 */
+  function timeOfHour(hour) {
+    const h = ((Math.trunc(Number(hour)) % 12) + 12) % 12;
+    if (h <= 2) return '夜里';
+    if (h <= 4) return '清晨';
+    if (h === 5) return '上午';
+    if (h === 6) return '近午';
+    if (h <= 8) return '午后';
+    if (h === 9) return '傍晚';
+    return '夜里';
+  }
+
+  /** 时辰名 → 时辰编号；不认识的写法返回 null（不拿错标签去改钟）。 */
+  function hourOfTimeLabel(label) {
+    const key = String(label == null ? '' : label).trim();
+    return Object.prototype.hasOwnProperty.call(TIME_LABEL_HOURS, key) ? TIME_LABEL_HOURS[key] : null;
+  }
+
   function writeHour(state, raw) {
     const n = Math.trunc(Number(raw));
     if (!Number.isFinite(n) || n < 0) return false;
     const hour = ((n % 12) + 12) % 12;
     state.hour = hour;
+    // 时段标签是派生值：任何一处改时辰，标签都跟着走，不再各存一份。
+    const label = timeOfHour(hour);
+    state.time = label;
     if (Object.prototype.hasOwnProperty.call(state.vars, 'hour')) state.vars.hour = hour;
+    if (Object.prototype.hasOwnProperty.call(state.vars, 'time')) state.vars.time = label;
     return true;
+  }
+
+  /** 用内容里的时辰名写钟：认得的标签换算成时辰，再由 writeHour 派生标签。 */
+  function writeTimeLabel(state, label) {
+    const hour = hourOfTimeLabel(label);
+    if (hour == null) return false;
+    return writeHour(state, hour);
   }
 
   function hourName(hour) {
@@ -568,6 +606,41 @@
     return { ok: true };
   }
 
+  /**
+   * 读档落点准入：存档停在的节点也得过同一道闸。
+   * 死人在场 / 前提不成立 / 入口地点对不上时，先沿节点自带的 fallback 改道；
+   * 没有兜底或兜底也绕圈，则判定这份档不能直接接着播（不拿旧档把死人拉回现场）。
+   * 只读判断，不改 state；改道由调用方把节点 id 写回存档。
+   */
+  function resolveSaveLanding(pack, state, fromId) {
+    const start = String(fromId || (state && state.currentNode) || '');
+    const seen = new Set();
+    let id = start;
+    for (let hops = 0; hops <= MAX_BRANCH_HOPS; hops += 1) {
+      const node = pack.nodes.get(id);
+      if (!node) {
+        return { ok: false, code: 'missing-node', blockedNode: id, reason: `存档停在已删除的节点 "${id}"，无法读取` };
+      }
+      const gate = checkAdmission(pack, state, { node });
+      if (gate.ok) {
+        return { ok: true, nodeId: id, node, redirectedFrom: id === start ? null : start, reason: gate.reason || '' };
+      }
+      const next = gate.fallback;
+      if (!next || !pack.nodes.has(next) || seen.has(next)) {
+        return {
+          ok: false,
+          code: gate.code || 'blocked',
+          blockedNode: id,
+          dead: gate.dead || [],
+          reason: `${gate.reason}（存档停在这段剧情上，没法接着往下走）`,
+        };
+      }
+      seen.add(id);
+      id = next;
+    }
+    return { ok: false, code: 'fallback-loop', blockedNode: start, reason: '存档落点的兜底出口互相绕圈，无法读取' };
+  }
+
   /** 新开一局：变量取定义初值，技能全 0；天数从 vars.day 初值落到 state.day。 */
   function newState(pack, playerName, genderId) {
     const vars = {};
@@ -656,6 +729,14 @@
     if (Object.prototype.hasOwnProperty.call(cond, 'flag')) {
       const expected = cond.value !== false;
       return (state.flags[cond.flag] || false) === expected;
+    }
+
+    // 掷骰：按概率成立（0–1）。每次判定重新掷，给赌局这类真随机分支用。
+    if (Object.prototype.hasOwnProperty.call(cond, 'chance')) {
+      const p = Number(cond.chance);
+      if (!Number.isFinite(p) || p <= 0) return false;
+      if (p >= 1) return true;
+      return Math.random() < p;
     }
 
     /* ---- 世界状态条件：生死 / 事件 / 事实 / 阶段 / 地点 ---- */
@@ -853,15 +934,18 @@
   }
 
   /**
-   * 执行效果。返回 { changed, notices, logs }，由界面决定怎么显示。
+   * 执行效果。返回 { changed, notices, logs, error }，由界面决定怎么显示。
    * notices: { text, important }；logs: { kind, text }。
+   * error 不为空时，这一组效果整份作废（调用方在草稿上跑，直接丢弃草稿即可），
+   * 典型就是“选项靠一张技能卡成事，卡没用成”：奖励、扣料、跳转都不算数。
    */
   function applyEffects(pack, state, effects, depth) {
     const notices = [];
     const logs = [];
     let changed = false;
+    let failure = null;
     // 卡里再嵌 useCard 会套娃；构建期已禁止，这里再兜一层，坏内容也不会把运行打穿。
-    if ((depth || 0) > 4) return { changed: false, notices, logs };
+    if ((depth || 0) > 4) return { changed: false, notices, logs, error: null };
     const notice = (text, important) => notices.push({ text, important: !!important });
     const log = (kind, text) => logs.push({ kind, text });
     const render = (text) =>
@@ -887,6 +971,13 @@
             if (!writeHour(state, value)) break;
             changed = true;
             notice(`${def.name}：${hourName(state.hour)}`, false);
+            break;
+          }
+          // time 是时辰名的兼容写法：也走同一只钟，不另存一份能跟 hour 打架的标签。
+          if (fx.name === 'time') {
+            if (!writeTimeLabel(state, value)) break;
+            changed = true;
+            notice(`${def.name}：${timeOfHour(state.hour)}`, false);
             break;
           }
           state.vars[fx.name] = value;
@@ -1128,12 +1219,21 @@
           break;
         }
         // 技能卡：使用。先过场景/权限/资源三把锁，再扣消耗、走卡上写明的效果。
+        // 用不出就是“这手做不成”：整组效果作废（由调用方回滚），不发奖也不跳成功节点。
         case 'useCard': {
           const card = pack.skillCards && pack.skillCards.get(fx.id);
-          if (!card) break;
+          if (!card) {
+            failure = { code: 'card-missing', card: fx.id || '', message: '这张技能卡不在内容包里，这一手做不成。' };
+            break;
+          }
           const usable = cardUsability(pack, state, fx.id, { location: fx.location });
           if (!usable.ok) {
-            notice(`【${card.name}】用不出：${usable.reasons[0]}`, true);
+            failure = {
+              code: 'card-unusable',
+              card: fx.id,
+              missing: usable.missing,
+              message: `【${card.name}】用不出（${usable.reasons.join('；')}），这一手做不成。`,
+            };
             break;
           }
           const res = card.resource;
@@ -1145,6 +1245,10 @@
           }
           changed = true;
           const inner = applyEffects(pack, state, card.effects || [], (depth || 0) + 1);
+          if (inner.error) {
+            failure = inner.error;
+            break;
+          }
           for (const n of inner.notices) notice(`【${card.name}】${n.text}`, n.important);
           for (const l of inner.logs) logs.push(l);
           if (inner.changed) changed = true;
@@ -1190,8 +1294,9 @@
         default:
           break;
       }
+      if (failure) break; // 卡没用成：后面的奖励/扣料一律不再执行
     }
-    return { changed, notices, logs };
+    return { changed, notices, logs, error: failure };
   }
 
   /**
@@ -1242,6 +1347,97 @@
         return a.idx - b.idx;
       })
       .map((x) => x.entry);
+  }
+
+
+  /* ---------------------------------------------------------------
+   * 通用人物关系动作（拜师 / 结拜 / 义父 / 提亲）
+   * 只在“非剧情对话”的人物菜单里读这张表；主线剧情节点的选项由内容自己配置。
+   * 名分记成 bond_<动作 id>_<角色 id> 的 flag，随存档走，不另立结构。
+   * --------------------------------------------------------------- */
+
+  function npcActionDefs(pack) {
+    const table = pack && pack.npcActions;
+    const list = table && Array.isArray(table.actions) ? table.actions : [];
+    return list
+      .filter((a) => a && a.id)
+      .slice()
+      .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+  }
+
+  function npcBondFlag(actionId, charId) {
+    return `bond_${actionId}_${charId}`;
+  }
+
+  function npcBondsOf(pack, state, charId) {
+    const id = canonicalChar(pack, charId);
+    if (!id) return [];
+    return npcActionDefs(pack)
+      .filter((a) => !!state.flags[npcBondFlag(a.id, id)])
+      .map((a) => ({ id: a.id, label: a.label }));
+  }
+
+  /** 把动作文本里的 {name} 换成对方姓名，其余占位交给现有模板渲染。 */
+  function renderNpcActionText(pack, state, text, charId) {
+    const name = charName(pack, state, charId);
+    return renderTemplate(String(text || '').replace(/\{name\}/g, name), (key) =>
+      Object.prototype.hasOwnProperty.call(state.vars, key) ? formatValue(state.vars[key]) : null
+    );
+  }
+
+  /**
+   * 某在场人物此刻可走的通用关系动作。
+   * 服务性角色、死人一律不给；已成的名分标 done（界面隐藏）；
+   * 好感不足不算“禁选”，而是照样能开口、由对方婉拒。
+   */
+  function npcActionOffers(pack, state, entry) {
+    if (!entry || !entry.char) return [];
+    const id = canonicalChar(pack, entry.char);
+    const def = pack.characters.get(entry.char) || (id ? pack.characters.get(id) : null);
+    if (!id || !def || def.service) return [];
+    if (!characterIsAlive(state, id)) return [];
+
+    const playerGender = state.vars['player.gender'];
+    const friendliness = relationOf(state, id, 'friendliness');
+    const flags = state.flags || {};
+    return npcActionDefs(pack).map((action) => {
+      const done = !!flags[npcBondFlag(action.id, id)];
+      const min = Number(action.minFriendliness) || 0;
+      let disabledReason = '';
+      if (action.requiresOppositeGender) {
+        if (!def.gender || !playerGender || def.gender === playerGender) disabledReason = '须为异性';
+      }
+      if (!disabledReason && action.single) {
+        const prefix = `bond_${action.id}_`;
+        const taken = Object.keys(flags).some((f) => f.indexOf(prefix) === 0 && f !== npcBondFlag(action.id, id));
+        if (taken) disabledReason = action.singleBlockedHint || '已有名分';
+      }
+      return {
+        action,
+        done,
+        friendliness,
+        minFriendliness: min,
+        requirementMet: friendliness >= min,
+        disabledReason,
+        canTry: !done && !disabledReason,
+      };
+    });
+  }
+
+  /** 答应后的效果：加关系、记名分、写日志；不动 identity，免得盖掉职业与主线身份。 */
+  function npcActionEffects(pack, state, action, charId) {
+    const id = canonicalChar(pack, charId);
+    const effects = [];
+    const friendliness = Number(action.friendliness) || 0;
+    const familiarity = Number(action.familiarity) || 0;
+    if (friendliness || familiarity) {
+      effects.push({ op: 'addRelation', char: id, friendliness, familiarity });
+    }
+    effects.push({ op: 'setFlag', name: npcBondFlag(action.id, id) });
+    if (action.journal) {
+      effects.push({ op: 'journal', text: renderNpcActionText(pack, state, action.journal, id) });
+    }
+    return effects;
   }
 
   /** 合并某在场项的礼物配置：角色 gifts 打底，在场项 gifts 按 item 覆盖（规格 §2.5）。 */
@@ -1297,16 +1493,20 @@
         ensureWorld(state).progress.nodeId = node.id;
         if (node.chapter != null) state.chapter = node.chapter;
         if (node.location != null) state.location = node.location;
-        if (node.time != null) state.time = node.time;
+        if (node.time != null) writeTimeLabel(state, node.time);
+        if (node.hour != null) writeHour(state, node.hour);
         // 节点的 day 是“至少第几日”：休息过、走远了再撞见旧章节，时间也不倒流。
         if (node.day != null) writeDayForward(state, node.day);
-        if (node.hour != null) writeHour(state, node.hour);
         if (node.stage) reachStage(pack, state, node.stage);
         if (!state.visited.includes(node.id)) state.visited.push(node.id);
       }
 
       if (node.onEnter.length) {
         const applied = applyEffects(pack, state, node.onEnter);
+        // 进入节点的效果里如果有“卡用不出”之类硬失败，整条路由作废（不写状态）。
+        if (applied.error) {
+          return { ok: false, error: applied.error.message, code: applied.error.code, blockedNode: node.id };
+        }
         notices.push(...applied.notices);
         logs.push(...applied.logs);
         changed = changed || applied.changed;
@@ -1512,7 +1712,12 @@
         if (applied) {
           if (applied.notices) notices.push(...applied.notices);
           if (applied.logs) logs.push(...applied.logs);
-          if (applied.error) return { ok: false, error: applied.error, code: applied.code || 'blocked' };
+          if (applied.error) {
+            // 效果里报上来的 error 可以是短句，也可以是 {code,message}：统一成给玩家看的句子。
+            const message = typeof applied.error === 'string' ? applied.error : applied.error.message || '这一步做不成。';
+            const code = applied.code || (typeof applied.error === 'object' && applied.error.code) || 'blocked';
+            return { ok: false, error: message, code };
+          }
         }
       }
 
@@ -1674,12 +1879,18 @@
           delete draft.pendingResult; // 结果页也不必再展示：奖励已随这次提交发过一次
           const merged = { notices: [], logs: [], changed: false };
           const collect = (r) => {
+            if (r.error) {
+              merged.error = r.error.message;
+              merged.code = r.error.code;
+              return false;
+            }
             merged.notices.push(...r.notices);
             merged.logs.push(...r.logs);
             merged.changed = merged.changed || r.changed;
+            return true;
           };
           if (txn.correct && txn.skill && this.pack.skills.has(txn.skill)) {
-            collect(applyEffects(this.pack, draft, [{ op: 'addSkillExp', skill: txn.skill, amount: 1 }]));
+            if (!collect(applyEffects(this.pack, draft, [{ op: 'addSkillExp', skill: txn.skill, amount: 1 }]))) return merged;
           }
           collect(applyEffects(this.pack, draft, txn.outcome.effects || []));
           return merged;
@@ -1824,11 +2035,28 @@
     restoreTo(nodeId) {
       const node = this.pack.nodes.get(nodeId);
       if (!node) return false;
+      // 读档 / 告辞回主线也要过准入：落点有死人、前提不成立、入口地点不对，
+      // 先沿 fallback 改道（跟正常跳转同一口径），没路可走就不恢复。
+      const landing = resolveSaveLanding(this.pack, this.state, node.id);
+      if (!landing.ok) {
+        this.emit('blocked', landing.reason);
+        return false;
+      }
+      return this._restoreToNode(landing.node, landing.redirectedFrom);
+    }
+
+    /** restoreTo 的实现主体：落点已经过准入，这里只负责把游标与待结算状态摆回去。 */
+    _restoreToNode(node, redirectedFrom) {
       this._pendingChallenge = null;
       this.current = node;
       // 状态里的 currentNode 必须跟画面一致，否则读档 / ?shot= 深链之后
       // 再存档会把「上一个节点」写进去，读回来就停在错误位置。
       this.state.currentNode = node.id;
+      if (redirectedFrom) {
+        if (node.chapter != null) this.state.chapter = node.chapter;
+        if (node.location != null) this.state.location = node.location;
+        this.emit('redirected', { from: redirectedFrom, to: node.id });
+      }
       this.ended = !!node.ending;
 
       const pending = this.state.pendingChallenge;
@@ -1933,6 +2161,46 @@
       return { ok: true, gift, item: itemId, char: entry.char, effects, result };
     }
 
+    /** 非剧情对话的人物菜单：这一刻能提的通用关系动作（界面只读）。 */
+    npcActions(entry) {
+      return npcActionOffers(this.pack, this.state, entry);
+    }
+
+    /**
+     * 在人物菜单里提一桩通用关系动作（拜师 / 结拜 / 义父 / 提亲）。
+     * 好感够：答应并写关系、名分、日志；不够：对方婉拒，状态一点不动。
+     * 返回 { ok, accepted, line, notices, ... }，失败时带 reason。
+     */
+    performNpcAction(entry, actionId) {
+      if (!entry || !entry.char) return { ok: false, reason: '没有可提亲事的对象' };
+      const id = canonicalChar(this.pack, entry.char);
+      if (!id || !characterIsAlive(this.state, id)) {
+        return { ok: false, reason: `${charName(this.pack, this.state, id || entry.char)}已经不在人世。` };
+      }
+      const offer = this.npcActions(entry).find((o) => o.action.id === actionId);
+      if (!offer) return { ok: false, reason: '这个人物没有这条交情可走。' };
+      if (offer.done) return { ok: false, reason: '你们之间已经有这层名分了。' };
+      if (offer.disabledReason) return { ok: false, reason: offer.disabledReason };
+
+      let notices = [];
+      if (offer.requirementMet) {
+        const res = this.apply(npcActionEffects(this.pack, this.state, offer.action, id));
+        if (res.error) return { ok: false, reason: res.error, code: res.code };
+        notices = res.notices;
+      }
+      return {
+        ok: true,
+        accepted: offer.requirementMet,
+        action: offer.action,
+        char: id,
+        name: charName(this.pack, this.state, id),
+        line: renderNpcActionText(this.pack, this.state, offer.requirementMet ? offer.action.accept : offer.action.refuse, id),
+        friendliness: relationOf(this.state, id, 'friendliness'),
+        minFriendliness: offer.minFriendliness,
+        notices,
+      };
+    }
+
     addLog(kind, text) {
       const entry = { kind, text };
       this.state.log.push(entry);
@@ -1948,6 +2216,8 @@
       const logs = [];
       const res = this.mutate((draft) => {
         const r = applyEffects(this.pack, draft, effects || []);
+        // 卡用不出这类硬失败：草稿直接丢弃，日志也不写。
+        if (r.error) return { error: r.error.message, code: r.error.code };
         notices.push(...r.notices);
         logs.push(...r.logs);
         for (const l of r.logs) draft.log.push(l);
@@ -2018,6 +2288,10 @@
           const r = this.giveGift(a.entry, a.item);
           return r.ok ? { ok: true, result: r } : fail(r.reason, r.code);
         }
+        case 'npcAction': {
+          const r = this.performNpcAction(a.entry, a.action);
+          return r.ok ? { ok: true, result: r } : fail(r.reason, r.code);
+        }
         case 'endVisit':
           this.endVisit();
           return { ok: true };
@@ -2053,6 +2327,64 @@
     if (!Object.prototype.hasOwnProperty.call(table, String(fromVersion))) return null;
     const rule = table[String(fromVersion)];
     return isRecord(rule) ? rule : null;
+  }
+
+  /**
+   * 旧档里“人物事实”的补记规则：manifest.legacyFacts 打底，
+   * 再并上所有 saveMigrations.*.characterFacts（老内容版本升上来同一套）。
+   * 跟版本号无关：一份旧档只要没有对应人物的生死记录，就该按旧线索补上，
+   * 否则“谁已经死了”会漏记，读档后死人又被拉回现场。
+   */
+  function legacyFactRules(pack) {
+    const out = {};
+    const manifest = pack && pack.manifest;
+    if (!manifest) return out;
+    if (isRecord(manifest.legacyFacts)) {
+      for (const [charId, rule] of Object.entries(manifest.legacyFacts)) {
+        if (isRecord(rule)) out[charId] = rule;
+      }
+    }
+    const table = manifest.saveMigrations;
+    if (isRecord(table)) {
+      for (const rule of Object.values(table)) {
+        if (!isRecord(rule) || !isRecord(rule.characterFacts)) continue;
+        for (const [charId, facts] of Object.entries(rule.characterFacts)) {
+          if (!isRecord(facts)) continue;
+          // 版本规则更具体，后写覆盖公共 legacyFacts 的同名字段。
+          out[charId] = Object.assign({}, out[charId] || {}, facts);
+        }
+      }
+    }
+    return out;
+  }
+
+  /**
+   * 把旧档里的 flag 线索补成统一生死记录。
+   * 只处理“还没这条记录”的人物：已记过生死的一根手指不动，死了的更不会被写活。
+   * @returns {{applied: string[], skipped: string[]}}
+   */
+  function applyLegacyFacts(pack, state) {
+    const rules = legacyFactRules(pack);
+    const applied = [];
+    const skipped = [];
+    const world = ensureWorld(state);
+    for (const [charId, rule] of Object.entries(rules)) {
+      const id = canonicalChar(pack, charId);
+      if (!id) continue;
+      if (world.characters[id]) {
+        skipped.push(id);
+        continue;
+      }
+      const opts = { cause: rule.cause || 'legacy', event: rule.event, text: rule.text };
+      if (rule.deadIfFlag && state.flags && state.flags[rule.deadIfFlag]) {
+        if (markCharacterDead(pack, state, charId, opts)) applied.push(id);
+      } else if (rule.aliveIfFlag && state.flags && state.flags[rule.aliveIfFlag]) {
+        if (markCharacterAlive(pack, state, charId, opts)) applied.push(id);
+      } else {
+        skipped.push(id);
+      }
+    }
+    return { applied, skipped };
   }
 
   /** 嵌套字段逐个校验：坏一处就整档拒绝，别把半坏的状态读进运行时。 */
@@ -2096,6 +2428,16 @@
         if (m[key] != null && !Array.isArray(m[key])) return `存档大地图字段「${key}」损坏，无法读取`;
       }
       if (m.node != null && typeof m.node !== 'string') return '存档大地图所在地损坏，无法读取';
+      // 各城货源：库存随存档走，坏数据（非数字 / 负数）不接。
+      if (m.markets != null) {
+        if (!isRecord(m.markets)) return '存档大地图集市库存（mapState.markets）损坏，无法读取';
+        for (const [cityId, book] of Object.entries(m.markets)) {
+          if (!isRecord(book)) return `存档集市库存「${cityId}」损坏，无法读取`;
+          for (const [item, stock] of Object.entries(book)) {
+            if (!isFiniteNumber(stock) || stock < 0) return `存档集市库存「${cityId}.${item}」损坏，无法读取`;
+          }
+        }
+      }
     }
     // NPC / 身份系统字段（V2.1）：只校验存在的，缺失由 ensureNpcState 补齐。
     if (state.tags != null && !isRecord(state.tags)) return '存档行为标签（tags）损坏，无法读取';
@@ -2228,12 +2570,17 @@
     if (state.day !== null && (typeof state.day !== 'number' || !Number.isFinite(state.day) || state.day <= 0)) {
       return '存档天数数据损坏，无法读取';
     }
+    if (state.hour != null && (typeof state.hour !== 'number' || !Number.isFinite(state.hour))) {
+      return '存档时辰数据损坏，无法读取';
+    }
 
     // 内容版本放在结构之后判：一份坏档先报“哪里坏了”，再谈版本，别拿版本盖住真正的问题。
-    if (!gotPack) {
+    // 最早那版 web（formatVersion "1"）的档没有 packVersion：结构已经全过，按同包处理，
+    // 再由 legacyFacts / ensure* 把缺的世界状态、时辰、生死补上——不能因为缺版本号就整份丢掉。
+    if (!gotPack && !legacyFormat) {
       return `存档缺少内容包版本，无法判断是否可迁移（当前内容包 v${expectedPack || '未知'}）`;
     }
-    if (gotPack !== expectedPack) {
+    if (gotPack && gotPack !== expectedPack) {
       const rule = migrationRuleFor(pack, gotPack);
       if (!rule) {
         return `存档内容包版本不兼容（存档 v${gotPack}，当前 v${expectedPack || '未知'}），且没有可选用的迁移规则，无法读取`;
@@ -2261,25 +2608,38 @@
     ensureNpcState(state);
     // 世界状态同理：老档没有 world 就从零补，已有的一根手指都不动。
     ensureWorld(state);
+    // 时辰只有 state.hour 一个权威：旧档只存了“上午”这种标签时按标签还原，
+    // 两者都有时以 hour 为准把标签写回一致，免得剧情与地图各走一套时间。
+    if (state.hour == null) {
+      const byLabel = hourOfTimeLabel(state.time);
+      writeHour(state, byLabel == null ? 4 : byLabel);
+    } else {
+      writeHour(state, state.hour);
+    }
     if (state.pendingChallenge === undefined) state.pendingChallenge = null;
     if (state.pendingResult === undefined) state.pendingResult = null;
 
     // 迁移规则里声明的人物事实：把旧档的 flag 补成统一的生死记录，
     // 这样“匿名/实名”两条旧线索落到同一个角色 id 上。
-    if (migration && isRecord(migration.characterFacts)) {
-      for (const [charId, rule] of Object.entries(migration.characterFacts)) {
-        if (!isRecord(rule)) continue;
-        if (rule.deadIfFlag && state.flags[rule.deadIfFlag]) {
-          markCharacterDead(pack, state, charId, { cause: rule.cause || 'legacy', text: rule.text, event: rule.event });
-        } else if (rule.aliveIfFlag && state.flags[rule.aliveIfFlag]) {
-          markCharacterAlive(pack, state, charId, { cause: rule.cause || 'legacy' });
-        }
-      }
-    }
+    // 注意这里不吃 version 条件：旧档只要没有该人物的生死记录就补，
+    // 否则同一份内容跨了两版、或版本被改写过，死者会被漏记。
+    applyLegacyFacts(pack, state);
 
     // 迁移完才检查落点：改名映射之后仍然找不到，说明这份档真的读不了。
     if (!pack.nodes.has(state.currentNode)) {
       return `存档停在已删除的节点 "${state.currentNode}"，无法读取`;
+    }
+
+    // 落点也得过剧情准入：死人已在场、前提不成立、入口地点不对，
+    // 先沿节点自带 fallback 改道；没有命路宁可不读，也不把死人拉回现场。
+    const landing = resolveSaveLanding(pack, state, state.currentNode);
+    if (!landing.ok) return landing.reason;
+    if (landing.redirectedFrom) {
+      state.currentNode = landing.nodeId;
+      const node = landing.node;
+      if (node.chapter != null) state.chapter = node.chapter;
+      if (node.location != null) state.location = node.location;
+      data.__landing = { from: landing.redirectedFrom, to: landing.nodeId, reason: landing.reason || '' };
     }
 
     if (legacyFormat) data.formatVersion = SUPPORTED_FORMAT_VERSION;
@@ -2293,6 +2653,10 @@
   SG.newState = newState;
   SG.writeDay = writeDay;
   SG.writeHour = writeHour;
+  SG.writeTimeLabel = writeTimeLabel;
+  SG.hourOfTimeLabel = hourOfTimeLabel;
+  SG.timeOfHour = timeOfHour;
+  SG.TIME_LABEL_HOURS = TIME_LABEL_HOURS;
   SG.advanceHours = advanceHours;
   SG.hourName = hourName;
   SG.timeLabel = timeLabel;
@@ -2309,7 +2673,12 @@
   SG.playerNameOf = playerNameOf;
   SG.presentList = presentList;
   SG.giftsFor = giftsFor;
+  SG.npcActionOffers = npcActionOffers;
+  SG.npcBondsOf = npcBondsOf;
   SG.validateSave = validateSave;
+  SG.resolveSaveLanding = resolveSaveLanding;
+  SG.applyLegacyFacts = applyLegacyFacts;
+  SG.legacyFactRules = legacyFactRules;
   SG.StoryEngine = StoryEngine;
   SG.MAX_BRANCH_HOPS = MAX_BRANCH_HOPS;
   // 统一世界状态（V1）：生死、事实、履历、进度、准入

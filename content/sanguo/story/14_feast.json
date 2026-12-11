@@ -1,0 +1,293 @@
+[
+  {
+    "id": "feast_call",
+    "chapter": "第二日·夜宴",
+    "location": "tavern",
+    "day": 2,
+    "time": "傍晚",
+    "stage": "day2",
+    "text": "天擦黑，庄上点起灯来。\n\n张飞把一坛酒墩在桌上：「今日见了血，该喝一场。几个乡里，我一并请了。」",
+    "next": "feast_guests"
+  },
+  {
+    "id": "feast_guests",
+    "location": "tavern",
+    "text": "先到的是个瘦长汉子，进门先笑。\n\n「简雍，字宪和。」张飞拍他肩，「俺们涿郡的老相识，一张嘴比刀还快。」",
+    "next": "feast_deran"
+  },
+  {
+    "id": "feast_deran",
+    "location": "tavern",
+    "text": "后脚进来一个后生，衣冠齐整，先向席上拱手。\n\n「刘德然，涿郡刘家的。」",
+    "branches": [
+      {
+        "if": {
+          "alive": "liubei"
+        },
+        "goto": "feast_deran_alive"
+      }
+    ],
+    "next": "feast_deran_dead"
+  },
+  {
+    "id": "feast_deran_alive",
+    "location": "tavern",
+    "speaker": "liubei",
+    "text": "德然与备同宗。小时候同在一处读书，他背书比备快。",
+    "next": "feast_seat"
+  },
+  {
+    "id": "feast_deran_dead",
+    "location": "tavern",
+    "text": "「刘家的后生，俺庄上的酒他从小喝到大。」\n\n那后生朝你拱了拱手，在末席坐了。",
+    "next": "feast_seat"
+  },
+  {
+    "id": "feast_seat",
+    "location": "tavern",
+    "text": "酒过三巡，简雍把杯子转了半圈。\n\n「光喝酒，可惜了这灯。」\n\n张飞一拍桌子：「对！一人一句诗，接不上的罚酒！」",
+    "choices": [
+      {
+        "id": "poem",
+        "text": "接这一场",
+        "hint": "一人一句，接到你为止",
+        "goto": "feast_poem_1"
+      },
+      {
+        "id": "drink",
+        "text": "只喝酒",
+        "hint": "不逞这个能",
+        "effects": [
+          {
+            "op": "addSkillExp",
+            "skill": "jiuliang",
+            "amount": 3
+          },
+          {
+            "op": "addRelation",
+            "char": "zhangfei",
+            "familiarity": 5,
+            "friendliness": 5
+          },
+          {
+            "op": "addRelation",
+            "char": "jianyong",
+            "familiarity": 5
+          },
+          {
+            "op": "journal",
+            "text": "在张飞庄上的宴席只喝酒，没有接诗。"
+          }
+        ],
+        "goto": "feast_drink"
+      }
+    ]
+  },
+  {
+    "id": "feast_poem_1",
+    "location": "tavern",
+    "challenge": {
+      "type": "quiz",
+      "title": "席上接诗·第一句",
+      "skill": "biancai",
+      "prompt": "简雍：呦呦鹿鸣，食野之苹。",
+      "options": [
+        "我有嘉宾，鼓瑟吹笙",
+        "我有旨酒，以燕乐嘉宾之心",
+        "既见君子，云胡不喜",
+        "所谓伊人，在水一方"
+      ],
+      "answer": 0,
+      "success": {
+        "text": "你接得干脆。简雍点头：「《小雅·鹿鸣》。接得干净。」",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "jianyong",
+            "familiarity": 10,
+            "friendliness": 10
+          },
+          {
+            "op": "addSkillExp",
+            "skill": "biancai",
+            "amount": 2
+          },
+          {
+            "op": "addVar",
+            "name": "prestige",
+            "amount": 3
+          }
+        ],
+        "goto": "feast_poem_2"
+      },
+      "failure": {
+        "text": "简雍笑：「罚酒。」\n\n张飞把你的碗满上，一点没手软。",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "jianyong",
+            "familiarity": 5,
+            "friendliness": 3
+          },
+          {
+            "op": "addSkillExp",
+            "skill": "jiuliang",
+            "amount": 1
+          }
+        ],
+        "goto": "feast_poem_2"
+      }
+    },
+    "text": "简雍先起。他把酒樽一放，念得很慢。"
+  },
+  {
+    "id": "feast_poem_2",
+    "location": "tavern",
+    "challenge": {
+      "type": "quiz",
+      "title": "席上接诗·第二句",
+      "skill": "biancai",
+      "prompt": "刘德然：昔我往矣，杨柳依依。",
+      "options": [
+        "今我来思，雨雪霏霏",
+        "行道迟迟，载渴载饥",
+        "王于兴师，修我戈矛",
+        "之子于归，远送于野"
+      ],
+      "answer": 0,
+      "success": {
+        "text": "「今我来思，雨雪霏霏。」\n\n刘德然眼睛亮了一下：「你也读过《采薇》？」",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "liuderan",
+            "familiarity": 10,
+            "friendliness": 10
+          },
+          {
+            "op": "addSkillExp",
+            "skill": "biancai",
+            "amount": 2
+          },
+          {
+            "op": "addVar",
+            "name": "prestige",
+            "amount": 3
+          }
+        ],
+        "goto": "feast_poem_3"
+      },
+      "failure": {
+        "text": "刘德然替你解围：「是我这句子生僻。」\n\n酒还是罚了。",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "liuderan",
+            "familiarity": 5,
+            "friendliness": 3
+          },
+          {
+            "op": "addSkillExp",
+            "skill": "jiuliang",
+            "amount": 1
+          }
+        ],
+        "goto": "feast_poem_3"
+      }
+    },
+    "text": "轮到刘德然。他想了想，念起《采薇》。"
+  },
+  {
+    "id": "feast_poem_3",
+    "location": "tavern",
+    "challenge": {
+      "type": "quiz",
+      "title": "席上接诗·第三句",
+      "skill": "biancai",
+      "prompt": "张飞：死生契阔，与子成说。",
+      "options": [
+        "执子之手，与子偕老",
+        "于嗟阔兮，不我活兮",
+        "不我以归，忧心有忡",
+        "宴尔新婚，如兄如弟"
+      ],
+      "answer": 0,
+      "success": {
+        "text": "满席静了一瞬，随即笑起来。\n\n张飞把碗底朝天：「好！就这句好！」",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "zhangfei",
+            "familiarity": 5,
+            "friendliness": 10
+          },
+          {
+            "op": "addRelation",
+            "char": "jianyong",
+            "familiarity": 5,
+            "friendliness": 5
+          },
+          {
+            "op": "addRelation",
+            "char": "liuderan",
+            "familiarity": 5,
+            "friendliness": 5
+          },
+          {
+            "op": "addVar",
+            "name": "prestige",
+            "amount": 5
+          },
+          {
+            "op": "setFlag",
+            "name": "feast_poem_clear"
+          },
+          {
+            "op": "journal",
+            "text": "在张飞庄上的宴席接下三人起的诗，一句没错。"
+          }
+        ],
+        "goto": "feast_wrap"
+      },
+      "failure": {
+        "text": "你把下句念歪了。张飞乐得直拍桌子：「罚！罚！」\n\n简雍把酒推过来：「《邶风·击鼓》，记着。」",
+        "effects": [
+          {
+            "op": "addRelation",
+            "char": "zhangfei",
+            "familiarity": 5
+          },
+          {
+            "op": "addRelation",
+            "char": "jianyong",
+            "familiarity": 5
+          },
+          {
+            "op": "addSkillExp",
+            "skill": "jiuliang",
+            "amount": 1
+          },
+          {
+            "op": "journal",
+            "text": "在张飞庄上的宴席接诗，末一句接错了，罚了酒。"
+          }
+        ],
+        "goto": "feast_wrap"
+      }
+    },
+    "text": "张飞把袖子一挽：「俺也来一句！」"
+  },
+  {
+    "id": "feast_drink",
+    "location": "tavern",
+    "text": "你把酒碗一推，只作听客。\n\n简雍也不勉强，转头与刘德然对了两句。灯火把影子拉得很长。",
+    "next": "feast_wrap"
+  },
+  {
+    "id": "feast_wrap",
+    "location": "tavern",
+    "time": "夜里",
+    "text": "夜渐渐深了。简雍先辞，说改日再来叨扰一场。\n\n刘德然走到门口，回头朝你一拱手：「后生，有意思。」",
+    "next": "day3_start"
+  }
+]

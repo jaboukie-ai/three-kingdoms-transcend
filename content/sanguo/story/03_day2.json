@@ -98,7 +98,7 @@
     "speaker": "liubei",
     "text": "翼德，这位壮士前日救过我的命。只在医馆配药的工夫，人便走了。\n\n不想今日又遇见。",
     "onEnter": [
-      { "op": "addRelation", "char": "zhangfei", "familiarity": 15, "friendliness": 10 },
+      { "op": "addRelation", "char": "zhangfei", "familiarity": 15, "friendliness": 20 },
       { "op": "journal", "text": "刘备在榜下向张飞提起了你。" }
     ],
     "next": "day2_zf3"
@@ -136,12 +136,12 @@
     "id": "day2_help_done",
     "location": "tavern",
     "text": "你蹲下去，按那天医者的手法把布带扎紧。血止住了。庄客疼得龇牙，却连声道谢。\n\n张飞在旁边看着，没说话，拍了拍你的肩。",
-    "next": "day3_start"
+    "next": "feast_call"
   },
   {
     "id": "day2_watch",
     "location": "tavern",
     "text": "你站在一边。庄客们七手八脚把人抬了进去。\n\n张飞摆摆手：「不碍事。走。」",
-    "next": "day3_start"
+    "next": "feast_call"
   }
 ]

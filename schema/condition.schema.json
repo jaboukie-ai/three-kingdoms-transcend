@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://sanguochuanyuelu.local/schema/condition.schema.json",
   "title": "条件（condition）",
-  "description": "《三国穿越录》内容格式 v0.1 的条件对象（docs/内容格式v0.1.md §6）。条件是一个 JSON 对象，十四种写法只能用一种，未列出的键不合法；var / rel 条件只能带一个比较键 gte/gt/lte/lt/eq/ne，其中 gt/gte/lt/lte 的比较值必须是数字。世界状态条件（alive / dead / event / noEvent / fact / stage / at）读的是统一世界状态，不看剧情走到哪。若与本文件不一致，以规范为准。",
+  "description": "《三国穿越录》内容格式 v0.1 的条件对象（docs/内容格式v0.1.md §6）。条件是一个 JSON 对象，十五种写法只能用一种，未列出的键不合法；var / rel 条件只能带一个比较键 gte/gt/lte/lt/eq/ne，其中 gt/gte/lt/lte 的比较值必须是数字。世界状态条件（alive / dead / event / noEvent / fact / stage / at）读的是统一世界状态，不看剧情走到哪。若与本文件不一致，以规范为准。",
   "type": "object",
   "oneOf": [
     {
@@ -13,6 +13,9 @@
     },
     {
       "$ref": "#/$defs/not"
+    },
+    {
+      "$ref": "#/$defs/chance"
     },
     {
       "$ref": "#/$defs/flag"
@@ -600,6 +603,21 @@
         "usable": {
           "type": "boolean",
           "description": "true（缺省行为：只判拥有）；true 时判此刻可用，false 判此刻不可用"
+        }
+      }
+    },
+    "chance": {
+      "description": "掷骰：按概率成立（0–1），每次判定重新掷。赌局这类真随机分支用它；给 0 或 1 就是必假/必真。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "chance"
+      ],
+      "properties": {
+        "chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     }

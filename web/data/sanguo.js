@@ -1,6 +1,6 @@
 /* 由 tools/build-web-content.mjs 自动生成，请勿手改。
  * 源目录：content/sanguo
- * 生成时间：2026-12-11T04:19:58.122Z
+ * 生成时间：2026-12-11T08:12:58.022Z
  */
 window.SG_CONTENT_PACKS = window.SG_CONTENT_PACKS || {};
 window.SG_CONTENT_PACKS.sanguo = {
@@ -9,7 +9,7 @@ window.SG_CONTENT_PACKS.sanguo = {
     "id": "sanguo",
     "title": "三国穿越录",
     "subtitle": "序章·涿郡三日（Demo）",
-    "version": "0.4.0",
+    "version": "0.5.1",
     "authors": [
       "《三国穿越录》项目组"
     ],
@@ -36,6 +36,21 @@ window.SG_CONTENT_PACKS.sanguo = {
             "text": "那个买鞋汉子没能熬过去。你亲手埋了他。"
           }
         }
+      },
+      "0.4.0": {
+        "note": "0.5.0 起人物菜单增加通用关系动作（拜师/结拜/义父/提亲），序章「拜为义父」改为好感判定；旧档结构不变，可继续。"
+      },
+      "0.5.0": {
+        "note": "0.5.1 起第二日「庄客受伤」之后新增张飞庄夜宴与席上接诗（feast_* 节点），节点结构未变，旧档可继续。"
+      }
+    },
+    "legacyFacts": {
+      "liubei": {
+        "deadIfFlag": "nameless_wanderer",
+        "aliveIfFlag": "saved_liubei",
+        "cause": "legacy",
+        "event": "ev_liubei_died",
+        "text": "那个买鞋汉子没能熬过去。你亲手埋了他。"
       }
     },
     "playerCreation": {
@@ -220,9 +235,11 @@ window.SG_CONTENT_PACKS.sanguo = {
         "story/10_guan.json",
         "story/11_shijia.json",
         "story/12_youxia.json",
-        "story/13_daoshi.json"
+        "story/13_daoshi.json",
+        "story/14_feast.json"
       ],
-      "skillCards": "skillCards.json"
+      "skillCards": "skillCards.json",
+      "npcActions": "npcActions.json"
     },
     "assets": {
       "imageFormat": "webp"
@@ -254,6 +271,8 @@ window.SG_CONTENT_PACKS.sanguo = {
       "type": "路人NPC",
       "color": "#7a6a58",
       "desc": "涿郡街边摆摊的百姓。嘴碎，眼尖，见谁都敢评一句。",
+      "gender": "male",
+      "service": true,
       "portraits": [
         {
           "id": "default",
@@ -269,6 +288,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "type": "冲突NPC",
       "color": "#8a2b1d",
       "desc": "传递州府军报的驿马官军。蛮横跋扈，视百姓如草芥。",
+      "gender": "male",
       "portraits": [
         {
           "id": "default",
@@ -284,6 +304,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "type": "群演NPC",
       "color": "#5b6b7a",
       "desc": "涿郡围观的普通民众。胆小畏事，只敢在远处低声说话。",
+      "gender": "male",
       "portraits": [
         {
           "id": "default",
@@ -300,6 +321,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "canonical": "liubei",
       "color": "#2f6b4f",
       "desc": "未揭示身份的刘备。前期匿名的救人者，被驿马撞成重伤。生死与关系都记在同一个人（liubei）身上。",
+      "gender": "male",
       "portraits": [
         {
           "id": "default",
@@ -316,6 +338,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "type": "关键角色",
       "color": "#2f6b4f",
       "desc": "涿县人，自称汉室宗亲。寡言，记恩，也记仇。",
+      "gender": "male",
       "portraits": [
         {
           "id": "young",
@@ -355,6 +378,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "type": "关键角色",
       "color": "#b03a2e",
       "desc": "河东解良人，因杀了势豪流落至此。话少，看重义气。",
+      "gender": "male",
       "portraits": [
         {
           "id": "default",
@@ -371,6 +395,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "type": "关键角色",
       "color": "#8a5a2b",
       "desc": "世居涿郡，卖酒屠猪，颇有庄田。嗓门大，性子直。",
+      "gender": "male",
       "portraits": [
         {
           "id": "default",
@@ -392,6 +417,8 @@ window.SG_CONTENT_PACKS.sanguo = {
       "type": "配角",
       "color": "#5b6b7a",
       "desc": "白须老者，手上有真功夫，嘴上没有客气话。",
+      "gender": "male",
+      "service": true,
       "portraits": [
         {
           "id": "default",
@@ -420,7 +447,8 @@ window.SG_CONTENT_PACKS.sanguo = {
       "title": "落草为寇",
       "type": "试探NPC",
       "color": "#4a3b2a",
-      "desc": "城外黑风寨的头目。招人入伙先要看胆色，肯不肯对官府粮队下手，是他的试探。无立绘，以文字徽章示人。"
+      "desc": "城外黑风寨的头目。招人入伙先要看胆色，肯不肯对官府粮队下手，是他的试探。无立绘，以文字徽章示人。",
+      "gender": "male"
     },
     {
       "id": "constable",
@@ -428,7 +456,8 @@ window.SG_CONTENT_PACKS.sanguo = {
       "title": "涿县衙门",
       "type": "试探NPC",
       "color": "#3a4a5a",
-      "desc": "县衙捕头，专管缉盗招安。山匪若想洗白转官身，需过他这一关。无立绘，以文字徽章示人。"
+      "desc": "县衙捕头，专管缉盗招安。山匪若想洗白转官身，需过他这一关。无立绘，以文字徽章示人。",
+      "gender": "male"
     },
     {
       "id": "taishou",
@@ -436,7 +465,8 @@ window.SG_CONTENT_PACKS.sanguo = {
       "title": "涿郡太守",
       "type": "试探NPC",
       "color": "#6b4a2a",
-      "desc": "涿郡太守。欲入仕途者，先过他一桩背黑锅的考验：肯担责者入仕，陈情者抬门槛，顶撞者结仇。无立绘，以文字徽章示人。"
+      "desc": "涿郡太守。欲入仕途者，先过他一桩背黑锅的考验：肯担责者入仕，陈情者抬门槛，顶撞者结仇。无立绘，以文字徽章示人。",
+      "gender": "male"
     },
     {
       "id": "daozhang",
@@ -444,7 +474,26 @@ window.SG_CONTENT_PACKS.sanguo = {
       "title": "城外道观",
       "type": "试探NPC",
       "color": "#4a5a4a",
-      "desc": "城外道观的老道长。以心性与悟性相试：诚心向道者入门，贪图方术者抬门槛，亵渎道场者结仇。无立绘，以文字徽章示人。"
+      "desc": "城外道观的老道长。以心性与悟性相试：诚心向道者入门，贪图方术者抬门槛，亵渎道场者结仇。无立绘，以文字徽章示人。",
+      "gender": "male"
+    },
+    {
+      "id": "jianyong",
+      "name": "简雍",
+      "title": "涿郡故交",
+      "type": "配角",
+      "color": "#6b5b8a",
+      "desc": "字宪和，涿郡人，少与刘备有旧，后来随其周旋。嘴利、好谐谑，席上最能接话，也最爱挑人多说两句。无立绘，以文字徽章示人。",
+      "gender": "male"
+    },
+    {
+      "id": "liuderan",
+      "name": "刘德然",
+      "title": "涿郡刘氏",
+      "type": "配角",
+      "color": "#3f6b5b",
+      "desc": "刘备同宗，涿郡刘氏子弟；其父刘元起常资助刘备。少年读书，说话还带着书生气，起句往往比旁人规整。无立绘，以文字徽章示人。",
+      "gender": "male"
     }
   ],
   "skills": [
@@ -1107,23 +1156,12 @@ window.SG_CONTENT_PACKS.sanguo = {
           "id": "adopt",
           "text": "拜为义父",
           "hint": "认一个靠山，也认一份人情",
-          "effects": [
-            {
-              "op": "setFlag",
-              "name": "path_adopted"
-            },
-            {
-              "op": "addRelation",
-              "char": "liubei",
-              "familiarity": 10,
-              "friendliness": 30
-            },
-            {
-              "op": "journal",
-              "text": "与刘备结为义父子。"
+          "showIf": {
+            "not": {
+              "flag": "liubei_refused_adopt"
             }
-          ],
-          "goto": "rescue_adopt"
+          },
+          "goto": "rescue_adopt_ask"
         },
         {
           "id": "demand",
@@ -1204,6 +1242,52 @@ window.SG_CONTENT_PACKS.sanguo = {
       "__source": "story/01_prologue.json"
     },
     {
+      "id": "rescue_adopt_ask",
+      "location": "clinic",
+      "text": "【动作提示：你话一出口，刘备握药碗的手停了停】",
+      "branches": [
+        {
+          "if": {
+            "rel": "liubei",
+            "kind": "friendliness",
+            "gte": 50
+          },
+          "goto": "rescue_adopt"
+        }
+      ],
+      "next": "rescue_adopt_refused",
+      "__source": "story/01_prologue.json"
+    },
+    {
+      "id": "rescue_adopt_refused",
+      "speaker": "liubei",
+      "portrait": "wounded",
+      "text": "义父二字，备不敢当。\n恩公的救命之恩，备记着。只是这名分……且容日后。",
+      "onEnter": [
+        {
+          "op": "setFlag",
+          "name": "liubei_refused_adopt"
+        },
+        {
+          "op": "addRelation",
+          "char": "liubei",
+          "friendliness": 20
+        },
+        {
+          "op": "journal",
+          "text": "想拜刘备为义父，他婉拒了，只说记着救命之恩。"
+        }
+      ],
+      "next": "rescue_adopt_refused_back",
+      "__source": "story/01_prologue.json"
+    },
+    {
+      "id": "rescue_adopt_refused_back",
+      "text": "【动作提示：他把话收住，等你另作打算】",
+      "next": "rescue_choice",
+      "__source": "story/01_prologue.json"
+    },
+    {
       "id": "rescue_adopt",
       "location": "clinic",
       "text": "【动作提示：刘备看了你一眼，又看了看自己身上的布带，郑重坐正】",
@@ -1221,6 +1305,20 @@ window.SG_CONTENT_PACKS.sanguo = {
           "op": "setVar",
           "name": "identity",
           "value": "刘备义子"
+        },
+        {
+          "op": "setFlag",
+          "name": "path_adopted"
+        },
+        {
+          "op": "addRelation",
+          "char": "liubei",
+          "familiarity": 10,
+          "friendliness": 30
+        },
+        {
+          "op": "journal",
+          "text": "与刘备结为义父子。"
         }
       ],
       "next": "rescue_adopt_m",
@@ -1600,7 +1698,7 @@ window.SG_CONTENT_PACKS.sanguo = {
           "op": "addRelation",
           "char": "zhangfei",
           "familiarity": 15,
-          "friendliness": 10
+          "friendliness": 20
         },
         {
           "op": "journal",
@@ -1668,14 +1766,14 @@ window.SG_CONTENT_PACKS.sanguo = {
       "id": "day2_help_done",
       "location": "tavern",
       "text": "你蹲下去，按那天医者的手法把布带扎紧。血止住了。庄客疼得龇牙，却连声道谢。\n\n张飞在旁边看着，没说话，拍了拍你的肩。",
-      "next": "day3_start",
+      "next": "feast_call",
       "__source": "story/03_day2.json"
     },
     {
       "id": "day2_watch",
       "location": "tavern",
       "text": "你站在一边。庄客们七手八脚把人抬了进去。\n\n张飞摆摆手：「不碍事。走。」",
-      "next": "day3_start",
+      "next": "feast_call",
       "__source": "story/03_day2.json"
     },
     {
@@ -3078,7 +3176,7 @@ window.SG_CONTENT_PACKS.sanguo = {
         {
           "id": "casino_small",
           "text": "压小（押 5 钱）",
-          "hint": "骰子点数和 3-10 为小，赢得 5 钱",
+          "hint": "先押 5 钱；中了庄家赔你 10 钱",
           "enabledIf": {
             "var": "gold",
             "gte": 5
@@ -3089,7 +3187,7 @@ window.SG_CONTENT_PACKS.sanguo = {
         {
           "id": "casino_big",
           "text": "压大（押 5 钱）",
-          "hint": "骰子点数和 11-18 为大，赢得 5 钱",
+          "hint": "先押 5 钱；中了庄家赔你 10 钱",
           "enabledIf": {
             "var": "gold",
             "gte": 5
@@ -3108,121 +3206,123 @@ window.SG_CONTENT_PACKS.sanguo = {
     {
       "id": "casino_roll_small",
       "location": "county_casino",
-      "text": "你把五钱铜板推上桌：「压小！」\n\n庄家冷笑一声，揭开碗——三颗骰子滚出来：",
+      "text": "你把五钱铜板推上桌：「压小！」",
+      "onEnter": [
+        {
+          "op": "addVar",
+          "name": "gold",
+          "amount": -5
+        },
+        {
+          "op": "journal",
+          "text": "在赌场压小，押上 5 钱。"
+        }
+      ],
       "next": "casino_result_small",
+      "__source": "story/05_county_city.json"
+    },
+    {
+      "id": "casino_result_small",
+      "location": "county_casino",
+      "text": "骰子在碗里乱滚，定下的一刻——",
+      "branches": [
+        {
+          "if": {
+            "chance": 0.45
+          },
+          "goto": "casino_win_small"
+        },
+        {
+          "if": null,
+          "goto": "casino_lose_small"
+        }
+      ],
+      "__source": "story/05_county_city.json"
+    },
+    {
+      "id": "casino_win_small",
+      "location": "county_casino",
+      "text": "「小！」\n庄家揭开碗，点数合起来不过十。他不情愿地推给你十钱：「好手气。」",
+      "onEnter": [
+        {
+          "op": "addVar",
+          "name": "gold",
+          "amount": 10
+        },
+        {
+          "op": "journal",
+          "text": "压小中了，赢回 10 钱。"
+        }
+      ],
+      "next": "casino_menu",
+      "__source": "story/05_county_city.json"
+    },
+    {
+      "id": "casino_lose_small",
+      "location": "county_casino",
+      "text": "「大！收钱。」\n庄家揭开碗，点数过了十一。你押的五钱被他扫走。",
+      "next": "casino_menu",
       "__source": "story/05_county_city.json"
     },
     {
       "id": "casino_roll_big",
       "location": "county_casino",
-      "text": "你把五钱铜板推上桌：「压大！」\n\n庄家冷笑一声，揭开碗——三颗骰子滚出来：",
+      "text": "你把五钱铜板推上桌：「压大！」",
+      "onEnter": [
+        {
+          "op": "addVar",
+          "name": "gold",
+          "amount": -5
+        },
+        {
+          "op": "journal",
+          "text": "在赌场压大，押上 5 钱。"
+        }
+      ],
       "next": "casino_result_big",
       "__source": "story/05_county_city.json"
     },
     {
-      "id": "casino_result_small",
-      "challenge": {
-        "type": "quiz",
-        "title": "赌大小·压小",
-        "skill": "jiuliang",
-        "prompt": "三颗骰子点数之和为（3-10 为小，11-18 为大）：",
-        "options": [
-          "4 点（小）",
-          "9 点（小）",
-          "12 点（大）",
-          "16 点（大）"
-        ],
-        "answer": 1,
-        "success": {
-          "text": "「小！」庄家不情愿地推给你十钱：「好手气。」",
-          "effects": [
-            {
-              "op": "addVar",
-              "name": "gold",
-              "amount": 5
-            },
-            {
-              "op": "addSkillExp",
-              "skill": "jiuliang",
-              "amount": 1
-            },
-            {
-              "op": "journal",
-              "text": "在赌场压小赢了 5 钱。"
-            }
-          ],
-          "goto": "casino_menu"
-        },
-        "failure": {
-          "text": "「大！收钱。」庄家毫不客气地把你的五钱扫走。",
-          "effects": [
-            {
-              "op": "addVar",
-              "name": "gold",
-              "amount": -5
-            },
-            {
-              "op": "journal",
-              "text": "在赌场压小输了 5 钱。"
-            }
-          ],
-          "goto": "casino_menu"
-        }
-      },
+      "id": "casino_result_big",
+      "location": "county_casino",
       "text": "骰子在碗里乱滚，定下的一刻——",
+      "branches": [
+        {
+          "if": {
+            "chance": 0.45
+          },
+          "goto": "casino_win_big"
+        },
+        {
+          "if": null,
+          "goto": "casino_lose_big"
+        }
+      ],
       "__source": "story/05_county_city.json"
     },
     {
-      "id": "casino_result_big",
-      "challenge": {
-        "type": "quiz",
-        "title": "赌大小·压大",
-        "skill": "jiuliang",
-        "prompt": "三颗骰子点数之和为（3-10 为小，11-18 为大）：",
-        "options": [
-          "4 点（小）",
-          "9 点（小）",
-          "12 点（大）",
-          "16 点（大）"
-        ],
-        "answer": 2,
-        "success": {
-          "text": "「大！」庄家脸色一沉，推给你十钱。",
-          "effects": [
-            {
-              "op": "addVar",
-              "name": "gold",
-              "amount": 5
-            },
-            {
-              "op": "addSkillExp",
-              "skill": "jiuliang",
-              "amount": 1
-            },
-            {
-              "op": "journal",
-              "text": "在赌场压大赢了 5 钱。"
-            }
-          ],
-          "goto": "casino_menu"
+      "id": "casino_win_big",
+      "location": "county_casino",
+      "text": "「大！」\n庄家揭开碗，点数过了十一。他脸色一沉，推给你十钱。",
+      "onEnter": [
+        {
+          "op": "addVar",
+          "name": "gold",
+          "amount": 10
         },
-        "failure": {
-          "text": "「小！收钱。」你的五钱没了。",
-          "effects": [
-            {
-              "op": "addVar",
-              "name": "gold",
-              "amount": -5
-            },
-            {
-              "op": "journal",
-              "text": "在赌场压大输了 5 钱。"
-            }
-          ],
-          "goto": "casino_menu"
+        {
+          "op": "journal",
+          "text": "压大中了，赢回 10 钱。"
         }
-      },
-      "text": "骰子在碗里乱滚，定下的一刻——",
+      ],
+      "next": "casino_menu",
+      "__source": "story/05_county_city.json"
+    },
+    {
+      "id": "casino_lose_big",
+      "location": "county_casino",
+      "text": "「小！收钱。」\n庄家揭开碗，点数不过十。你押的五钱没了。",
+      "next": "casino_menu",
       "__source": "story/05_county_city.json"
     },
     {
@@ -3362,7 +3462,21 @@ window.SG_CONTENT_PACKS.sanguo = {
           "id": "ask_wound",
           "text": "问他的伤势",
           "hint": "关心一句，不图回报",
+          "showIf": {
+            "not": {
+              "flag": "asked_liubei_wound"
+            }
+          },
           "goto": "talk_liubei_ask_wound"
+        },
+        {
+          "id": "ask_wound_again",
+          "text": "问他的伤势",
+          "hint": "这话已经问过了",
+          "showIf": {
+            "flag": "asked_liubei_wound"
+          },
+          "goto": "talk_liubei_ask_wound_again"
         },
         {
           "id": "say_rest",
@@ -3384,10 +3498,22 @@ window.SG_CONTENT_PACKS.sanguo = {
           "familiarity": 1
         },
         {
+          "op": "setFlag",
+          "name": "asked_liubei_wound"
+        },
+        {
           "op": "journal",
           "text": "在医馆与刘备闲谈，问起他的伤。"
         }
       ],
+      "next": "talk_liubei_clinic_end",
+      "__source": "story/06_present_talk.json"
+    },
+    {
+      "id": "talk_liubei_ask_wound_again",
+      "speaker": "liubei",
+      "portrait": "wounded",
+      "text": "还是那句：皮肉伤，敷几日就好。\n\n你问第二遍，他笑了笑，把话岔到别处去了。",
       "next": "talk_liubei_clinic_end",
       "__source": "story/06_present_talk.json"
     },
@@ -3575,9 +3701,9 @@ window.SG_CONTENT_PACKS.sanguo = {
     {
       "id": "dead2_night",
       "location": "tavern",
-      "time": "夜里",
-      "text": "张飞留你在庄上吃了一顿。酒是自家酿的，肉是刚宰的。\n\n「明日晌午，俺在酒肆等个人。」他把酒碗一顿，「你也来。」\n\n你在他庄上的柴房里睡了一夜。",
-      "next": "dead3_wine",
+      "time": "傍晚",
+      "text": "张飞留你在庄上住下。\n\n「今晚庄上摆酒，几个乡里要来。」他把碗一顿，「你也来，别缩着。」",
+      "next": "feast_call",
       "__source": "story/07_dead_course.json"
     },
     {
@@ -6177,6 +6303,308 @@ window.SG_CONTENT_PACKS.sanguo = {
       },
       "text": "这一仇，结下了。",
       "__source": "story/13_daoshi.json"
+    },
+    {
+      "id": "feast_call",
+      "chapter": "第二日·夜宴",
+      "location": "tavern",
+      "day": 2,
+      "time": "傍晚",
+      "stage": "day2",
+      "text": "天擦黑，庄上点起灯来。\n\n张飞把一坛酒墩在桌上：「今日见了血，该喝一场。几个乡里，我一并请了。」",
+      "next": "feast_guests",
+      "__source": "story/14_feast.json"
+    },
+    {
+      "id": "feast_guests",
+      "location": "tavern",
+      "text": "先到的是个瘦长汉子，进门先笑。\n\n「简雍，字宪和。」张飞拍他肩，「俺们涿郡的老相识，一张嘴比刀还快。」",
+      "next": "feast_deran",
+      "__source": "story/14_feast.json"
+    },
+    {
+      "id": "feast_deran",
+      "location": "tavern",
+      "text": "后脚进来一个后生，衣冠齐整，先向席上拱手。\n\n「刘德然，涿郡刘家的。」",
+      "branches": [
+        {
+          "if": {
+            "alive": "liubei"
+          },
+          "goto": "feast_deran_alive"
+        }
+      ],
+      "next": "feast_deran_dead",
+      "__source": "story/14_feast.json"
+    },
+    {
+      "id": "feast_deran_alive",
+      "location": "tavern",
+      "speaker": "liubei",
+      "text": "德然与备同宗。小时候同在一处读书，他背书比备快。",
+      "next": "feast_seat",
+      "__source": "story/14_feast.json"
+    },
+    {
+      "id": "feast_deran_dead",
+      "location": "tavern",
+      "text": "「刘家的后生，俺庄上的酒他从小喝到大。」\n\n那后生朝你拱了拱手，在末席坐了。",
+      "next": "feast_seat",
+      "__source": "story/14_feast.json"
+    },
+    {
+      "id": "feast_seat",
+      "location": "tavern",
+      "text": "酒过三巡，简雍把杯子转了半圈。\n\n「光喝酒，可惜了这灯。」\n\n张飞一拍桌子：「对！一人一句诗，接不上的罚酒！」",
+      "choices": [
+        {
+          "id": "poem",
+          "text": "接这一场",
+          "hint": "一人一句，接到你为止",
+          "goto": "feast_poem_1"
+        },
+        {
+          "id": "drink",
+          "text": "只喝酒",
+          "hint": "不逞这个能",
+          "effects": [
+            {
+              "op": "addSkillExp",
+              "skill": "jiuliang",
+              "amount": 3
+            },
+            {
+              "op": "addRelation",
+              "char": "zhangfei",
+              "familiarity": 5,
+              "friendliness": 5
+            },
+            {
+              "op": "addRelation",
+              "char": "jianyong",
+              "familiarity": 5
+            },
+            {
+              "op": "journal",
+              "text": "在张飞庄上的宴席只喝酒，没有接诗。"
+            }
+          ],
+          "goto": "feast_drink"
+        }
+      ],
+      "__source": "story/14_feast.json"
+    },
+    {
+      "id": "feast_poem_1",
+      "location": "tavern",
+      "challenge": {
+        "type": "quiz",
+        "title": "席上接诗·第一句",
+        "skill": "biancai",
+        "prompt": "简雍：呦呦鹿鸣，食野之苹。",
+        "options": [
+          "我有嘉宾，鼓瑟吹笙",
+          "我有旨酒，以燕乐嘉宾之心",
+          "既见君子，云胡不喜",
+          "所谓伊人，在水一方"
+        ],
+        "answer": 0,
+        "success": {
+          "text": "你接得干脆。简雍点头：「《小雅·鹿鸣》。接得干净。」",
+          "effects": [
+            {
+              "op": "addRelation",
+              "char": "jianyong",
+              "familiarity": 10,
+              "friendliness": 10
+            },
+            {
+              "op": "addSkillExp",
+              "skill": "biancai",
+              "amount": 2
+            },
+            {
+              "op": "addVar",
+              "name": "prestige",
+              "amount": 3
+            }
+          ],
+          "goto": "feast_poem_2"
+        },
+        "failure": {
+          "text": "简雍笑：「罚酒。」\n\n张飞把你的碗满上，一点没手软。",
+          "effects": [
+            {
+              "op": "addRelation",
+              "char": "jianyong",
+              "familiarity": 5,
+              "friendliness": 3
+            },
+            {
+              "op": "addSkillExp",
+              "skill": "jiuliang",
+              "amount": 1
+            }
+          ],
+          "goto": "feast_poem_2"
+        }
+      },
+      "text": "简雍先起。他把酒樽一放，念得很慢。",
+      "__source": "story/14_feast.json"
+    },
+    {
+      "id": "feast_poem_2",
+      "location": "tavern",
+      "challenge": {
+        "type": "quiz",
+        "title": "席上接诗·第二句",
+        "skill": "biancai",
+        "prompt": "刘德然：昔我往矣，杨柳依依。",
+        "options": [
+          "今我来思，雨雪霏霏",
+          "行道迟迟，载渴载饥",
+          "王于兴师，修我戈矛",
+          "之子于归，远送于野"
+        ],
+        "answer": 0,
+        "success": {
+          "text": "「今我来思，雨雪霏霏。」\n\n刘德然眼睛亮了一下：「你也读过《采薇》？」",
+          "effects": [
+            {
+              "op": "addRelation",
+              "char": "liuderan",
+              "familiarity": 10,
+              "friendliness": 10
+            },
+            {
+              "op": "addSkillExp",
+              "skill": "biancai",
+              "amount": 2
+            },
+            {
+              "op": "addVar",
+              "name": "prestige",
+              "amount": 3
+            }
+          ],
+          "goto": "feast_poem_3"
+        },
+        "failure": {
+          "text": "刘德然替你解围：「是我这句子生僻。」\n\n酒还是罚了。",
+          "effects": [
+            {
+              "op": "addRelation",
+              "char": "liuderan",
+              "familiarity": 5,
+              "friendliness": 3
+            },
+            {
+              "op": "addSkillExp",
+              "skill": "jiuliang",
+              "amount": 1
+            }
+          ],
+          "goto": "feast_poem_3"
+        }
+      },
+      "text": "轮到刘德然。他想了想，念起《采薇》。",
+      "__source": "story/14_feast.json"
+    },
+    {
+      "id": "feast_poem_3",
+      "location": "tavern",
+      "challenge": {
+        "type": "quiz",
+        "title": "席上接诗·第三句",
+        "skill": "biancai",
+        "prompt": "张飞：死生契阔，与子成说。",
+        "options": [
+          "执子之手，与子偕老",
+          "于嗟阔兮，不我活兮",
+          "不我以归，忧心有忡",
+          "宴尔新婚，如兄如弟"
+        ],
+        "answer": 0,
+        "success": {
+          "text": "满席静了一瞬，随即笑起来。\n\n张飞把碗底朝天：「好！就这句好！」",
+          "effects": [
+            {
+              "op": "addRelation",
+              "char": "zhangfei",
+              "familiarity": 5,
+              "friendliness": 10
+            },
+            {
+              "op": "addRelation",
+              "char": "jianyong",
+              "familiarity": 5,
+              "friendliness": 5
+            },
+            {
+              "op": "addRelation",
+              "char": "liuderan",
+              "familiarity": 5,
+              "friendliness": 5
+            },
+            {
+              "op": "addVar",
+              "name": "prestige",
+              "amount": 5
+            },
+            {
+              "op": "setFlag",
+              "name": "feast_poem_clear"
+            },
+            {
+              "op": "journal",
+              "text": "在张飞庄上的宴席接下三人起的诗，一句没错。"
+            }
+          ],
+          "goto": "feast_wrap"
+        },
+        "failure": {
+          "text": "你把下句念歪了。张飞乐得直拍桌子：「罚！罚！」\n\n简雍把酒推过来：「《邶风·击鼓》，记着。」",
+          "effects": [
+            {
+              "op": "addRelation",
+              "char": "zhangfei",
+              "familiarity": 5
+            },
+            {
+              "op": "addRelation",
+              "char": "jianyong",
+              "familiarity": 5
+            },
+            {
+              "op": "addSkillExp",
+              "skill": "jiuliang",
+              "amount": 1
+            },
+            {
+              "op": "journal",
+              "text": "在张飞庄上的宴席接诗，末一句接错了，罚了酒。"
+            }
+          ],
+          "goto": "feast_wrap"
+        }
+      },
+      "text": "张飞把袖子一挽：「俺也来一句！」",
+      "__source": "story/14_feast.json"
+    },
+    {
+      "id": "feast_drink",
+      "location": "tavern",
+      "text": "你把酒碗一推，只作听客。\n\n简雍也不勉强，转头与刘德然对了两句。灯火把影子拉得很长。",
+      "next": "feast_wrap",
+      "__source": "story/14_feast.json"
+    },
+    {
+      "id": "feast_wrap",
+      "location": "tavern",
+      "time": "夜里",
+      "text": "夜渐渐深了。简雍先辞，说改日再来叨扰一场。\n\n刘德然走到门口，回头朝你一拱手：「后生，有意思。」",
+      "next": "day3_start",
+      "__source": "story/14_feast.json"
     }
   ],
   "careers": [
@@ -6540,6 +6968,66 @@ window.SG_CONTENT_PACKS.sanguo = {
       "desc": "中权重：120 日后淡化（试探通过正向记忆）"
     }
   ],
+  "npcActions": {
+    "version": 1,
+    "note": "通用人物关系动作。只在非剧情对话（点在场人物卡片 → 人物菜单）出现；主线剧情节点里的选项由剧情自己配置，不读这张表。service:true 的服务性角色（医者、酒肆小二）不出现这些选项。",
+    "actions": [
+      {
+        "id": "mentor",
+        "label": "拜师",
+        "order": 10,
+        "minFriendliness": 30,
+        "requiresOppositeGender": false,
+        "single": false,
+        "friendliness": 5,
+        "familiarity": 2,
+        "accept": "既叫一声师父，我便教你。\n学不成，别怪我不留情面。",
+        "refuse": "拜师不是磕个头就完的。\n先让我看看你这人，再说传不传。",
+        "journal": "拜{name}为师。"
+      },
+      {
+        "id": "sworn",
+        "label": "结拜为兄弟",
+        "order": 20,
+        "minFriendliness": 40,
+        "requiresOppositeGender": false,
+        "single": false,
+        "friendliness": 8,
+        "familiarity": 2,
+        "accept": "好。今日你我结为兄弟。\n往后有难同当，有酒同喝。",
+        "refuse": "结拜是要换命的。\n交情还没到，这碗酒先不喝。",
+        "journal": "与{name}结为义兄弟。"
+      },
+      {
+        "id": "adopt",
+        "label": "拜为义父",
+        "order": 30,
+        "minFriendliness": 50,
+        "requiresOppositeGender": false,
+        "single": true,
+        "singleBlockedHint": "已有义父",
+        "friendliness": 10,
+        "familiarity": 3,
+        "accept": "你既开口，我便应了。\n从今往后，我拿你当自家孩儿看。",
+        "refuse": "义父二字，不是随口叫的。\n你我还没到这份上。",
+        "journal": "拜{name}为义父。"
+      },
+      {
+        "id": "betroth",
+        "label": "提亲",
+        "order": 40,
+        "minFriendliness": 60,
+        "requiresOppositeGender": true,
+        "single": true,
+        "singleBlockedHint": "已有婚约",
+        "friendliness": 5,
+        "familiarity": 2,
+        "accept": "……你既认真，我便记下了。\n余下的事，容我慢慢回你。",
+        "refuse": "这话说得太早。\n我与你，还没到谈婚论嫁的地步。",
+        "journal": "向{name}提亲，对方应下了。"
+      }
+    ]
+  },
   "presentation": {
     "note": "呈现层词表：题材相关的地名别名、音效/画面对应关系、街景招牌坐标。改内容不必改代码。",
     "sceneAliases": {

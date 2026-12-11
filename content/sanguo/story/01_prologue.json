@@ -284,12 +284,8 @@
         "id": "adopt",
         "text": "拜为义父",
         "hint": "认一个靠山，也认一份人情",
-        "effects": [
-          { "op": "setFlag", "name": "path_adopted" },
-          { "op": "addRelation", "char": "liubei", "familiarity": 10, "friendliness": 30 },
-          { "op": "journal", "text": "与刘备结为义父子。" }
-        ],
-        "goto": "rescue_adopt"
+        "showIf": { "not": { "flag": "liubei_refused_adopt" } },
+        "goto": "rescue_adopt_ask"
       },
       {
         "id": "demand",
@@ -342,13 +338,44 @@
     "next": "county_city_enter"
   },
   {
+    "id": "rescue_adopt_ask",
+    "location": "clinic",
+    "text": "【动作提示：你话一出口，刘备握药碗的手停了停】",
+    "branches": [
+      { "if": { "rel": "liubei", "kind": "friendliness", "gte": 50 }, "goto": "rescue_adopt" }
+    ],
+    "next": "rescue_adopt_refused"
+  },
+  {
+    "id": "rescue_adopt_refused",
+    "speaker": "liubei",
+    "portrait": "wounded",
+    "text": "义父二字，备不敢当。\n恩公的救命之恩，备记着。只是这名分……且容日后。",
+    "onEnter": [
+      { "op": "setFlag", "name": "liubei_refused_adopt" },
+      { "op": "addRelation", "char": "liubei", "friendliness": 20 },
+      { "op": "journal", "text": "想拜刘备为义父，他婉拒了，只说记着救命之恩。" }
+    ],
+    "next": "rescue_adopt_refused_back"
+  },
+  {
+    "id": "rescue_adopt_refused_back",
+    "text": "【动作提示：他把话收住，等你另作打算】",
+    "next": "rescue_choice"
+  },
+  {
     "id": "rescue_adopt",
     "location": "clinic",
     "text": "【动作提示：刘备看了你一眼，又看了看自己身上的布带，郑重坐正】",
     "branches": [
       { "if": { "var": "player.gender", "eq": "female" }, "goto": "rescue_adopt_f" }
     ],
-    "onEnter": [{ "op": "setVar", "name": "identity", "value": "刘备义子" }],
+    "onEnter": [
+      { "op": "setVar", "name": "identity", "value": "刘备义子" },
+      { "op": "setFlag", "name": "path_adopted" },
+      { "op": "addRelation", "char": "liubei", "familiarity": 10, "friendliness": 30 },
+      { "op": "journal", "text": "与刘备结为义父子。" }
+    ],
     "next": "rescue_adopt_m"
   },
   {

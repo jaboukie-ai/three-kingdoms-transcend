@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sanguochuanyuelu.local/schema/npc-actions.schema.json",
+  "title": "通用人物关系动作表（npcActions.json）",
+  "description": "《三国穿越录》内容格式 v0.1 的通用关系动作表。只在非剧情对话（点在场人物卡片 → 人物菜单）读取；剧情节点自己的选项不读这张表。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "actions"
+  ],
+  "properties": {
+    "version": {
+      "type": "number"
+    },
+    "note": {
+      "type": "string"
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/action"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "minFriendliness",
+        "accept",
+        "refuse",
+        "journal"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "动作 id；名分 flag 固定记成 bond_<id>_<角色 id>"
+        },
+        "label": {
+          "type": "string",
+          "description": "人物菜单里的按钮名，如「拜师」"
+        },
+        "order": {
+          "type": "number",
+          "description": "菜单里的排序，小的在前"
+        },
+        "minFriendliness": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "友好度门槛；不足时不是隐藏按钮，而是对方开口婉拒"
+        },
+        "requiresOppositeGender": {
+          "type": "boolean",
+          "description": "是否要求目标与玩家性别不同（提亲用）"
+        },
+        "single": {
+          "type": "boolean",
+          "description": "全局唯一名分：已有同类名分时其他角色不再可选（义父、婚约）"
+        },
+        "singleBlockedHint": {
+          "type": "string",
+          "description": "已有同类名分时按钮上显示的短提示"
+        },
+        "friendliness": {
+          "type": "number",
+          "description": "答应后增加的友好度"
+        },
+        "familiarity": {
+          "type": "number",
+          "description": "答应后增加的熟悉度"
+        },
+        "accept": {
+          "type": "string",
+          "description": "对方答应时说的话；支持 {name} 占位"
+        },
+        "refuse": {
+          "type": "string",
+          "description": "好感不足时对方婉拒的话；支持 {name} 占位"
+        },
+        "journal": {
+          "type": "string",
+          "description": "答应后写进旅程日志的一句；支持 {name} 占位"
+        }
+      }
+    }
+  }
+}

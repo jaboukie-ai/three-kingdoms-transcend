@@ -361,7 +361,7 @@
       {
         "id": "casino_small",
         "text": "压小（押 5 钱）",
-        "hint": "骰子点数和 3-10 为小，赢得 5 钱",
+        "hint": "先押 5 钱；中了庄家赔你 10 钱",
         "enabledIf": { "var": "gold", "gte": 5 },
         "disabledHint": "需要钱财 ≥ 5",
         "goto": "casino_roll_small"
@@ -369,7 +369,7 @@
       {
         "id": "casino_big",
         "text": "压大（押 5 钱）",
-        "hint": "骰子点数和 11-18 为大，赢得 5 钱",
+        "hint": "先押 5 钱；中了庄家赔你 10 钱",
         "enabledIf": { "var": "gold", "gte": 5 },
         "disabledHint": "需要钱财 ≥ 5",
         "goto": "casino_roll_big"
@@ -384,84 +384,73 @@
   {
     "id": "casino_roll_small",
     "location": "county_casino",
-    "text": "你把五钱铜板推上桌：「压小！」\n\n庄家冷笑一声，揭开碗——三颗骰子滚出来：",
+    "text": "你把五钱铜板推上桌：「压小！」",
+    "onEnter": [
+      { "op": "addVar", "name": "gold", "amount": -5 },
+      { "op": "journal", "text": "在赌场压小，押上 5 钱。" }
+    ],
     "next": "casino_result_small"
+  },
+  {
+    "id": "casino_result_small",
+    "location": "county_casino",
+    "text": "骰子在碗里乱滚，定下的一刻——",
+    "branches": [
+      { "if": { "chance": 0.45 }, "goto": "casino_win_small" },
+      { "if": null, "goto": "casino_lose_small" }
+    ]
+  },
+  {
+    "id": "casino_win_small",
+    "location": "county_casino",
+    "text": "「小！」\n庄家揭开碗，点数合起来不过十。他不情愿地推给你十钱：「好手气。」",
+    "onEnter": [
+      { "op": "addVar", "name": "gold", "amount": 10 },
+      { "op": "journal", "text": "压小中了，赢回 10 钱。" }
+    ],
+    "next": "casino_menu"
+  },
+  {
+    "id": "casino_lose_small",
+    "location": "county_casino",
+    "text": "「大！收钱。」\n庄家揭开碗，点数过了十一。你押的五钱被他扫走。",
+    "next": "casino_menu"
   },
   {
     "id": "casino_roll_big",
     "location": "county_casino",
-    "text": "你把五钱铜板推上桌：「压大！」\n\n庄家冷笑一声，揭开碗——三颗骰子滚出来：",
+    "text": "你把五钱铜板推上桌：「压大！」",
+    "onEnter": [
+      { "op": "addVar", "name": "gold", "amount": -5 },
+      { "op": "journal", "text": "在赌场压大，押上 5 钱。" }
+    ],
     "next": "casino_result_big"
   },
   {
-    "id": "casino_result_small",
-    "challenge": {
-      "type": "quiz",
-      "title": "赌大小·压小",
-      "skill": "jiuliang",
-      "prompt": "三颗骰子点数之和为（3-10 为小，11-18 为大）：",
-      "options": [
-        "4 点（小）",
-        "9 点（小）",
-        "12 点（大）",
-        "16 点（大）"
-      ],
-      "answer": 1,
-      "success": {
-        "text": "「小！」庄家不情愿地推给你十钱：「好手气。」",
-        "effects": [
-          { "op": "addVar", "name": "gold", "amount": 5 },
-          { "op": "addSkillExp", "skill": "jiuliang", "amount": 1 },
-          { "op": "journal", "text": "在赌场压小赢了 5 钱。" }
-        ],
-        "goto": "casino_menu"
-      },
-      "failure": {
-        "text": "「大！收钱。」庄家毫不客气地把你的五钱扫走。",
-        "effects": [
-          { "op": "addVar", "name": "gold", "amount": -5 },
-          { "op": "journal", "text": "在赌场压小输了 5 钱。" }
-        ],
-        "goto": "casino_menu"
-      }
-    },
-    "text": "骰子在碗里乱滚，定下的一刻——"
+    "id": "casino_result_big",
+    "location": "county_casino",
+    "text": "骰子在碗里乱滚，定下的一刻——",
+    "branches": [
+      { "if": { "chance": 0.45 }, "goto": "casino_win_big" },
+      { "if": null, "goto": "casino_lose_big" }
+    ]
   },
   {
-    "id": "casino_result_big",
-    "challenge": {
-      "type": "quiz",
-      "title": "赌大小·压大",
-      "skill": "jiuliang",
-      "prompt": "三颗骰子点数之和为（3-10 为小，11-18 为大）：",
-      "options": [
-        "4 点（小）",
-        "9 点（小）",
-        "12 点（大）",
-        "16 点（大）"
-      ],
-      "answer": 2,
-      "success": {
-        "text": "「大！」庄家脸色一沉，推给你十钱。",
-        "effects": [
-          { "op": "addVar", "name": "gold", "amount": 5 },
-          { "op": "addSkillExp", "skill": "jiuliang", "amount": 1 },
-          { "op": "journal", "text": "在赌场压大赢了 5 钱。" }
-        ],
-        "goto": "casino_menu"
-      },
-      "failure": {
-        "text": "「小！收钱。」你的五钱没了。",
-        "effects": [
-          { "op": "addVar", "name": "gold", "amount": -5 },
-          { "op": "journal", "text": "在赌场压大输了 5 钱。" }
-        ],
-        "goto": "casino_menu"
-      }
-    },
-    "text": "骰子在碗里乱滚，定下的一刻——"
+    "id": "casino_win_big",
+    "location": "county_casino",
+    "text": "「大！」\n庄家揭开碗，点数过了十一。他脸色一沉，推给你十钱。",
+    "onEnter": [
+      { "op": "addVar", "name": "gold", "amount": 10 },
+      { "op": "journal", "text": "压大中了，赢回 10 钱。" }
+    ],
+    "next": "casino_menu"
   },
-
+  {
+    "id": "casino_lose_big",
+    "location": "county_casino",
+    "text": "「小！收钱。」\n庄家揭开碗，点数不过十。你押的五钱没了。",
+    "next": "casino_menu"
+  },
   {
     "id": "shelter_enter",
     "location": "county_shelter",

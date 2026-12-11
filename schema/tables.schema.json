@@ -84,6 +84,14 @@
         },
         "color": { "$ref": "#/$defs/color" },
         "desc": { "type": "string" },
+        "gender": {
+          "enum": ["male", "female"],
+          "description": "角色性别；通用关系动作里的「提亲」要求与玩家异性。玩家性别以变量 player.gender 为准，这里不用填"
+        },
+        "service": {
+          "type": "boolean",
+          "description": "服务性角色（医者、酒肆小二等）：不在人物菜单里出现拜师、结拜、义父、提亲等通用关系动作"
+        },
         "portraits": {
           "type": "array",
           "description": "多张立绘：不同年龄、表情、伤势。缺省表示没有美术资源；player 不能声明立绘",

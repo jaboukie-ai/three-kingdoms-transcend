@@ -55,6 +55,7 @@ python -m http.server 8080
 - 对话框组、独白卡、旁白卡**同一时刻最多出现一个**；三者都没有时只显示场景。
 - **模态是分层的**：人物菜单 → 送礼、人物菜单 → 详情，关掉下一级回到上一级，再关一次才收起整层（`Esc`、右上角 ✕、点遮罩同此规则）。深链式的“一关到底”会让玩家刚看完详情就被丢回场景。
 - 在场人物卡片条在横屏矮屏（`max-height: 520px`）也守 44×44 的触摸目标，不为了不挡卡把卡片压到点不准。
+- **通用关系动作只在人物菜单**：点在场人物卡片 → 菜单里的【拜师】【结拜为兄弟】【拜为义父】【提亲】属于非剧情对话，好感不足时照样能开口、由对方婉拒；主线剧情对话的选项仍由剧情配置，不出现这几个按钮。`service: true` 的服务性角色（医者、酒肆小二）整组不出现。
 - 选项 / 挑战按钮固定在卡片底部动作区，正文再长也不会把选项滚出屏幕。
 
 美术方向参考《太阁立志传 5》：
@@ -138,7 +139,7 @@ web/
 | 项 | 内容 |
 | --- | --- |
 | 职责 | 剧情引擎：内容包解析、初始状态、条件求值、效果应用、节点进入、选项、挑战原子提交、送礼结算、结局、存档校验与 v1 旧档迁移 |
-| 对外接口 | 全局 `SG` 上挂 `buildPack`、`newState`、`writeDay`、`SUPPORTED_FORMAT_VERSION`、`giftsFor`、`StoryEngine`（含 `gameDay` getter、`answerChallenge(index,{deferGoto:true})`、`commitChallenge(token)`、`availableGifts(entry)`、`giveGift(entry,itemId)`）、`evalCondition`、`applyEffects`、`validateSave` 等 |
+| 对外接口 | 全局 `SG` 上挂 `buildPack`、`newState`、`writeDay`、`SUPPORTED_FORMAT_VERSION`、`giftsFor`、`StoryEngine`（含 `gameDay` getter、`answerChallenge(index,{deferGoto:true})`、`commitChallenge(token)`、`availableGifts(entry)`、`giveGift(entry,itemId)`、`npcActions(entry)`、`performNpcAction(entry,actionId)`）、`evalCondition`、`applyEffects`、`validateSave` 等 |
 | 依赖 | 只依赖 `window.SG_CONTENT_PACKS` 的内容数据，不依赖 DOM |
 | 数据 | 状态对象含 `vars`、`flags`、`skills`、`items`、`relations`、`visited`、`log`、`steps`、`day` 等；`state.day` 是天数唯一权威，`vars.day` 只作内容兼容镜像；不直接写存储 |
 | 异常 | 未知节点、无效选项、条件引用缺失会抛错；`giveGift` 对不可用礼物返回 `{ok:false,reason}` 且零状态变更；`validateSave` 对坏档 / 未来版本返回可直接展示的中文原因，对 v1 旧档原地迁移 |
@@ -223,7 +224,7 @@ web/
 
 | 项 | 内容 |
 | --- | --- |
-| 职责 | 所有界面行为：打字机、对话/独白/旁白三卡互斥（`setCard()` 收 `dialogue` / `thought` / `narration`）、立绘与说话人签、选项/挑战、标题、创建、结局、功能菜单、存档/人物/日志弹窗、输入绑定、自动存档、调试参数；演出编排（先解析 `effects.js`，纯演出节点收卡自动前进）；街景招牌（`syncEntrances()` 在 `showNode()` 里切成招牌模式，`renderActions()` 只把数字键映射接上）；送礼只调用引擎 `availableGifts()` / `giveGift()`，UI 不再拼效果；场景切换与读档时 `resetNodeFlow()` 作废旧演出，弹窗有焦点进入 / 归还与 Tab 陷阱；人物菜单／送礼／详情是一叠模态，`app.detailReturnEntry` 让详情关闭时退回菜单而不是把整层都收起 |
+| 职责 | 所有界面行为：打字机、对话/独白/旁白三卡互斥（`setCard()` 收 `dialogue` / `thought` / `narration`）、立绘与说话人签、选项/挑战、标题、创建、结局、功能菜单、存档/人物/日志弹窗、输入绑定、自动存档、调试参数；演出编排（先解析 `effects.js`，纯演出节点收卡自动前进）；街景招牌（`syncEntrances()` 在 `showNode()` 里切成招牌模式，`renderActions()` 只把数字键映射接上）；送礼只调用引擎 `availableGifts()` / `giveGift()`，UI 不再拼效果；场景切换与读档时 `resetNodeFlow()` 作废旧演出，弹窗有焦点进入 / 归还与 Tab 陷阱；人物菜单／送礼／详情／关系动作结果是一叠模态，`app.detailReturnEntry` 让下一级关闭时退回菜单而不是把整层都收起；关系动作先确认，再由引擎判定答应或婉拒 |
 | 对外接口 | `SG.boot()`；调试用 `window.__SG`（`app`、`choose`、`advance`、`goNode`、`pendingToken()`、`commitChallenge(token)` 等） |
 | 依赖 | `core.js`、`save.js`、`scenes.js`、`entrances.js`、`audio.js`、`effects.js`；`boot()` 会把 `manifest.theme` 映射为 CSS 变量并调用 `SG.Scenes.configure(app.pack)` |
 | 数据 | 只经 `SaveStore` 读写存档；不直接碰 localStorage；主题与背景映射只在内存 / CSS 变量中 |
@@ -289,7 +290,8 @@ web/
 | `tools/verify-effects.mjs` | 剧情文本体检：统计纯演出节点、纯选项节点、特效与场景分布，报出无效种类和会漏到正文的标记 | `node tools/verify-effects.mjs` |
 | `tools/verify-performance.mjs` | 真实 Chrome 演出验收：黑幕淡入白光、场景出现、纯演出节点不显示空白卡、制作标记不外泄、连点 70 次无空白卡/无报错 | `node tools/verify-performance.mjs` |
 | `tools/qa-routes.mjs` | 真实点击：从标题开新档，按「路线要点 + 好感最大/最小」自动选择，走通桃园四档结局（四结义 / 三结义 / 关羽为长 / 独立行事）并核对 `ending`、档位、身份、关键 flag 与历史偏移 | `node tools/qa-routes.mjs` |
-| `tools/qa-acceptance.mjs` | 在场人物系统验收 + 身份/技能卡面板：卡片条、人物菜单、拜访态、送礼、详情、模态互斥、三端布局、卡面只写实际生效效果（51/51） | `node tools/qa-acceptance.mjs` |
+| `tools/qa-acceptance.mjs` | 在场人物系统验收 + 身份/技能卡面板：卡片条、人物菜单、通用关系动作入口、拜访态、送礼、详情、模态互斥、三端布局、卡面只写实际生效效果（53/53） | `node tools/qa-acceptance.mjs` |
+| `tools/qa-npc-actions.mjs` | 通用人物关系动作验收：四项动作齐全、服务性角色不出现、好感不足婉拒、唯一名分、答应写入名分/关系/日志、提亲异性、序章义父婉拒 | `node tools/qa-npc-actions.mjs` |
 | `tools/qa-careers.mjs` | 真实点击走五条职业路线（官阶/山匪/世家/游侠/道士）：试探→转职→过渡期→用卡→二次转职→卡不忘、权限换→结局，核对 ending/职业/身份/卡清单 | `node tools/qa-careers.mjs` |
 | `tools/qa-save-fix.mjs` | 存档隔离 / 写入结果 / 挑战原子提交 / 日期唯一源验收 | `node tools/qa-save-fix.mjs` |
 | `tools/qa-batch-d.mjs` | 批次 D 质量门：新增能力复核 + 四项重试 + 打包校验反例 | `node tools/qa-batch-d.mjs` |

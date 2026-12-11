@@ -15,6 +15,8 @@
     "type": "路人NPC",
     "color": "#7a6a58",
     "desc": "涿郡街边摆摊的百姓。嘴碎，眼尖，见谁都敢评一句。",
+    "gender": "male",
+    "service": true,
     "portraits": [
       { "id": "default", "image": "portraits/vendor_road/default/portrait.png", "label": "街边小贩·嘴碎眼尖", "default": true }
     ]
@@ -25,6 +27,7 @@
     "type": "冲突NPC",
     "color": "#8a2b1d",
     "desc": "传递州府军报的驿马官军。蛮横跋扈，视百姓如草芥。",
+    "gender": "male",
     "portraits": [
       { "id": "default", "image": "portraits/soldier_horse/default/portrait.png", "label": "驿马兵痞·蛮横跋扈", "default": true }
     ]
@@ -35,6 +38,7 @@
     "type": "群演NPC",
     "color": "#5b6b7a",
     "desc": "涿郡围观的普通民众。胆小畏事，只敢在远处低声说话。",
+    "gender": "male",
     "portraits": [
       { "id": "default", "image": "portraits/townsfolk_normal/default/portrait.png", "label": "涿郡百姓·怯懦存善", "default": true }
     ]
@@ -46,6 +50,7 @@
     "canonical": "liubei",
     "color": "#2f6b4f",
     "desc": "未揭示身份的刘备。前期匿名的救人者，被驿马撞成重伤。生死与关系都记在同一个人（liubei）身上。",
+    "gender": "male",
     "portraits": [
       { "id": "default", "image": "portraits/liubei_hidden/default/portrait.png", "label": "买鞋汉子·未揭示身份的刘备", "default": true }
     ]
@@ -57,6 +62,7 @@
     "type": "关键角色",
     "color": "#2f6b4f",
     "desc": "涿县人，自称汉室宗亲。寡言，记恩，也记仇。",
+    "gender": "male",
     "portraits": [
       { "id": "young", "image": "portraits/liubei/young/portrait.png", "label": "青年·落魄仁厚", "default": true },
       { "id": "wounded", "image": "portraits/liubei/wounded/portrait.png", "label": "额角带血·勉力端坐" }
@@ -79,6 +85,7 @@
     "type": "关键角色",
     "color": "#b03a2e",
     "desc": "河东解良人，因杀了势豪流落至此。话少，看重义气。",
+    "gender": "male",
     "portraits": [
       { "id": "default", "image": "portraits/guanyu/default/portrait.png", "label": "青年·孤高持刀", "default": true }
     ]
@@ -90,6 +97,7 @@
     "type": "关键角色",
     "color": "#8a5a2b",
     "desc": "世居涿郡，卖酒屠猪，颇有庄田。嗓门大，性子直。",
+    "gender": "male",
     "portraits": [
       { "id": "default", "image": "portraits/zhangfei/default/portrait.png", "label": "豪直·环眼虬须", "default": true },
       { "id": "laugh", "image": "portraits/zhangfei/laugh/portrait.png", "label": "拊掌大笑" }
@@ -102,6 +110,8 @@
     "type": "配角",
     "color": "#5b6b7a",
     "desc": "白须老者，手上有真功夫，嘴上没有客气话。",
+    "gender": "male",
+    "service": true,
     "portraits": [
       { "id": "default", "image": "portraits/doctor/default/portrait.png", "label": "白须·寡言", "default": true }
     ],
@@ -116,7 +126,8 @@
     "title": "落草为寇",
     "type": "试探NPC",
     "color": "#4a3b2a",
-    "desc": "城外黑风寨的头目。招人入伙先要看胆色，肯不肯对官府粮队下手，是他的试探。无立绘，以文字徽章示人。"
+    "desc": "城外黑风寨的头目。招人入伙先要看胆色，肯不肯对官府粮队下手，是他的试探。无立绘，以文字徽章示人。",
+    "gender": "male"
   },
   {
     "id": "constable",
@@ -124,7 +135,8 @@
     "title": "涿县衙门",
     "type": "试探NPC",
     "color": "#3a4a5a",
-    "desc": "县衙捕头，专管缉盗招安。山匪若想洗白转官身，需过他这一关。无立绘，以文字徽章示人。"
+    "desc": "县衙捕头，专管缉盗招安。山匪若想洗白转官身，需过他这一关。无立绘，以文字徽章示人。",
+    "gender": "male"
   },
   {
     "id": "taishou",
@@ -132,7 +144,8 @@
     "title": "涿郡太守",
     "type": "试探NPC",
     "color": "#6b4a2a",
-    "desc": "涿郡太守。欲入仕途者，先过他一桩背黑锅的考验：肯担责者入仕，陈情者抬门槛，顶撞者结仇。无立绘，以文字徽章示人。"
+    "desc": "涿郡太守。欲入仕途者，先过他一桩背黑锅的考验：肯担责者入仕，陈情者抬门槛，顶撞者结仇。无立绘，以文字徽章示人。",
+    "gender": "male"
   },
   {
     "id": "daozhang",
@@ -140,6 +153,25 @@
     "title": "城外道观",
     "type": "试探NPC",
     "color": "#4a5a4a",
-    "desc": "城外道观的老道长。以心性与悟性相试：诚心向道者入门，贪图方术者抬门槛，亵渎道场者结仇。无立绘，以文字徽章示人。"
+    "desc": "城外道观的老道长。以心性与悟性相试：诚心向道者入门，贪图方术者抬门槛，亵渎道场者结仇。无立绘，以文字徽章示人。",
+    "gender": "male"
+  },
+  {
+    "id": "jianyong",
+    "name": "简雍",
+    "title": "涿郡故交",
+    "type": "配角",
+    "color": "#6b5b8a",
+    "desc": "字宪和，涿郡人，少与刘备有旧，后来随其周旋。嘴利、好谐谑，席上最能接话，也最爱挑人多说两句。无立绘，以文字徽章示人。",
+    "gender": "male"
+  },
+  {
+    "id": "liuderan",
+    "name": "刘德然",
+    "title": "涿郡刘氏",
+    "type": "配角",
+    "color": "#3f6b5b",
+    "desc": "刘备同宗，涿郡刘氏子弟；其父刘元起常资助刘备。少年读书，说话还带着书生气，起句往往比旁人规整。无立绘，以文字徽章示人。",
+    "gender": "male"
   }
 ]

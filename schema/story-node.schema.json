@@ -22,7 +22,11 @@
       "minimum": 1,
       "description": "正整数。进入节点时把当前天数设为此值"
     },
-    "time": { "type": ["string", "null"], "description": "时段文字" },
+    "time": {
+      "type": ["string", "null"],
+      "enum": ["清晨", "上午", "近午", "午后", "傍晚", "夜里", null],
+      "description": "时段文字，会换算成 state.hour 写进同一个钟（清晨=卯时、上午=巳时、近午=午时、午后=未时、傍晚=酉时、夜里=亥时）；state.time 由时辰派生，不再另存一份。"
+    },
     "speaker": {
       "type": ["string", "null"],
       "pattern": "^[a-z][a-z0-9_]*$",
@@ -271,10 +275,15 @@
     },
     "branch": {
       "type": "object",
-      "description": "自动分支：条件成立即跳转到 goto",
+      "description": "自动分支：条件成立即跳转到 goto；if 为 null 表示兜底分支（总是成立），必须放在最后",
       "required": ["if", "goto"],
       "properties": {
-        "if": { "$ref": "condition.schema.json" },
+        "if": {
+          "oneOf": [
+            { "$ref": "condition.schema.json" },
+            { "type": "null" }
+          ]
+        },
         "goto": { "$ref": "#/$defs/nodeId" }
       }
     },

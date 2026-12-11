@@ -647,9 +647,24 @@
     const rel = relationOfEntry(entry.char);
     const hasTalk = !!(entry.talkNode && app.pack.nodes.has(entry.talkNode));
     const gifts = app.engine ? app.engine.availableGifts(entry) : [];
+    // 通用关系动作只属于“非剧情对话”的人物菜单；服务性角色引擎直接不给。
+    const bonds = app.engine ? SG.npcBondsOf(app.pack, app.engine.state, entry.char) : [];
+    const bondOffers = app.engine ? app.engine.npcActions(entry).filter((o) => !o.done) : [];
 
     const talkDisabled = !hasTalk;
     const giftDisabled = gifts.length === 0;
+    const bondButtons = bondOffers
+      .map((o) => {
+        const a = o.action;
+        const note = o.disabledReason || `友好 ${o.friendliness}/${o.minFriendliness}`;
+        return `<button class="btn btn--wide present-menu__btn" type="button" data-act="bond" data-bond="${escapeHtml(a.id)}" ${
+          o.disabledReason ? 'disabled' : ''
+        }><span>${escapeHtml(a.label)}</span><small>${escapeHtml(note)}</small></button>`;
+      })
+      .join('');
+    const bondLine = bonds.length
+      ? `<div class="present-menu__bonds">名分：${bonds.map((b) => escapeHtml(b.label)).join('、')}</div>`
+      : '';
     const body = `
       <div class="present-menu__head">
         ${portraitHtml(entry, false)}
@@ -657,6 +672,7 @@
           <div class="present-menu__name">${escapeHtml(name)}</div>
           <div class="present-menu__title">${escapeHtml(title)}</div>
           <div class="present-menu__rel">熟悉 ${rel.familiarity} · 友好 ${rel.friendliness}</div>
+          ${bondLine}
         </div>
       </div>
       <div class="present-menu__actions">
@@ -666,6 +682,7 @@
         <button class="btn btn--wide present-menu__btn" type="button" data-act="gift" ${giftDisabled ? 'disabled' : ''}>
           <span>送礼</span>${giftDisabled ? '<small>囊中羞涩</small>' : ''}
         </button>
+        ${bondButtons}
         <button class="btn btn--wide btn--ghost present-menu__btn" type="button" data-act="detail"><span>查看详情</span></button>
       </div>`;
     openModal(escapeHtml(name), body, 'modal--present');
@@ -675,9 +692,56 @@
         const act = b.dataset.act;
         if (act === 'talk') startVisit(entry);
         else if (act === 'gift') openGiftModal(entry);
+        else if (act === 'bond') proposeNpcAction(entry, b.dataset.bond);
         else if (act === 'detail') openDetailModal(entry);
       });
     });
+  }
+
+  /** 通用关系动作：先确认，再由引擎判好感；答应/婉拒都用对方的口吻回一句。 */
+  function proposeNpcAction(entry, actionId) {
+    if (!app.engine || !entry) return;
+    const offer = app.engine.npcActions(entry).find((o) => o.action.id === actionId);
+    const char = app.pack.characters.get(entry.char);
+    if (!offer || !char) return;
+    askConfirm(`向${char.name}提「${offer.action.label}」？`, offer.action.label).then((ok) => {
+      if (!ok) return;
+      const res = dispatch({ type: 'npcAction', entry, action: actionId });
+      if (!res.ok) return;
+      renderPresentStrip();
+      openNpcActionResult(entry, res.result);
+    });
+  }
+
+  /** 动作结果：答应就列关系变化，婉拒就点明差多少友好度；关掉回人物菜单。 */
+  function openNpcActionResult(entry, result) {
+    if (!result) return;
+    const char = app.pack.characters.get(entry.char);
+    const name = char ? char.name : result.name;
+    const rel = relationOfEntry(result.char);
+    const chips = (result.notices || [])
+      .filter((n) => n && n.text)
+      .map((n) => `<span class="chip">${escapeHtml(n.text)}</span>`)
+      .join('');
+    const verdict = result.accepted ? '应下了' : '婉拒了';
+    const body = `
+      <div class="present-detail npc-action-result">
+        ${portraitHtml(entry, false)}
+        <div class="present-detail__info">
+          <div class="present-detail__name">${escapeHtml(name)}</div>
+          <div class="present-detail__title">${escapeHtml(result.action.label)} · ${verdict}</div>
+          <p class="npc-action__line">${escapeHtml(result.line)}</p>
+          ${
+            result.accepted
+              ? `<div class="chip-row">${chips}</div><p class="empty-note">此刻友好 ${rel.friendliness}。</p>`
+              : `<p class="empty-note">友好 ${result.friendliness}/${result.minFriendliness}，还没到开口的时候。</p>`
+          }
+        </div>
+      </div>`;
+    openModal(`${escapeHtml(result.action.label)} · ${escapeHtml(name)}`, body, 'modal--present-detail');
+    bindPortraitFallback(E.modalBody);
+    // 结果关掉后回到人物菜单：名分与按钮都按新状态重算。
+    app.detailReturnEntry = entry;
   }
 
   /** 送礼模态：列出本次可送物品（每件送 1），二次确认后结算。 */
@@ -737,6 +801,7 @@
     const max = app.pack.rules.relationMax || 100;
     const familiarPct = Math.max(0, Math.min(100, (rel.familiarity / max) * 100));
     const friendPct = Math.max(0, Math.min(100, (rel.friendliness / max) * 100));
+    const bonds = app.engine ? SG.npcBondsOf(app.pack, app.engine.state, entry.char) : [];
     const body = `
       <div class="present-detail">
         ${portraitHtml(entry, true)}
@@ -748,6 +813,7 @@
             <div class="present-bar"><span class="present-bar__k">熟悉</span><span class="present-bar__track"><span class="present-bar__fill" style="--v:${familiarPct.toFixed(1)}%"></span></span><span class="present-bar__v">${rel.familiarity}</span></div>
             <div class="present-bar"><span class="present-bar__k">友好</span><span class="present-bar__track"><span class="present-bar__fill present-bar__fill--red" style="--v:${friendPct.toFixed(1)}%"></span></span><span class="present-bar__v">${rel.friendliness}</span></div>
           </div>
+          ${bonds.length ? `<div class="present-menu__bonds">名分：${bonds.map((b) => escapeHtml(b.label)).join('、')}</div>` : ''}
         </div>
       </div>`;
     openModal(escapeHtml(name) + ' · 详情', body, 'modal--present-detail');
@@ -1392,6 +1458,20 @@
     const state = data.state;
     // 先失效旧局的所有在途演出，再改状态 / 换引擎，避免旧续段把读档后的画面拖走。
     resetNodeFlow();
+    // 读档也得过剧情准入：落点有死人、前提不成立时先沿兜底改道；
+    // 改不了就整份不读，绝不把死人拉回现场。此时旧引擎/旧画面一根手指没动。
+    const landing = SG.resolveSaveLanding
+      ? SG.resolveSaveLanding(app.pack, state, state.currentNode)
+      : { ok: true };
+    if (!landing.ok) {
+      toast(`读档失败：${landing.reason}`, true);
+      return false;
+    }
+    if (landing.redirectedFrom) {
+      state.currentNode = landing.nodeId;
+      if (landing.node.chapter != null) state.chapter = landing.node.chapter;
+      if (landing.node.location != null) state.location = landing.node.location;
+    }
     // 老档若缺少 state.day，用镜像值做一次性迁移；之后界面只读 state.day。
     if (state.day == null && typeof state.vars.day === 'number' && Number.isFinite(state.vars.day) && state.vars.day > 0) {
       state.day = state.vars.day;
@@ -1416,13 +1496,20 @@
     app.ending = state.currentNode && app.pack.nodes.get(state.currentNode)?.ending;
     const ok = app.engine.restoreTo(state.currentNode);
     if (!ok) {
-      toast('读档失败：找不到存档所在的剧情节点', true);
-      return;
+      toast('读档失败：存档所在的剧情前提前不成立（人物已不在 / 条件不满足）', true);
+      return false;
     }
     autosave();
     if (data.__migrated) toast(`旧版存档已迁移：${data.__migrated.from} → ${data.__migrated.to}`, false);
+    const landed = data.__landing || (landing.redirectedFrom ? { to: landing.nodeId } : null);
+    if (landed) {
+      const node = app.pack.nodes.get(landed.to);
+      const where = node && node.chapter ? `「${node.chapter}」` : '安全的下一段';
+      toast(`存档原来的场面已不成立，已改落到${where}`, true);
+    }
     if (info && info.volatile) toast('这份存档只在本页内存里（未写入本机）', true);
     toast('已读档', false);
+    return true;
   }
 
   function bindEngine(engine) {

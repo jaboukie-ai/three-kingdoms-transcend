@@ -14,7 +14,8 @@
     "portrait": "wounded",
     "text": "敢问恩公，何以救一个素不相识的人？",
     "choices": [
-      { "id": "ask_wound", "text": "问他的伤势", "hint": "关心一句，不图回报", "goto": "talk_liubei_ask_wound" },
+      { "id": "ask_wound", "text": "问他的伤势", "hint": "关心一句，不图回报", "showIf": { "not": { "flag": "asked_liubei_wound" } }, "goto": "talk_liubei_ask_wound" },
+      { "id": "ask_wound_again", "text": "问他的伤势", "hint": "这话已经问过了", "showIf": { "flag": "asked_liubei_wound" }, "goto": "talk_liubei_ask_wound_again" },
       { "id": "say_rest", "text": "劝他好生将养", "goto": "talk_liubei_clinic_end" }
     ]
   },
@@ -25,8 +26,16 @@
     "text": "皮肉伤罢了。些许药末，敷几日就好。\n倒是你，衣衫单薄，这涿县的秋风可不好受。",
     "onEnter": [
       { "op": "addRelation", "char": "liubei", "familiarity": 1 },
+      { "op": "setFlag", "name": "asked_liubei_wound" },
       { "op": "journal", "text": "在医馆与刘备闲谈，问起他的伤。" }
     ],
+    "next": "talk_liubei_clinic_end"
+  },
+  {
+    "id": "talk_liubei_ask_wound_again",
+    "speaker": "liubei",
+    "portrait": "wounded",
+    "text": "还是那句：皮肉伤，敷几日就好。\n\n你问第二遍，他笑了笑，把话岔到别处去了。",
     "next": "talk_liubei_clinic_end"
   },
   {

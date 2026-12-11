@@ -148,6 +148,7 @@
      *   buffs     已获得的战略物被动（kind 列表）
      *   digged    已挖过的名胜 id
      *   wins      已归附的城 id
+     *   markets   各城货源 { 城 id: { 货 id: 存量 } }——库存跟人走，随存档读回
      */
     ensureMapState() {
       const s = this._s();
@@ -162,8 +163,23 @@
       if (!Array.isArray(m.buffs)) m.buffs = [];
       if (!Array.isArray(m.digged)) m.digged = [];
       if (!Array.isArray(m.wins)) m.wins = [];
+      if (!m.markets || typeof m.markets !== 'object' || Array.isArray(m.markets)) m.markets = {};
+      this.seedMarkets(m.markets);
       if (typeof m.startedDay !== 'number') m.startedDay = this._s().day || 1;
       return m;
+    }
+
+    /** 货源补底：只补没记过的货，已有存量（买过卖过、被山寨劫过）一根手指不动。 */
+    seedMarkets(markets) {
+      for (const n of this.data.nodes) {
+        if (!Array.isArray(n.products) || !n.products.length) continue;
+        const own = markets[n.id] || (markets[n.id] = {});
+        for (const p of n.products) {
+          if (typeof own[p.item] === 'number' && Number.isFinite(own[p.item])) continue;
+          own[p.item] = Math.max(0, int(p.stock));
+        }
+      }
+      return markets;
     }
 
     mapState() { return this.ensureMapState(); }
@@ -515,11 +531,36 @@
       return Math.max(1, Math.round(base * (0.6 + entry.stock / (entry.stock + entry.demand + 10))));
     }
 
-    /** 据点商品表（复制一份，写回时同步）。 */
+    /**
+     * 据点商品表：每项带当前库存（存在 state.mapState.markets，随存档走），价格按库存实时算。
+     */
     productsOf(id) {
       const n = this.nodes.get(id);
       if (!n || !Array.isArray(n.products)) return [];
-      return n.products;
+      const book = this.mapState().markets[id] || {};
+      return n.products.map((p) => {
+        const base = Math.max(0, int(p.stock));
+        return {
+          item: p.item,
+          demand: Math.max(0, int(p.demand)),
+          get stock() {
+            return typeof book[p.item] === 'number' && Number.isFinite(book[p.item]) ? book[p.item] : base;
+          },
+          set stock(v) {
+            book[p.item] = Math.max(0, int(v));
+          },
+        };
+      });
+    }
+
+    /** 按州把某类据点的库存打折（山寨劫掠用）：走同一本账，不碰静态内容。 */
+    shrinkStock(province, ratio) {
+      for (const c of this.data.nodes) {
+        if (c.type !== 'city' || c.province !== province) continue;
+        for (const entry of this.productsOf(c.id)) {
+          entry.stock = Math.max(0, Math.round(entry.stock * ratio));
+        }
+      }
     }
 
     /** 玩家身上某件货物的数量。粮属于军需，走 provisions；其余走 state.items。 */
@@ -904,11 +945,8 @@
         const t = this.threatOf(n.id);
         if (rnd() < t * 0.01) {
           notices.push(`${n.name}下山劫掠。`);
-          // 该州各城库存 −10%
-          for (const c of this.data.nodes) {
-            if (c.type !== 'city' || c.province !== n.province) continue;
-            for (const p of c.products || []) p.stock = Math.max(0, Math.round(p.stock * 0.9));
-          }
+          // 该州各城库存 −10%（只动存档里的货源，不改静态表）
+          this.shrinkStock(n.province, 0.9);
         }
       }
     }

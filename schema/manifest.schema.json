@@ -66,6 +66,25 @@
     },
     "files": {
       "$ref": "#/$defs/files"
+    },
+    "legacyFacts": {
+      "type": "object",
+      "description": "旧档补记人物事实：与版本号无关，只要旧档没有该人物的生死记录、又带着对应 flag，读档时就按这里的线索补记一次（用于早期没有统一世界状态的存档）。",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "deadIfFlag": { "type": "string" },
+          "aliveIfFlag": { "type": "string" },
+          "cause": { "type": "string" },
+          "event": { "type": "string" },
+          "text": { "type": "string" }
+        }
+      }
+    },
+    "saveMigrations": {
+      "type": "object",
+      "description": "按旧内容版本号的显式迁移规则：renameNodes / dropVars / characterFacts。没有对应规则的旧版本一律拒绝读取。",
+      "additionalProperties": { "type": "object" }
     }
   },
   "$defs": {
@@ -189,6 +208,7 @@
         "careers": { "type": "string", "minLength": 1, "description": "可选：职业表（NPC / 身份系统 V2.1）" },
         "legacies": { "type": "string", "minLength": 1, "description": "可选：职业遗产表（表3）" },
         "memoryTypes": { "type": "string", "minLength": 1, "description": "可选：NPC 记忆类型规则表（表4）" },
+        "npcActions": { "type": "string", "minLength": 1, "description": "可选：通用人物关系动作表（拜师/结拜/义父/提亲）" },
         "story": {
           "type": "array",
           "items": { "type": "string", "minLength": 1 }

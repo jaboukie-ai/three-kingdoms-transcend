@@ -153,8 +153,15 @@ function answer(engine, index) {
   assert.strictEqual(node.id, 'rescue_choice');
   choose(engine, 'adopt');
   node = runToChoice(engine);
+  // 序章好感为 0，义父名分一律被婉拒；拒绝后回到原选项，仍可另作打算。
+  assert.strictEqual(node.id, 'rescue_choice');
+  assert.strictEqual(state.vars.identity, '来历不明之人');
+  assert.strictEqual(state.flags.liubei_refused_adopt, true);
+  assert.strictEqual(state.relations.liubei.friendliness, 20);
+  choose(engine, 'leave');
+  node = runToChoice(engine);
   assert.strictEqual(node.id, 'county_city_hub');
-  assert.strictEqual(state.vars.identity, '刘备义子');
+  assert.strictEqual(state.vars.identity, '无声离去的救命恩人');
   choose(engine, 'go_shelter');
   node = runToChoice(engine);
   assert.strictEqual(node.id, 'shelter_menu');
@@ -163,6 +170,19 @@ function answer(engine, index) {
   assert.strictEqual(node.id, 'day2_help_choice');
   choose(engine, 'help');
   node = runToChoice(engine);
+  assert.strictEqual(node.id, 'feast_seat', '庄客受伤后张飞摆酒，席上可以接诗');
+  choose(engine, 'poem');
+  node = runToChoice(engine);
+  assert.ok(node.challenge, '应进入席上接诗第一句');
+  answer(engine, 0);
+  node = runToChoice(engine);
+  assert.ok(node.challenge, '应进入席上接诗第二句');
+  answer(engine, 0);
+  node = runToChoice(engine);
+  assert.ok(node.challenge, '应进入席上接诗第三句');
+  answer(engine, 0);
+  node = runToChoice(engine);
+  assert.strictEqual(state.flags.feast_poem_clear, true, '三句接对要留标记');
   assert.strictEqual(node.id, 'day3_gy_talk');
   choose(engine, 'sword');
   node = runToChoice(engine);
@@ -206,16 +226,17 @@ function answer(engine, index) {
   ok('路线 B：拦官军→埋葬→野民身份→入涿县城');
 }
 
-// ---------- 6. 女性分支：义女 ----------
+// ---------- 6. 女性分支：好感够 50 才收义女，否则同样婉拒 ----------
 {
   const { engine, state } = newGame('阿女', 'female');
   runToChoice(engine);
   choose(engine, 'save');
   runToChoice(engine);
+  state.relations.liubei.friendliness = 50; // 直接摆出“够格”的状态，专测义女分支
   choose(engine, 'adopt');
   runToChoice(engine);
   assert.strictEqual(state.vars.identity, '刘备义女');
-  ok('女性角色选择拜义父 → 义女');
+  ok('女性角色、友好度 ≥50 时拜义父 → 义女');
 }
 
 // ---------- 7. 条件语义：levelGte 按等级、expGte 按经验 ----------
@@ -734,6 +755,16 @@ function answer(engine, index) {
   assert.strictEqual(node.id, 'dead2_manor');
   choose(engine, 'bind');
   node = runToChoice(engine);
+  assert.strictEqual(node.id, 'feast_seat', '死线同样在庄客受伤后摆酒');
+  choose(engine, 'poem');
+  node = runToChoice(engine);
+  assert.ok(node.challenge, '死线席上也能接诗');
+  answer(engine, 0);
+  runToChoice(engine);
+  answer(engine, 0);
+  runToChoice(engine);
+  answer(engine, 0);
+  node = runToChoice(engine);
   assert.strictEqual(node.id, 'dead3_gy_talk');
   choose(engine, 'sword');
   node = runToChoice(engine);
@@ -779,6 +810,9 @@ function answer(engine, index) {
   assert.strictEqual(node.id, 'dead2_manor');
   choose(engine, 'watch');
   node = runToChoice(engine);
+  assert.strictEqual(node.id, 'feast_seat');
+  choose(engine, 'drink');
+  node = runToChoice(engine);
   assert.strictEqual(node.id, 'dead3_gy_talk');
   choose(engine, 'listen');
   node = runToChoice(engine);
@@ -811,6 +845,9 @@ function answer(engine, index) {
   assert.strictEqual(node.id, 'day2_help_choice');
   choose(engine, 'watch');
   node = runToChoice(engine);
+  assert.strictEqual(node.id, 'feast_seat');
+  choose(engine, 'drink');
+  node = runToChoice(engine);
   assert.strictEqual(node.id, 'day3_gy_talk');
   choose(engine, 'listen');
   node = runToChoice(engine);
@@ -829,12 +866,17 @@ function answer(engine, index) {
   runToChoice(engine);
   choose(engine, 'adopt');
   runToChoice(engine);
+  choose(engine, 'leave'); // 义父被婉拒，回到选项后走“无声离去”
+  runToChoice(engine);
   choose(engine, 'go_shelter');
   runToChoice(engine);
   choose(engine, 'shelter_rest');
   let node = runToChoice(engine);
   assert.strictEqual(node.id, 'day2_help_choice');
   choose(engine, 'help');
+  node = runToChoice(engine);
+  assert.strictEqual(node.id, 'feast_seat');
+  choose(engine, 'drink');
   node = runToChoice(engine);
   assert.strictEqual(node.id, 'day3_gy_talk');
   choose(engine, 'sword');
@@ -956,7 +998,8 @@ function answer(engine, index) {
   // 资源不足时再点：不生效、给出原因
   const blocked = engine.apply([{ op: 'useCard', id: 'zhixue' }]);
   assert.strictEqual(state.vars.prestige, prestige0 + 2, '用不出时不应改状态');
-  assert.ok(blocked.notices.some((n) => n.text.includes('用不出')), '用不出要说出原因');
+  assert.strictEqual(blocked.ok, undefined);
+  assert.ok(blocked.error && blocked.error.includes('用不出'), '用不出要说出原因');
 
   // 权限锁：行军要「调度」，官阶与山匪都有，游侠没有
   engine.apply([{ op: 'addSkillCard', id: 'xingjun' }]);

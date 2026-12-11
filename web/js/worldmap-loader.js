@@ -24,7 +24,7 @@
     if (loading) return loading;
     loading = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'js/worldmap.js?v=2'; // 改 worldmap.js 时同步升这个号
+      script.src = 'js/worldmap.js?v=3'; // 改 worldmap.js 时同步升这个号
       script.defer = true;
       script.onload = () => resolve(SG.WorldMap || null);
       script.onerror = () => {

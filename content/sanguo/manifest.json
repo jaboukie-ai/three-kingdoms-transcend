@@ -3,7 +3,7 @@
   "id": "sanguo",
   "title": "三国穿越录",
   "subtitle": "序章·涿郡三日（Demo）",
-  "version": "0.4.0",
+  "version": "0.5.1",
   "authors": [
     "《三国穿越录》项目组"
   ],
@@ -30,6 +30,21 @@
           "text": "那个买鞋汉子没能熬过去。你亲手埋了他。"
         }
       }
+    },
+    "0.4.0": {
+      "note": "0.5.0 起人物菜单增加通用关系动作（拜师/结拜/义父/提亲），序章「拜为义父」改为好感判定；旧档结构不变，可继续。"
+    },
+    "0.5.0": {
+      "note": "0.5.1 起第二日「庄客受伤」之后新增张飞庄夜宴与席上接诗（feast_* 节点），节点结构未变，旧档可继续。"
+    }
+  },
+  "legacyFacts": {
+    "liubei": {
+      "deadIfFlag": "nameless_wanderer",
+      "aliveIfFlag": "saved_liubei",
+      "cause": "legacy",
+      "event": "ev_liubei_died",
+      "text": "那个买鞋汉子没能熬过去。你亲手埋了他。"
     }
   },
   "playerCreation": {
@@ -214,8 +229,10 @@
       "story/10_guan.json",
       "story/11_shijia.json",
       "story/12_youxia.json",
-      "story/13_daoshi.json"
+      "story/13_daoshi.json",
+      "story/14_feast.json"
     ],
-    "skillCards": "skillCards.json"
+    "skillCards": "skillCards.json",
+    "npcActions": "npcActions.json"
   }
 }

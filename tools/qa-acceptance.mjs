@@ -110,19 +110,52 @@ try {
     a1.doctorLabel === '坐堂医者' && a1.liubeiLabel === '重伤卧榻',
     `医者=${a1.doctorLabel} 刘备=${a1.liubeiLabel}`);
 
-  // ---- A2 点刘备卡：人物菜单三项可点（先给一件礼物，否则按规格送礼按钮会禁用） ----
+  // ---- A2 点刘备卡：人物菜单三项 + 四项通用关系动作（先给一件礼物，否则按规格送礼按钮会禁用） ----
   await ev(`(function(){ window.__SG.state().items.medicine = 1; window.__SG.renderPresentStrip(); })()`);
   await sleep(60);
   await openLiubeiMenu();
   const a2 = await evJson(`(() => {
-    const btns = [...document.querySelectorAll('#modal-body [data-act]')].map(b => ({ act: b.dataset.act, text: b.textContent.trim(), disabled: b.disabled }));
+    const btns = [...document.querySelectorAll('#modal-body [data-act]')].map(b => ({
+      act: b.dataset.act,
+      bond: b.dataset.bond || '',
+      label: (b.querySelector('span') || b).textContent.trim(),
+      note: (b.querySelector('small') || {}).textContent || '',
+      disabled: b.disabled,
+    }));
     return { modalHidden: document.getElementById('modal').hidden, title: document.getElementById('modal-title').textContent, btns, modalOpen: window.__SG.app.modalOpen };
   })()`);
   await shot('a2-character-menu.png');
   const acts = a2.btns.map((b) => b.act);
-  record('A2', '点刘备卡弹出菜单且聊天/送礼/查看详情三项可点',
-    !a2.modalHidden && a2.title.includes('刘备') && ['talk', 'gift', 'detail'].every((x) => acts.includes(x)) && a2.btns.every((b) => !b.disabled),
-    `title=${a2.title} acts=${acts.join(',')}`);
+  const bonds = a2.btns.filter((b) => b.act === 'bond');
+  const betroth = a2.btns.find((b) => b.bond === 'betroth');
+  record('A2', '点刘备卡弹出菜单：聊天/送礼/详情 + 拜师/结拜/义父/提亲四项，同性提亲禁用',
+    !a2.modalHidden && a2.title.includes('刘备') && ['talk', 'gift', 'detail'].every((x) => acts.includes(x))
+      && bonds.length === 4 && !!betroth && betroth.disabled,
+    `title=${a2.title} acts=${acts.join(',')} betroth=${betroth ? betroth.disabled : 'missing'}`);
+
+  // ---- A2b 服务性角色（医者）不出现通用关系动作 ----
+  await closeModal();
+  await ev(`document.querySelector('.present-card[data-char="doctor"]').click()`);
+  await sleep(110);
+  const a2b = await evJson(`(() => {
+    const btns = [...document.querySelectorAll('#modal-body [data-act]')];
+    return { title: document.getElementById('modal-title').textContent, bonds: btns.filter(b => b.dataset.act === 'bond').length, acts: btns.map(b => b.dataset.act) };
+  })()`);
+  await closeModal();
+  record('A2b', '服务性角色（医者）菜单不出现通用关系动作',
+    a2b.title.includes('医者') && a2b.bonds === 0 && a2b.acts.includes('talk'),
+    JSON.stringify(a2b));
+
+  // ---- A2c 好感不足不是禁用：按钮仍可点，按钮下方写明当前/门槛 ----
+  await openLiubeiMenu();
+  const a2c = await evJson(`(() => {
+    const b = [...document.querySelectorAll('#modal-body [data-act="bond"]')].find(x => x.dataset.bond === 'adopt');
+    return b ? { disabled: b.disabled, note: (b.querySelector('small') || {}).textContent || '', friend: window.__SG.state().relations.liubei.friendliness } : null;
+  })()`);
+  await closeModal();
+  record('A2c', '好感不足时义父按钮仍可点（由对方婉拒），并显示友好度进度',
+    !!a2c && !a2c.disabled && a2c.note.includes('友好') && a2c.note.includes('50'),
+    JSON.stringify(a2c));
 
   // ---- A3 聊天：拜访态 / 告辞 / 存档安全 / 不追加 visited / 数字键交给拜访链 ----
   await closeModal();
