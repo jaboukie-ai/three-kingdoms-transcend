@@ -6,16 +6,37 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const CHROME_CANDIDATES = [
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-];
+/** 跨平台浏览器候选：Windows / Linux / macOS 都覆盖，允许 CHROME_PATH 覆盖。 */
+const CHROME_CANDIDATES = process.platform === 'win32'
+  ? [
+      'C:/Program Files/Google/Chrome/Application/chrome.exe',
+      'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+      'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+      'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+    ]
+  : process.platform === 'darwin'
+    ? [
+        '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+        '/Applications/Chromium.app/Contents/MacOS/Chromium',
+        '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+      ]
+    : [
+        '/usr/bin/google-chrome',
+        '/usr/bin/google-chrome-stable',
+        '/usr/bin/chromium',
+        '/usr/bin/chromium-browser',
+        '/snap/bin/chromium',
+        '/usr/bin/microsoft-edge',
+        '/usr/bin/microsoft-edge-stable',
+      ];
 
 export function findBrowser() {
+  const override = process.env.CHROME_PATH || process.env.CHROME_BIN;
+  if (override && fs.existsSync(override)) return override;
   for (const p of CHROME_CANDIDATES) if (fs.existsSync(p)) return p;
-  throw new Error('找不到 Chrome/Edge');
+  throw new Error(
+    `找不到 Chrome/Edge（平台 ${process.platform}）：请安装 Chrome，或用环境变量 CHROME_PATH 指向浏览器可执行文件`
+  );
 }
 
 export async function launch({ url, width = 1600, height = 900, port = 9333, profileDir }) {

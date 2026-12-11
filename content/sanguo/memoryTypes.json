@@ -1,0 +1,58 @@
+[
+  {
+    "id": "jiuming_zhi_en",
+    "name": "救命之恩",
+    "weight": "high",
+    "expireDays": 0,
+    "text": "曾救过我的命，这份恩情记一辈子。",
+    "desc": "恩情：永久"
+  },
+  {
+    "id": "shaqin_zhi_chou",
+    "name": "杀亲之仇",
+    "weight": "high",
+    "expireDays": 0,
+    "text": "你杀了我至亲，此仇不共戴天。",
+    "desc": "高权重仇恨：永久"
+  },
+  {
+    "id": "beixin",
+    "name": "背信",
+    "weight": "mid",
+    "expireDays": 90,
+    "text": "你曾背弃承诺，我记着，但日子久了会淡。",
+    "desc": "中权重：90 日后淡化"
+  },
+  {
+    "id": "jujue_zhaolan",
+    "name": "拒绝招揽",
+    "weight": "mid",
+    "expireDays": 60,
+    "text": "我曾请你来，你不肯。",
+    "desc": "中权重：60 日后淡化"
+  },
+  {
+    "id": "xiaoshang",
+    "name": "小过节",
+    "weight": "low",
+    "expireDays": 30,
+    "text": "有过些不痛快，但也快忘了。",
+    "desc": "低权重：30 日后淡化"
+  },
+  {
+    "id": "touming_zhi_yi",
+    "name": "投名之谊",
+    "weight": "mid",
+    "expireDays": 180,
+    "text": "一同劫过官粮、算过命的交情，短期内不会忘。",
+    "desc": "中权重：180 日后淡化（山匪入伙正向记忆）"
+  },
+  {
+    "id": "shangshi",
+    "name": "赏识",
+    "weight": "mid",
+    "expireDays": 120,
+    "text": "此人有些胆色，我记住了。",
+    "desc": "中权重：120 日后淡化（试探通过正向记忆）"
+  }
+]

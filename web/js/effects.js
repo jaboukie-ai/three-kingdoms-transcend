@@ -31,7 +31,8 @@
   }
 
   // 音效映射表：文本关键词 -> AudioEngine 方法
-  const SOUND_MAP = {
+  // 词表属于题材内容，来自内容包 presentation.sounds；这里只是没有内容包时的兜底。
+  const DEFAULT_SOUND_MAP = {
     // 环境/氛围
     '耳鸣': 'tinnitus',
     '意识苏醒': 'awakening',
@@ -62,7 +63,7 @@
   };
 
   // 视觉特效映射表
-  const VISUAL_MAP = {
+  const DEFAULT_VISUAL_MAP = {
     '纯黑缓慢淡入白光': { type: 'fadeIn', from: 'black', to: 'white', duration: 1500 },
     '场景现世': { type: 'fadeIn', from: 'black', duration: 1000 },
     '淡出': { type: 'fadeOut', duration: 800 },
@@ -77,7 +78,7 @@
   };
 
   // 场景转场映射
-  const SCENE_MAP = {
+  const DEFAULT_SCENE_MAP = {
     '集坊医馆': 'clinic',
     '医馆': 'clinic',
     '乱葬岗': 'graveyard',
@@ -104,6 +105,22 @@
     '赌场': 'county_casino',
     '乞所': 'county_shelter',
   };
+
+  // 生效的词表：内容包给了就用内容包的，没给就用上面的兜底。
+  let SOUND_MAP = DEFAULT_SOUND_MAP;
+  let VISUAL_MAP = DEFAULT_VISUAL_MAP;
+  let SCENE_MAP = DEFAULT_SCENE_MAP;
+
+  /**
+   * 注入内容包的呈现词表。题材相关的地名别名、音效/画面词都在内容里，
+   * 换一个题材只要换 presentation.json，不用动代码。
+   */
+  function configure(pack) {
+    const p = (pack && pack.presentation) || {};
+    SOUND_MAP = p.sounds && Object.keys(p.sounds).length ? p.sounds : DEFAULT_SOUND_MAP;
+    VISUAL_MAP = p.visuals && Object.keys(p.visuals).length ? p.visuals : DEFAULT_VISUAL_MAP;
+    SCENE_MAP = p.sceneAliases && Object.keys(p.sceneAliases).length ? p.sceneAliases : DEFAULT_SCENE_MAP;
+  }
 
   /**
    * 解析文本中的效果标记
@@ -256,12 +273,16 @@
   /**
    * 执行效果列表
    * @param {Array} effects 效果数组
-   * @param {Object} context 执行上下文 { audio, scenes, engine }
+   * @param {Object} context 执行上下文 { audio, scenes, engine, isLive }
+   *   isLive：可选中止钩子。切场景 / 读档 / 回标题后返回 false，
+   *   剩下的音效与画面就不再放，避免上一幕的声音盖到新场景上。
    */
   async function executeEffects(effects, context) {
     const { audio, scenes, engine } = context;
+    const live = () => (typeof context.isLive === 'function' ? context.isLive() : true);
 
     for (const effect of effects) {
+      if (!live()) return;
       try {
         switch (effect.type) {
           case 'sound':
@@ -811,6 +832,7 @@
 
   // 导出
   SG.EffectParser = {
+    configure,
     parseEffects,
     normalizeText,
     stripThoughtTags,
@@ -818,8 +840,15 @@
     extendAudioEngine,
     MARKER_RE,
     THOUGHT_TAG_RE,
-    SOUND_MAP,
-    VISUAL_MAP,
-    SCENE_MAP,
+    // 词表可能被内容包换掉，用 getter 保证读到的永远是最新那份
+    get SOUND_MAP() {
+      return SOUND_MAP;
+    },
+    get VISUAL_MAP() {
+      return VISUAL_MAP;
+    },
+    get SCENE_MAP() {
+      return SCENE_MAP;
+    },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

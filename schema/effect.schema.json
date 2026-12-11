@@ -7,7 +7,7 @@
   "required": ["op"],
   "properties": {
     "op": {
-      "enum": ["setVar", "addVar", "setFlag", "addSkillExp", "addItem", "removeItem", "addRelation", "notify", "journal"]
+      "enum": ["setVar", "addVar", "setFlag", "addSkillExp", "addItem", "removeItem", "addRelation", "notify", "journal", "addTag", "removeTag", "setCareer", "startTransition", "endTransition", "startDisguise", "endDisguise", "taintDisguise", "addLegacy", "addMemory", "decayMemory"]
     }
   },
   "oneOf": [
@@ -19,7 +19,18 @@
     { "$ref": "#/$defs/removeItem" },
     { "$ref": "#/$defs/addRelation" },
     { "$ref": "#/$defs/notify" },
-    { "$ref": "#/$defs/journal" }
+    { "$ref": "#/$defs/journal" },
+    { "$ref": "#/$defs/addTag" },
+    { "$ref": "#/$defs/removeTag" },
+    { "$ref": "#/$defs/setCareer" },
+    { "$ref": "#/$defs/startTransition" },
+    { "$ref": "#/$defs/endTransition" },
+    { "$ref": "#/$defs/startDisguise" },
+    { "$ref": "#/$defs/endDisguise" },
+    { "$ref": "#/$defs/taintDisguise" },
+    { "$ref": "#/$defs/addLegacy" },
+    { "$ref": "#/$defs/addMemory" },
+    { "$ref": "#/$defs/decayMemory" }
   ],
   "$defs": {
     "id": {
@@ -131,6 +142,122 @@
         "op": { "const": "journal" },
         "text": { "type": "string" }
       }
+    },
+    "addTag": {
+      "description": "添加行为标签（重复加不覆盖获得日）",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "tag"],
+      "properties": {
+        "op": { "const": "addTag" },
+        "tag": { "$ref": "#/$defs/id" },
+        "label": { "type": "string" },
+        "note": { "type": "string" }
+      }
+    },
+    "removeTag": {
+      "description": "移除行为标签",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "tag"],
+      "properties": {
+        "op": { "const": "removeTag" },
+        "tag": { "$ref": "#/$defs/id" },
+        "label": { "type": "string" }
+      }
+    },
+    "setCareer": {
+      "description": "设置当前职业；'' 表示无职业。写入职业变迁轨迹。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "career"],
+      "properties": {
+        "op": { "const": "setCareer" },
+        "career": { "type": "string" }
+      }
+    },
+    "startTransition": {
+      "description": "开始转职过渡期，days 缺省 3",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op"],
+      "properties": {
+        "op": { "const": "startTransition" },
+        "from": { "$ref": "#/$defs/id" },
+        "to": { "$ref": "#/$defs/id" },
+        "days": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "endTransition": {
+      "description": "结束转职过渡期",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op"],
+      "properties": { "op": { "const": "endTransition" } }
+    },
+    "startDisguise": {
+      "description": "开始伪装，days 缺省 1 游戏日",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "tag"],
+      "properties": {
+        "op": { "const": "startDisguise" },
+        "tag": { "$ref": "#/$defs/id" },
+        "label": { "type": "string" },
+        "days": { "type": "integer", "minimum": 1 },
+        "city": { "$ref": "#/$defs/id" }
+      }
+    },
+    "endDisguise": {
+      "description": "清除当前伪装",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op"],
+      "properties": { "op": { "const": "endDisguise" } }
+    },
+    "taintDisguise": {
+      "description": "伪装败露：该城记一次污点并清除伪装；达阈值后永久拒绝潜入",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op"],
+      "properties": {
+        "op": { "const": "taintDisguise" },
+        "city": { "$ref": "#/$defs/id" }
+      }
+    },
+    "addLegacy": {
+      "description": "挂载遗产，满 2 条自动淘汰权重最低者",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "id"],
+      "properties": {
+        "op": { "const": "addLegacy" },
+        "id": { "$ref": "#/$defs/id" },
+        "from": { "$ref": "#/$defs/id" },
+        "to": { "$ref": "#/$defs/id" },
+        "weight": { "type": "number" }
+      }
+    },
+    "addMemory": {
+      "description": "给 NPC 追加一条记忆；权重/过期取内容表规则，可被参数覆盖",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "char", "type"],
+      "properties": {
+        "op": { "const": "addMemory" },
+        "char": { "$ref": "#/$defs/id" },
+        "type": { "$ref": "#/$defs/id" },
+        "weight": { "enum": ["high", "mid", "low"] },
+        "expireDays": { "type": "integer", "minimum": 0 },
+        "text": { "type": "string" }
+      }
+    },
+    "decayMemory": {
+      "description": "按当前日淡化中低权重、已过期的记忆；高权重与恩情永久",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op"],
+      "properties": { "op": { "const": "decayMemory" } }
     }
   }
 }

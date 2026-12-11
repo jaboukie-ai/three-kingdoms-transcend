@@ -2,54 +2,21 @@
  * 街景招牌（entrances）
  * 把节点 choices 里的地点入口叠到街景画片对应建筑的上方，替代选项列表。
  * 这里只管“摆在哪、长什么样、点下去”，条件判定/禁用提示/跳转仍走引擎 choices。
- * 内容侧：节点写 "entrances": "street_market" 即启用（见 schema/story-node.schema.json）。
+ *
+ * 坐标属于内容，不属于代码：来自内容包 presentation.entrances[<布局 id>][wide|narrow][<choice id>]。
+ * 节点写了 entrances 但某个入口没有坐标时，那个入口由界面退回普通按钮，
+ * 不会被“藏起来”——玩家看不见的入口等于不存在。
  * ========================================================================== */
 (function () {
   const SG = (window.SG = window.SG || {});
 
-  // 画片基准尺寸：所有招牌坐标都以桌面整幅图 1920×1080 的像素记
+  // 画片规格与裁切由 assets.js 统一给出（背景选图用的是同一份配置）。
+  const spec = () => SG.Assets || SG.VIEWPORT_SPEC;
   const BASE_W = 1920;
   const BASE_H = 1080;
 
-  // 三端画片规格与 scenes.js 里 <picture> 的 media 分支一一对应，顺序不可乱
-  const VARIANTS = [
-    { query: '(max-aspect-ratio: 4/5)', w: 1080, h: 1920, table: 'narrow' },
-    { query: '(max-width: 1024px)', w: 1366, h: 768, table: 'wide' },
-    { query: '', w: 1920, h: 1080, table: 'wide' },
-  ];
-
-  /**
-   * 招牌坐标 [x, y]：招牌顶边中心点在基准图上的像素位置（y 往下长）。
-   * wide   —— 桌面 / 平板（16:9 画片，同一幅图的两档尺寸）
-   * narrow —— 竖屏手机（phone.png 是整图中段裁切，可见基准 x 约 656–1264）
-   * 键是选项 id，改剧情里 choice 的 id 时这里要一起改。
-   */
-  const LAYOUTS = {
-    street_market: {
-      wide: {
-        go_brothel: [215, 350],
-        go_clinic: [900, 620],
-        go_shelter: [150, 745],
-        go_house: [700, 400],
-        go_inner: [1150, 262],
-        go_exit: [1352, 240],
-        go_inn: [1700, 415],
-        go_tavern: [1560, 620],
-        go_casino: [1850, 530],
-      },
-      narrow: {
-        go_inner: [900, 275],
-        go_exit: [1165, 258],
-        go_house: [830, 400],
-        go_brothel: [740, 470],
-        go_shelter: [712, 618],
-        go_clinic: [880, 636],
-        go_inn: [1060, 480],
-        go_tavern: [1130, 575],
-        go_casino: [1195, 500],
-      },
-    },
-  };
+  /** 内容包注入的布局表：{ <布局 id>: { wide: {id:[x,y]}, narrow: {...} } } */
+  let LAYOUTS = {};
 
   const state = {
     layer: null,
@@ -68,28 +35,54 @@
     };
   }
 
-  /** 当前生效的画片规格 + 基准图到屏幕的映射（cover 居中裁切，与 .scene-bg-image 一致）。 */
+  /** 当前生效的画片规格 + 基准图到屏幕的映射（与 .scene-bg-image 同一套 cover 裁切）。 */
   function metrics() {
     const { vw, vh } = viewport();
-    let spec = VARIANTS[VARIANTS.length - 1];
-    for (const v of VARIANTS) {
-      if (!v.query || window.matchMedia(v.query).matches) {
-        spec = v;
-        break;
-      }
+    const A = spec();
+    if (A && A.cropFor) return A.cropFor(null, vw, vh);
+    // assets.js 没装（极端情况）：按桌面档兜底，宁可偏一点也不要错位崩掉
+    const cover = Math.max(vw / BASE_W, vh / BASE_H);
+    return { table: 'wide', variant: 'desktop', k: cover, offX: 0, offY: 0, originX: 0, originY: 0, vw, vh };
+  }
+
+  /** 取某布局在当前视口档位下的坐标表；该档缺项时再看 wide，仍缺就是没坐标。 */
+  function tableFor(layoutId, table) {
+    const layout = LAYOUTS[layoutId];
+    if (!layout) return null;
+    return layout[table] || layout.wide || null;
+  }
+
+  let raf = 0;
+  function relayout() {
+    if (!state.layoutId) return;
+    if (raf) return;
+    raf = window.requestAnimationFrame(() => {
+      raf = 0;
+      place();
+    });
+  }
+
+  /** 视口换档：招牌要跟着画片重钉一次（背景自己也是在 resize 时换图）。 */
+  function configure(pack) {
+    const p = pack && pack.presentation;
+    LAYOUTS = (p && p.entrances) || {};
+    hide();
+    window.addEventListener('resize', relayout);
+    window.addEventListener('orientationchange', relayout);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout).catch(() => {});
+  }
+
+  /** 这个布局里哪些入口有坐标（其余的由界面退回普通按钮）。 */
+  function plan(layoutId, items) {
+    const table = tableFor(layoutId, metrics().table);
+    const signs = new Set();
+    const missing = [];
+    for (const item of items || []) {
+      const id = item && item.id;
+      if (id && table && table[id]) signs.add(id);
+      else if (id) missing.push(id);
     }
-    const cover = Math.max(vw / spec.w, vh / spec.h); // 画片像素 -> 屏幕像素
-    const art = Math.max(spec.w / BASE_W, spec.h / BASE_H); // 基准图 -> 画片像素
-    return {
-      table: spec.table,
-      k: art * cover, // 基准图 -> 屏幕像素
-      offX: (vw - spec.w * cover) / 2,
-      offY: (vh - spec.h * cover) / 2,
-      originX: (BASE_W - spec.w / art) / 2, // 画片左缘在基准图上的 x
-      originY: (BASE_H - spec.h / art) / 2,
-      vw,
-      vh,
-    };
+    return { signs, missing };
   }
 
   function ensureLayer() {
@@ -128,16 +121,15 @@
   /** 按当前画片把每块招牌钉到建筑上；窄屏再夹一次，别跑出画面。 */
   function place() {
     if (!state.layer || state.layer.hidden || !state.layoutId) return;
-    const layout = LAYOUTS[state.layoutId];
-    if (!layout) return;
     const m = metrics();
-    const table = layout[m.table] || layout.wide || {};
+    const table = tableFor(state.layoutId, m.table);
+    if (!table) return;
     const card = cardRect();
     state.layer.style.setProperty('--k', m.k.toFixed(4));
 
     for (const entry of state.entries) {
       const el = entry.el;
-      const pos = table[entry.item.id] || (layout.wide || {})[entry.item.id];
+      const pos = table[entry.item.id];
       if (!pos) {
         el.hidden = true;
         continue;
@@ -162,17 +154,26 @@
   }
 
   /**
-   * 摆出一组招牌。
+   * 摆出一组招牌。只有拿到坐标的入口才做成招牌；
+   * 没有坐标的入口原样返回在 missing 里，交给界面画普通按钮。
    * @param {string} layoutId   画片布局 id（内容侧 node.entrances）
    * @param {Array}  items      [{ id, label, hint, enabled }]
    * @param {Function} onPick   点击回调，收到同一个 item
-   * @returns {HTMLElement[]}   按钮列表，顺序与 items 一致（数字键 1–9 靠它映射）
+   * @returns {{signs: Map<string, HTMLElement>, missing: string[], buttons: HTMLElement[]}}
    */
   function show(layoutId, items, onPick) {
+    const empty = { signs: new Map(), missing: [], buttons: [] };
     if (!layoutId || !LAYOUTS[layoutId] || !items || !items.length) {
       hide();
-      return [];
+      return empty;
     }
+    const wanted = plan(layoutId, items);
+    if (!wanted.signs.size) {
+      // 一个坐标都没有：不接管这一屏，全部回退普通按钮
+      hide();
+      return { signs: new Map(), missing: wanted.missing, buttons: [] };
+    }
+
     state.gen += 1;
     const layer = ensureLayer();
     layer.classList.remove('is-out');
@@ -180,8 +181,10 @@
     state.layoutId = layoutId;
     state.entries = [];
     state.buttons = [];
+    const signs = new Map();
 
     items.forEach((item, i) => {
+      if (!wanted.signs.has(item.id)) return;
       const el = document.createElement('button');
       el.type = 'button';
       el.className = 'entrance-sign' + (item.enabled ? '' : ' is-locked');
@@ -208,12 +211,13 @@
       layer.appendChild(el);
       state.entries.push({ el, item });
       state.buttons.push(el);
+      signs.set(item.id, el);
     });
 
     layer.hidden = false;
     document.body.classList.add('is-hub');
     place();
-    return state.buttons.slice();
+    return { signs, missing: wanted.missing, buttons: state.buttons.slice() };
   }
 
   function hide() {
@@ -235,22 +239,10 @@
     }, 220);
   }
 
-  let raf = 0;
-  function relayout() {
-    if (!state.layoutId) return;
-    if (raf) return;
-    raf = window.requestAnimationFrame(() => {
-      raf = 0;
-      place();
-    });
-  }
-
-  window.addEventListener('resize', relayout);
-  window.addEventListener('orientationchange', relayout);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout).catch(() => {});
-
   SG.Entrances = {
+    configure,
     has: (id) => !!(id && LAYOUTS[id]),
+    plan,
     show,
     hide,
     place,

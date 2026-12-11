@@ -81,11 +81,27 @@
       {
         "id": "go_exit",
         "text": "【出城】",
-        "hint": "出城去城外看看，说不定有别的路",
-        "goto": "exit_rejected"
-      }
-    ]
-  },
+      "hint": "出城去城外看看，说不定有别的路",
+      "goto": "exit_rejected"
+    },
+    {
+      "id": "go_bandit_camp",
+      "text": "出城寻【黑风寨】",
+      "hint": "有人嚼舌根，说城外山上有伙剪径的正在招人",
+      "enabledIf": { "career": "" },
+      "disabledHint": "你已有一份身份，不必再寻山寨",
+      "goto": "sf_intro"
+    },
+    {
+      "id": "go_career_hub",
+      "text": "寻访【机缘】",
+      "hint": "城里有人说，乱世里有几条路可走：入仕、投世家、做游侠、求道",
+      "enabledIf": { "career": "" },
+      "disabledHint": "你已有身份，不必再寻机缘",
+      "goto": "career_hub"
+    }
+  ]
+},
 
   {
     "id": "clinic_enter",

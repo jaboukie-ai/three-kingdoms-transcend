@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sanguochuanyuelu.local/schema/npc-tables.schema.json",
+  "title": "NPC / 身份系统数据表行（careers / legacies / memoryTypes）",
+  "description": "《三国穿越录》内容格式 v0.1 的 NPC 系统三张可选表（docs/内容格式v0.1.md §12）。本文件描述单行；表文件顶层是该行结构的数组。三张表字段差异明显，用 anyOf 区分。",
+  "anyOf": [
+    { "$ref": "#/$defs/career" },
+    { "$ref": "#/$defs/legacy" },
+    { "$ref": "#/$defs/memoryType" }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "career": {
+      "type": "object",
+      "description": "职业表 careers.json 的一行：五职业之一（官阶/山匪/世家/游侠/道士）",
+      "unevaluatedProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string" },
+        "desc": { "type": "string" },
+        "probe": { "type": "string", "description": "试探事件说明（多灰度分支）" },
+        "betrayal": { "type": "string", "description": "叛逃清算后果" }
+      }
+    },
+    "legacy": {
+      "type": "object",
+      "description": "遗产表 legacies.json 的一行（V2.1 表3）",
+      "unevaluatedProperties": false,
+      "required": ["id", "name", "weight"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "description": "遗产名（展示给玩家）" },
+        "from": { "$ref": "#/$defs/id", "description": "原职业 id" },
+        "to": { "$ref": "#/$defs/id", "description": "转职后的目标职业 id" },
+        "weight": { "type": "number", "description": "遗产权重，满上限时淘汰低权重者" },
+        "desc": { "type": "string", "description": "遗产描述" },
+        "trigger": { "type": "string", "description": "触发条件" }
+      }
+    },
+    "memoryType": {
+      "type": "object",
+      "description": "记忆类型规则表 memoryTypes.json 的一行（V2.1 表4）",
+      "unevaluatedProperties": false,
+      "required": ["id", "name", "weight"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string" },
+        "weight": { "enum": ["high", "mid", "low"] },
+        "expireDays": { "type": "integer", "minimum": 0, "description": "0 = 永久" },
+        "text": { "type": "string", "description": "记忆文本（对话调取依据）" },
+        "desc": { "type": "string" }
+      }
+    }
+  }
+}

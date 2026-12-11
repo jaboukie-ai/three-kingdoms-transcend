@@ -216,11 +216,11 @@ try {
     await sleep(500);
   }
   const storedNode = await cdp.evalJS(
-    `(() => { try { return JSON.parse(localStorage.getItem('sanguo.web.save.v1.1')).state.currentNode; } catch (e) { return null; } })()`
+    `(() => { try { return JSON.parse(localStorage.getItem(SG.SaveStore.keyFor(window.__SG.app.pack, '1'))).state.currentNode; } catch (e) { return null; } })()`
   );
   check('存档记录了当前所在节点', storedNode === savedNode, `${storedNode} / 画面在 ${savedNode}`);
   const saved = JSON.parse(
-    await cdp.evalJS(`JSON.stringify({raw: !!localStorage.getItem('sanguo.web.save.v1.1'), text: document.querySelector('.slot [data-slot="1"]') && document.body.textContent.includes('已存档')})`)
+    await cdp.evalJS(`JSON.stringify({raw: !!localStorage.getItem(SG.SaveStore.keyFor(window.__SG.app.pack, '1')), text: document.querySelector('.slot [data-slot="1"]') && document.body.textContent.includes('已存档')})`)
   );
   check('手动存档写入本地存储', saved.raw, JSON.stringify(saved));
 
@@ -261,7 +261,7 @@ try {
   );
   check('结局画面出现并渲染标题/正文', !ending.hidden && ending.title.includes('序章') && ending.text.length > 5, JSON.stringify(ending));
 
-  // ---------- 11.5 涿县城 hub（9 块招牌） ----------
+  // ---------- 11.5 涿县城 hub（11 块招牌） ----------
   // 这里的地点是“抬头看街，点招牌进店”：选项不再列在卡上，而是叠到街景建筑上。
   const SIGN_PROBE = `(() => {
     const signs = [...document.querySelectorAll('.entrance-sign')];
@@ -288,7 +288,7 @@ try {
   s = await scene();
   await cdp.screenshot(path.join(shots, 'desktop-11-county-hub.png'));
   const hub = JSON.parse(await cdp.evalJS(`JSON.stringify(${SIGN_PROBE})`));
-  check('涿县城 hub：9 块招牌取代选项列表', hub.signs === 9 && hub.plainChoices === 0 && hub.isHub && hub.layerShown, JSON.stringify({ n: hub.signs, c: hub.plainChoices, labels: hub.labels }));
+  check('涿县城 hub：11 块招牌取代选项列表', hub.signs === 11 && hub.plainChoices === 0 && hub.isHub && hub.layerShown, JSON.stringify({ n: hub.signs, c: hub.plainChoices, labels: hub.labels }));
   check('涿县城 hub：招牌都在屏幕内且可点中', hub.offscreen.length === 0 && hub.unhittable.length === 0, JSON.stringify({ off: hub.offscreen, hit: hub.unhittable }));
   check('涿县城 hub：招牌不压旁白卡', hub.overCard.length === 0, JSON.stringify(hub.overCard));
   check('涿县城 hub：没钱时只有赌场锁定', hub.locked.length === 1 && hub.locked[0] === 'go_casino', JSON.stringify(hub.locked));
@@ -340,7 +340,7 @@ try {
   s = await scene();
   await cdp.screenshot(path.join(shots, 'mobile-07-county-hub.png'));
   const mobileHub = JSON.parse(await cdp.evalJS(`JSON.stringify(${SIGN_PROBE})`));
-  check('手机：涿县城 9 块招牌都在屏内且可点中', mobileHub.signs === 9 && mobileHub.offscreen.length === 0 && mobileHub.unhittable.length === 0, JSON.stringify({ n: mobileHub.signs, off: mobileHub.offscreen, hit: mobileHub.unhittable }));
+  check('手机：涿县城 11 块招牌都在屏内且可点中', mobileHub.signs === 11 && mobileHub.offscreen.length === 0 && mobileHub.unhittable.length === 0, JSON.stringify({ n: mobileHub.signs, off: mobileHub.offscreen, hit: mobileHub.unhittable }));
   check('手机：招牌不压旁白卡', mobileHub.overCard.length === 0, JSON.stringify(mobileHub.overCard));
   check('手机：涿县城页面无滚动', mobileHub.scrollX <= 0 && mobileHub.scrollY <= 0, `${mobileHub.scrollX}/${mobileHub.scrollY}`);
 

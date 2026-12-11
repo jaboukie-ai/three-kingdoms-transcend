@@ -1,0 +1,33 @@
+[
+  {
+    "id": "career_hub",
+    "location": "street_market",
+    "text": "【寻访机缘】\n\n涿县虽小，乱世里却有几条路摆在眼前。\n\n有人招你入仕，有人说世家纳客，有人约你行走江湖，也有人劝你求道。\n\n你想往哪边走？",
+    "choices": [
+      {
+        "id": "to_guan",
+        "text": "入仕途——寻太守府",
+        "hint": "官阶线：背黑锅考验，担当则入仕",
+        "goto": "guan_intro"
+      },
+      {
+        "id": "to_shijia",
+        "text": "投世家——访张飞庄",
+        "hint": "世家线：门第担当的考校",
+        "goto": "shijia_intro"
+      },
+      {
+        "id": "to_youxia",
+        "text": "做游侠——城外寻义士",
+        "hint": "游侠线：一场仗义或守信之事相试",
+        "goto": "youxia_intro"
+      },
+      {
+        "id": "to_daoshi",
+        "text": "求道——寻城外道观",
+        "hint": "道士线：师尊以心性与悟性相试",
+        "goto": "daoshi_intro"
+      }
+    ]
+  }
+]

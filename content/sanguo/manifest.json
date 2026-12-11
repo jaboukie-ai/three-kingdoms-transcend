@@ -22,15 +22,20 @@
   "rules": { "skillExpPerLevel": 5, "relationMax": 100, "relationMin": -100 },
   "variables": [
     { "id": "gold", "name": "钱财", "kind": "number", "start": 0, "min": 0, "max": 99999, "display": true },
-    { "id": "prestige", "name": "声望", "kind": "number", "start": 0, "min": 0, "max": 999, "display": true },
+    { "id": "prestige", "name": "名望", "kind": "number", "start": 0, "min": 0, "max": 999, "display": true },
+    { "id": "infamy", "name": "恶名", "kind": "number", "start": 0, "min": 0, "max": 100, "display": true },
+    { "id": "hp", "name": "血条", "kind": "number", "start": 100, "min": 0, "max": 110, "display": true },
+    { "id": "troops", "name": "兵力", "kind": "number", "start": 0, "min": 0, "max": 9999, "display": true },
+    { "id": "provisions", "name": "粮草", "kind": "number", "start": 0, "min": 0, "max": 9999, "display": true },
     { "id": "history_drift", "name": "历史偏移值", "kind": "number", "start": 0, "min": 0, "max": 100, "display": true },
     { "id": "identity", "name": "身份", "kind": "string", "start": "来历不明之人", "display": true },
     { "id": "player.name", "name": "姓名", "kind": "string", "start": "无名客", "display": false },
     { "id": "player.gender", "name": "性别", "kind": "string", "start": "male", "display": false },
     { "id": "ending_rank", "name": "入场档位", "kind": "string", "start": "旁观者", "display": false },
     { "id": "epilogue", "name": "尾声", "kind": "string", "start": "", "display": false },
-    { "id": "day", "name": "天数", "kind": "number", "start": 1, "min": 1, "max": 9999, "display": true },
-    { "id": "time", "name": "时辰", "kind": "string", "start": "清晨", "display": true }
+    { "id": "day", "name": "天数", "kind": "number", "start": 1, "min": 1, "max": 9999, "display": false },
+    { "id": "hour", "name": "时辰", "kind": "number", "start": 4, "min": 0, "max": 11, "display": false },
+    { "id": "time", "name": "时辰名", "kind": "string", "start": "清晨", "display": false }
   ],
   "theme": {
     "fontFamily": ["Microsoft YaHei", "Noto Sans CJK SC", "SimHei"],
@@ -48,6 +53,9 @@
     "skills": "skills.json",
     "items": "items.json",
     "locations": "locations.json",
-    "story": ["story/01_prologue.json", "story/02_confront.json", "story/03_day2.json", "story/04_day3.json", "story/05_county_city.json", "story/06_present_talk.json", "story/07_dead_course.json"]
+    "careers": "careers.json",
+    "legacies": "legacies.json",
+    "memoryTypes": "memoryTypes.json",
+    "story": ["story/01_prologue.json", "story/02_confront.json", "story/03_day2.json", "story/04_day3.json", "story/05_county_city.json", "story/06_present_talk.json", "story/07_dead_course.json", "story/08_shanfei.json", "story/09_career_hub.json", "story/10_guan.json", "story/11_shijia.json", "story/12_youxia.json", "story/13_daoshi.json"]
   }
 }

@@ -1,0 +1,216 @@
+[
+  {
+    "id": "shijia_intro",
+    "location": "tavern",
+    "text": "【张飞庄前·酒肆】\n\n庄主张飞正与人议事，声如洪钟。见你立在一旁，他把酒碗一顿：「你也想入我门下？」\n\n「我张家在涿郡有些田庄。想投靠，先看你怎么处事。」",
+    "branches": [
+      { "if": { "career": "shijia" }, "goto": "shijia_career_life" }
+    ],
+    "next": "shijia_probe"
+  },
+  {
+    "id": "shijia_probe",
+    "location": "tavern",
+    "speaker": "zhangfei",
+    "text": "「前日庄里丢了两头牛，管事的说是佃户偷的，要打折他的腿。」张飞盯着你。\n\n「你说说，这事该怎么办？」\n\n他拍着桌子：「俺要看的，是你的心性。」",
+    "choices": [
+      {
+        "id": "justice",
+        "text": "查明实情，替佃户主持公道",
+        "hint": "有担当、重门第名声 → 通过试探，入世家",
+        "effects": [{ "op": "journal", "text": "主张查明真相，不冤枉佃户。" }],
+        "goto": "shijia_join_success"
+      },
+      {
+        "id": "selfinterest",
+        "text": "顺着庄主，趁机讨好谋利",
+        "hint": "得【趋利】标签，门槛抬高、不结仇",
+        "effects": [{ "op": "journal", "text": "只顾逢迎谋利，没有替佃户说话。" }],
+        "goto": "shijia_probe_hard"
+      },
+      {
+        "id": "insult",
+        "text": "当众讥讽张飞有勇无谋",
+        "hint": "辱没门风，试探失败、结仇",
+        "effects": [{ "op": "journal", "text": "当众讥讽庄主，被撵出酒肆。" }],
+        "goto": "shijia_probe_failed"
+      }
+    ]
+  },
+  {
+    "id": "shijia_join_success",
+    "location": "tavern",
+    "onEnter": [
+      { "op": "addTag", "tag": "men_di_dan_dang", "label": "门第担当", "note": "替佃户主持公道" },
+      { "op": "addMemory", "char": "zhangfei", "type": "shangshi" },
+      { "op": "addRelation", "char": "zhangfei", "familiarity": 8, "friendliness": 20 },
+      { "op": "addVar", "name": "prestige", "amount": 12 },
+      { "op": "setCareer", "career": "shijia" },
+      { "op": "startTransition", "to": "shijia", "days": 4 },
+      { "op": "journal", "text": "替佃户查明真相，得张飞赏识，入籍庄田。四日过渡期内产业未稳。" }
+    ],
+    "text": "张飞听完，拊掌大笑：「有种！俺就喜欢不欺负老实人的。」\n\n他拨了你一间庄屋、几亩田。可世家的大事小情，你一样没经手过。\n\n这几日，且学怎么当这个庄主。",
+    "next": "shijia_transition_period"
+  },
+  {
+    "id": "shijia_transition_period",
+    "location": "tavern",
+    "text": "【转职过渡期·第 1 日】\n\n佃户的账、管事的话，样样都要你拿主意。\n\n世家排场摆得足，内里却是一团乱麻。\n\n（过渡期：身份败露改为罚金驱逐、通缉升级；野外遭遇战不变。）",
+    "choices": [
+      { "id": "endure", "text": "熬过这四日", "hint": "推进 4 日，结束过渡期", "goto": "shijia_transition_end" }
+    ]
+  },
+  {
+    "id": "shijia_transition_end",
+    "location": "tavern",
+    "onEnter": [
+      { "op": "addVar", "name": "day", "amount": 4 },
+      { "op": "endTransition" },
+      { "op": "journal", "text": "四日过渡期结束，世家身份稳固。" }
+    ],
+    "text": "第四日，佃户们见你都恭恭敬敬。\n\n过渡期结束，你是张飞庄上有名有分的世家子弟了。",
+    "next": "shijia_career_life"
+  },
+  {
+    "id": "shijia_career_life",
+    "location": "tavern",
+    "text": "【世家·日常】\n\n你替张飞管了几处田庄，渐渐懂得世家二字，既是田产，也是人脉。\n\n这日，一个江湖客找上门：天下要乱，守着田庄是死路，何不携家带口闯荡江湖？",
+    "choices": [
+      {
+        "id": "defect",
+        "text": "动了心思：散产去做游侠",
+        "hint": "世家 → 游侠（二次转职），挂载【宗族余望】遗产",
+        "showIf": { "not": { "tag": "qu_li" } },
+        "goto": "shijia_second_offer"
+      },
+      { "id": "stay", "text": "守着田庄过日子", "hint": "留在世家，走下去", "goto": "ending_shijia_career" }
+    ]
+  },
+  {
+    "id": "shijia_probe_hard",
+    "location": "tavern",
+    "speaker": "zhangfei",
+    "text": "张飞脸色淡下来：「原来是个趋炎附势的。也罢，张家不缺人。」\n\n「想入门可以——先拿二十钱入庄费，再从最苦的庄务做起。往后规矩，比别人严一倍。」",
+    "choices": [
+      {
+        "id": "pay",
+        "text": "交钱入门，认下更严的规矩",
+        "hint": "【趋利】抬门槛：罚金 + 更严条件，仍可入职",
+        "effects": [
+          { "op": "addTag", "tag": "qu_li", "label": "趋利", "note": "逢迎庄主谋取私利" },
+          { "op": "addVar", "name": "gold", "amount": -20 },
+          { "op": "journal", "text": "因趋利逢迎，缴纳入庄费才换得入门机会。" }
+        ],
+        "goto": "shijia_join_success"
+      },
+      { "id": "giveup", "text": "不受这气，转身走人", "goto": "ending_shijia_refused" }
+    ]
+  },
+  {
+    "id": "shijia_second_offer",
+    "location": "tavern",
+    "text": "【散产闯荡的引子】\n\n那江湖客说得恳切：黄巾一起，田庄最先遭殃。\n\n你看着账册，又望向庄外——守着这份家业，真能守得住吗？",
+    "choices": [
+      {
+        "id": "accept",
+        "text": "散去田产，随他闯江湖",
+        "hint": "二次转职 → 旧职业世家留下【宗族余望】遗产",
+        "goto": "shijia_second_accept"
+      },
+      {
+        "id": "decline",
+        "text": "「容我再想想。」婉拒",
+        "hint": "软着陆：入口不永久关闭，下次门槛抬高、奖励减半",
+        "goto": "shijia_second_decline"
+      }
+    ]
+  },
+  {
+    "id": "shijia_second_accept",
+    "location": "zhuo_road",
+    "onEnter": [
+      { "op": "addLegacy", "id": "zongzu_yuwang", "from": "shijia", "to": "youxia", "weight": 7 },
+      { "op": "setCareer", "career": "youxia" },
+      { "op": "startTransition", "from": "shijia", "to": "youxia", "days": 3 },
+      { "op": "addMemory", "char": "guanyu", "type": "touming_zhi_yi" },
+      { "op": "addRelation", "char": "guanyu", "familiarity": 5, "friendliness": 15 },
+      { "op": "addVar", "name": "prestige", "amount": 8 },
+      { "op": "journal", "text": "散产闯荡。旧日宗族声望化作遗产【宗族余望】，江湖上更易得人信任。" }
+    ],
+    "text": "你把田契分给佃户，背起行囊上路。\n\n世家的排场丢了，那份宗族积下的名望却还在——江湖人听说你出身，先敬三分。",
+    "next": "shijia_legacy_shown"
+  },
+  {
+    "id": "shijia_legacy_shown",
+    "location": "zhuo_road",
+    "text": "【职业遗产·已生效】\n\n旧职业「世家」留下一道被动遗产——【宗族余望】：初入江湖时更易得人信任。\n\n（遗产最多同时保留 2 条；新遗产必留，最弱的旧遗产退役。）",
+    "branches": [
+      { "if": { "legacy": "zongzu_yuwang" }, "goto": "ending_shijia_defected" }
+    ],
+    "next": "ending_shijia_defected"
+  },
+  {
+    "id": "shijia_second_decline",
+    "location": "tavern",
+    "onEnter": [
+      { "op": "addMemory", "char": "guanyu", "type": "jujue_zhaolan" },
+      { "op": "setFlag", "name": "shijia_defect_declined" },
+      { "op": "journal", "text": "婉拒了闯荡的邀请。门没关死。" }
+    ],
+    "text": "你摇头：「容我再想想。」\n\n江湖客抱拳而去：「想好了，城外官道寻我。」\n\n（婉拒软着陆：入口不永久关闭；下次门槛抬高、奖励减半。）",
+    "next": "ending_shijia_career"
+  },
+  {
+    "id": "shijia_probe_failed",
+    "location": "tavern",
+    "onEnter": [
+      { "op": "addTag", "tag": "ru_men_feng", "label": "辱门之人", "note": "当众讥讽庄主" },
+      { "op": "addMemory", "char": "zhangfei", "type": "beixin" },
+      { "op": "addRelation", "char": "zhangfei", "friendliness": -50 },
+      { "op": "setFlag", "name": "shijia_zhangfei_hostile" },
+      { "op": "journal", "text": "当众讥讽张飞，被撵出庄，结下梁子。" }
+    ],
+    "text": "你话一出口，满座皆静。张飞豹眼圆睁，一把掀翻酒桌。\n\n你被乱拳撵出庄门。张飞庄的门，从此对你关了。\n\n（敌对关系已记录；清算待势力系统接入。）",
+    "next": "ending_shijia_hostile"
+  },
+  {
+    "id": "ending_shijia_career",
+    "location": "tavern",
+    "ending": {
+      "title": "支线·张飞庄·世家",
+      "rank": "世家子弟",
+      "text": "你留在张飞庄，成了一个有田有分的世家子弟。\n\n只是乱世将至，这份家业能守多久，谁也说不准。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+    },
+    "text": "世家之路，就此走下去。"
+  },
+  {
+    "id": "ending_shijia_defected",
+    "location": "zhuo_road",
+    "ending": {
+      "title": "支线·张飞庄·游侠",
+      "rank": "世家游侠",
+      "text": "你散尽田产，成了江湖人。旧日的宗族名望化作【宗族余望】，走到哪儿都有人卖你面子。\n\n只是张飞庄的旧关系，也随田契一同散了。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+    },
+    "text": "江湖之路，就此走下去。"
+  },
+  {
+    "id": "ending_shijia_refused",
+    "location": "tavern",
+    "ending": {
+      "title": "支线·张飞庄·辞门",
+      "rank": "清白人",
+      "text": "你没肯逢迎，也不愿折腰，转身离了酒肆。\n\n试探没过，庄主记了你一笔；但你没沾那点私利。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+    },
+    "text": "这一页，翻过去了。"
+  },
+  {
+    "id": "ending_shijia_hostile",
+    "location": "tavern",
+    "ending": {
+      "title": "支线·张飞庄·结仇",
+      "rank": "辱门之人",
+      "text": "你讥讽了张飞，被撵出庄门，与张飞庄结下梁子。\n\n（敌对关系已记录，待势力关系系统接入后触发追杀与清算。）\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+    },
+    "text": "这一仇，结下了。"
+  }
+]

@@ -1,0 +1,270 @@
+[
+  {
+    "id": "sf_intro",
+    "location": "bandit_camp",
+    "text": "【城外·黑风寨】\n\n你循着山道走了半日，在一处歪斜的木栅前被人拦下。\n\n栅上挂着几串风干的玉米，栅后是几间歪扭的木屋。\n\n一个满脸横肉的汉子坐在磨盘上，拿刀削着木棍。他抬眼看你：「做什么的？」",
+    "branches": [
+      { "if": { "career": "shanfei" }, "goto": "sf_bandit_life" }
+    ],
+    "next": "sf_probe_offer"
+  },
+  {
+    "id": "sf_probe_offer",
+    "location": "bandit_camp",
+    "speaker": "bandit_chief",
+    "text": "「想入伙？」汉子把木棍往地上一插，「黑风寨不养闲人。山下正过一队官粮，还有几个偷税的私商。\n\n你若够胆，今晚跟我们去；若不敢，现在下山，我不难为你。」\n\n他眯起眼：「怎么选？」",
+    "choices": [
+      {
+        "id": "rob",
+        "text": "「我去。」动手劫官粮，立投名状",
+        "hint": "愿意动手 → 通过试探，取得山匪身份",
+        "effects": [{ "op": "journal", "text": "答应黑风寨，随他们去劫官粮，立投名状。" }],
+        "goto": "sf_join_success"
+      },
+      {
+        "id": "loot",
+        "text": "不入伙，趁乱在旁捡漏",
+        "hint": "旁观捡漏 → 得【趁火打劫】标签，山匪好感升，正道门槛抬高",
+        "effects": [{ "op": "journal", "text": "没有入伙，只在山匪劫掠时趁乱捡了些便宜。" }],
+        "goto": "sf_loot_end"
+      },
+      {
+        "id": "refuse",
+        "text": "拒绝，但不告发",
+        "hint": "拒绝但不告发 → 试探失败、冷却、好感下降，不结仇",
+        "effects": [{ "op": "journal", "text": "拒绝了入伙，也没有去报官。" }],
+        "goto": "sf_probe_failed"
+      },
+      {
+        "id": "report",
+        "text": "下山报官",
+        "hint": "主动报官 → 与山寨敌对（敌对关系留待势力系统处理）",
+        "effects": [{ "op": "journal", "text": "下山向县衙报了黑风寨的动静。" }],
+        "goto": "sf_probe_hostile"
+      }
+    ]
+  },
+  {
+    "id": "sf_join_success",
+    "location": "bandit_camp",
+    "onEnter": [
+      { "op": "addTag", "tag": "lu_cao", "label": "落草为寇", "note": "劫官粮立投名状" },
+      { "op": "addMemory", "char": "bandit_chief", "type": "touming_zhi_yi" },
+      { "op": "addRelation", "char": "bandit_chief", "familiarity": 10, "friendliness": 20 },
+      { "op": "addVar", "name": "prestige", "amount": -8 },
+      { "op": "addVar", "name": "infamy", "amount": 10 },
+      { "op": "setCareer", "career": "shanfei" },
+      { "op": "startTransition", "to": "shanfei", "days": 4 },
+      { "op": "journal", "text": "劫官粮立投名状，入黑风寨为寇。四日过渡期内身手未稳。" }
+    ],
+    "text": "当夜你跟着他们下山，刀刃映着月色。官粮队措手不及，你抢了一袋就往回跑。\n\n汉子拍着你的肩，咧嘴笑了：「有种。从今儿起，你就是黑风寨的人。」\n\n可你身上还带着先前那点规矩气，手脚都别扭——这几日，怕是施展不开。",
+    "next": "sf_transition_period"
+  },
+  {
+    "id": "sf_transition_period",
+    "location": "bandit_camp",
+    "text": "【转职过渡期·第 1 日】\n\n旧日的本事一时用不上，新身份的手腕还没练熟。\n\n寨里人递来的活计，你做得磕磕绊绊。\n\n（过渡期：敌对城池身份败露不再触发死局，改为罚金驱逐、通缉升级；野外遭遇战不变。）",
+    "choices": [
+      {
+        "id": "endure",
+        "text": "熬过这四日",
+        "hint": "推进 4 日，结束过渡期",
+        "goto": "sf_transition_end"
+      }
+    ]
+  },
+  {
+    "id": "sf_transition_end",
+    "location": "bandit_camp",
+    "onEnter": [
+      { "op": "addVar", "name": "day", "amount": 4 },
+      { "op": "endTransition" },
+      { "op": "journal", "text": "四日过渡期结束，山匪身份稳固。" }
+    ],
+    "text": "第四日头上，你终于摸清了寨里的路数。刀使得顺了，话也学会了那几分狠劲。\n\n过渡期结束，你如今是名正言顺的黑风寨匪徒。",
+    "next": "sf_bandit_life"
+  },
+  {
+    "id": "sf_bandit_life",
+    "location": "bandit_camp",
+    "text": "【黑风寨·日常】\n\n几日过去，你在寨里站稳了脚。抢来的钱粮分了些给你，可恶名也在这一带传开。\n\n这日，寨门口来了个县衙的捕头，隔着栅门喊话：「山上哪位肯洗手不干？衙门缺个缉盗的帮手。」",
+    "speaker": "bandit_chief",
+    "branches": [
+      { "if": { "tag": "chenhuo_dajie" }, "goto": "sf_amnesty_hard" }
+    ],
+    "choices": [
+      {
+        "id": "amnesty",
+        "text": "应声：我愿意受招安",
+        "hint": "山匪 → 官阶（二次转职），挂载【草莽经验】遗产",
+        "showIf": { "not": { "tag": "chenhuo_dajie" } },
+        "goto": "sf_amnesty"
+      },
+      {
+        "id": "stay",
+        "text": "继续当山匪",
+        "hint": "留在黑风寨，以草莽之身走下去",
+        "goto": "ending_bandit"
+      }
+    ]
+  },
+  {
+    "id": "sf_amnesty_hard",
+    "location": "bandit_camp",
+    "speaker": "constable",
+    "text": "捕头上下打量你，冷笑一声：「趁火打劫的主儿，也配招安？\n\n你身上那点脏事，我打听得到。要洗白可以——先拿三十钱茶水费，往后规矩比别人严一倍。」",
+    "choices": [
+      {
+        "id": "pay",
+        "text": "掏钱通融，认下更严的规矩",
+        "hint": "行为标签抬高门槛：罚金 + 更严条件，仍可入职",
+        "effects": [
+          { "op": "addVar", "name": "gold", "amount": -30 },
+          { "op": "journal", "text": "因趁火打劫的劣迹，缴纳罚金才换得招安机会。" }
+        ],
+        "goto": "sf_amnesty"
+      },
+      {
+        "id": "giveup",
+        "text": "不受这鸟气，留在山上",
+        "goto": "ending_bandit"
+      }
+    ]
+  },
+  {
+    "id": "sf_amnesty",
+    "location": "county_yamen",
+    "speaker": "constable",
+    "text": "【涿县衙门】\n\n捕头摊开一纸文书：「签字画押，往日的账一笔勾销。你识得江湖路数，正好替衙门缉盗。」\n\n你想起这些年剪径、劫粮的勾当——那些本事丢不得，只是从此要换个方向使。",
+    "choices": [
+      {
+        "id": "accept",
+        "text": "签字，受招安转官阶",
+        "hint": "转职 → 旧职业山匪留下【草莽经验】遗产",
+        "goto": "sf_amnesty_accept"
+      },
+      {
+        "id": "decline",
+        "text": "「才疏学浅，容后再议。」婉拒",
+        "hint": "软着陆：入口不永久关闭，下次门槛抬高、奖励减半",
+        "goto": "sf_amnesty_decline"
+      }
+    ]
+  },
+  {
+    "id": "sf_amnesty_accept",
+    "location": "county_yamen",
+    "onEnter": [
+      { "op": "addLegacy", "id": "caoke_jingyan", "from": "shanfei", "to": "guan", "weight": 3 },
+      { "op": "setCareer", "career": "guan" },
+      { "op": "startTransition", "from": "shanfei", "to": "guan", "days": 3 },
+      { "op": "addMemory", "char": "constable", "type": "shangshi" },
+      { "op": "addRelation", "char": "constable", "familiarity": 5, "friendliness": 15 },
+      { "op": "addVar", "name": "prestige", "amount": 10 },
+      { "op": "addVar", "name": "infamy", "amount": -5 },
+      { "op": "journal", "text": "受招安转入官阶。旧日草莽经验化作遗产【草莽经验】，缉盗时更有把握。" }
+    ],
+    "text": "墨迹未干，捕头便递来一身旧号衣。\n\n你仍是那个剪径出身的人，只是如今，这身本事归了官家。",
+    "next": "sf_legacy_shown"
+  },
+  {
+    "id": "sf_legacy_shown",
+    "location": "county_yamen",
+    "text": "【职业遗产·已生效】\n\n旧职业「山匪」留下一道被动遗产——【草莽经验】：识得江湖路数，缉盗时更有把握。\n\n（遗产最多同时保留 2 条；再转职时，新遗产必留，最弱的旧遗产退役。）",
+    "branches": [
+      { "if": { "legacy": "caoke_jingyan" }, "goto": "ending_official" }
+    ],
+    "next": "ending_official"
+  },
+  {
+    "id": "sf_amnesty_decline",
+    "location": "county_yamen",
+    "onEnter": [
+      { "op": "addMemory", "char": "constable", "type": "jujue_zhaolan" },
+      { "op": "setFlag", "name": "amnesty_declined" },
+      { "op": "journal", "text": "婉拒了招安。捕头记下这一回，但门没关死。" }
+    ],
+    "text": "你把文书推回去：「才疏学浅，容后再议。」\n\n捕头哼了一声，收起纸笔：「想好了再来。只是下回，怕没这么便宜。」\n\n（婉拒软着陆：职业入口不永久关闭；下次触发时好感清零、门槛抬高、入职奖励减半。）",
+    "next": "ending_bandit"
+  },
+  {
+    "id": "sf_loot_end",
+    "location": "bandit_camp",
+    "onEnter": [
+      { "op": "addTag", "tag": "chenhuo_dajie", "label": "趁火打劫", "note": "山匪劫掠时旁观捡漏" },
+      { "op": "addRelation", "char": "bandit_chief", "friendliness": 8 },
+      { "op": "addVar", "name": "prestige", "amount": -5 },
+      { "op": "addVar", "name": "gold", "amount": 15 },
+      { "op": "journal", "text": "趁火打劫，捡了些钱，山匪好感上升，但正道准入更难了。" }
+    ],
+    "text": "你说不入伙，却在乱中顺走两袋散钱，悄悄溜下山。\n\n黑风寨的人看见了，没拦你，反倒笑了笑——这路数，他们认。\n\n只是往后，你走正道会难些：官阶、游侠的准入考验，怕是要格外刁难你。",
+    "next": "ending_bandit"
+  },
+  {
+    "id": "sf_probe_failed",
+    "location": "bandit_camp",
+    "onEnter": [
+      { "op": "addTag", "tag": "shouli_bugaofa", "label": "守礼之人", "note": "拒绝入伙但不告发" },
+      { "op": "addRelation", "char": "bandit_chief", "friendliness": -10 },
+      { "op": "addMemory", "char": "bandit_chief", "type": "jujue_zhaolan" },
+      { "op": "setFlag", "name": "sf_probe_cooldown" },
+      { "op": "journal", "text": "拒绝入伙也未告发，寨主好感下降，短期内不再试探。" }
+    ],
+    "text": "你摇头下山。汉子没追，只在背后嘟囔：「胆子小，倒还讲义气。」\n\n试探没过——寨主记了你一笔，短期内不会再找你。但你没告发，也没结下死仇。",
+    "next": "ending_refused"
+  },
+  {
+    "id": "sf_probe_hostile",
+    "location": "bandit_camp",
+    "onEnter": [
+      { "op": "addTag", "tag": "baoguan_zhe", "label": "报官之人", "note": "向官府告发山寨" },
+      { "op": "addMemory", "char": "bandit_chief", "type": "beixin" },
+      { "op": "addRelation", "char": "bandit_chief", "friendliness": -50 },
+      { "op": "setFlag", "name": "sf_bandit_hostile" },
+      { "op": "addVar", "name": "prestige", "amount": 12 },
+      { "op": "journal", "text": "下山报官，与黑风寨结仇，官府那边记了一功。" }
+    ],
+    "text": "你连夜赶回县衙报了信。官差出了城，端了黑风寨的栅门。\n\n官府记你一功，可山上的人咬牙切齿——黑风寨与你结了死仇。\n\n（敌对关系已记录；具体的通缉、追杀与清算，待势力关系系统接入后触发。）",
+    "next": "ending_hostile"
+  },
+  {
+    "id": "ending_bandit",
+    "location": "bandit_camp",
+    "ending": {
+      "title": "支线·黑风寨·草莽",
+      "rank": "草莽",
+      "text": "你留在了黑风寨，成了这一带走私剪径的一分子。\n\n名望未必好听，日子却也自在。乱世里，身份从来是挣来的。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+    },
+    "text": "草莽之路，就此走下去。"
+  },
+  {
+    "id": "ending_official",
+    "location": "county_yamen",
+    "ending": {
+      "title": "支线·黑风寨·招安",
+      "rank": "招安出身",
+      "text": "你从匪徒洗成官身，旧日的草莽本事化作【草莽经验】，成了缉盗的依仗。\n\n身份换了，旧人际关系却还在——山上那些旧相识，未必乐见你高升。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+    },
+    "text": "招安之路，就此走下去。"
+  },
+  {
+    "id": "ending_refused",
+    "location": "bandit_camp",
+    "ending": {
+      "title": "支线·黑风寨·拒绝",
+      "rank": "守礼之人",
+      "text": "你没入伙，也没告发，转身回了涿县。\n\n试探没过，寨主记了你一笔；但你守住了底线，没沾血，也没背信。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+    },
+    "text": "这一页，翻过去了。"
+  },
+  {
+    "id": "ending_hostile",
+    "location": "county_yamen",
+    "ending": {
+      "title": "支线·黑风寨·结仇",
+      "rank": "报官之人",
+      "text": "你报了官，官府记你一功，黑风寨与你结下死仇。\n\n（敌对关系已记录，待势力关系系统接入后触发追杀与清算。）\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+    },
+    "text": "这一仇，结下了。"
+  }
+]

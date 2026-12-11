@@ -1,0 +1,110 @@
+{
+  "label": "after-desktop",
+  "viewport": "desktop",
+  "measuredAt": "2026-12-10T13:52:07.168Z",
+  "timeToTitleMs": 917,
+  "longTasks": {
+    "count": 1,
+    "totalMs": 75,
+    "maxMs": 75
+  },
+  "performance": {
+    "taskDurationMs": 346,
+    "scriptDurationMs": 16,
+    "layoutDurationMs": 68,
+    "heapUsedMiB": 1.69
+  },
+  "title": {
+    "requests": 19,
+    "imageRequests": 2,
+    "bytes": 806209,
+    "imageBytes": 300771,
+    "images": [
+      {
+        "url": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)' opacity='0.42'/%3E%3C/svg%3E",
+        "bytes": 0,
+        "failed": null
+      },
+      {
+        "url": "/assets/backgrounds/taoyuan/desktop.webp",
+        "bytes": 300771,
+        "failed": null
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "scene": "street_market",
+      "requests": 1,
+      "imageRequests": 1,
+      "bytes": 265154,
+      "imageBytes": 265154,
+      "images": [
+        {
+          "url": "/assets/backgrounds/street_market/desktop.webp",
+          "bytes": 265154,
+          "failed": null
+        }
+      ],
+      "failed": 0
+    },
+    {
+      "scene": "tavern",
+      "requests": 1,
+      "imageRequests": 1,
+      "bytes": 207348,
+      "imageBytes": 207348,
+      "images": [
+        {
+          "url": "/assets/backgrounds/tavern/desktop.webp",
+          "bytes": 207348,
+          "failed": null
+        }
+      ],
+      "failed": 0
+    },
+    {
+      "scene": "taoyuan",
+      "requests": 0,
+      "imageRequests": 0,
+      "bytes": 0,
+      "imageBytes": 0,
+      "images": [],
+      "failed": 0
+    },
+    {
+      "scene": "county_inn",
+      "requests": 1,
+      "imageRequests": 1,
+      "bytes": 181243,
+      "imageBytes": 181243,
+      "images": [
+        {
+          "url": "/assets/backgrounds/county_inn/desktop.webp",
+          "bytes": 181243,
+          "failed": null
+        }
+      ],
+      "failed": 0
+    }
+  ],
+  "sceneTotals": {
+    "requests": 3,
+    "imageRequests": 3,
+    "bytes": 653745,
+    "imageBytes": 653745
+  },
+  "portraitProbe": {
+    "requests": 0,
+    "bytes": 0
+  },
+  "frames": {
+    "samples": 68,
+    "p50Ms": 16.7,
+    "p95Ms": 16.8,
+    "maxMs": 183.3,
+    "over33ms": 3,
+    "approxFps": 60,
+    "note": "本机 Chrome 窗口内 rAF 间隔，非真机"
+  }
+}

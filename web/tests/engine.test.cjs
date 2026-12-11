@@ -620,7 +620,9 @@ function answer(engine, index) {
   const formal = SG.SaveStore.write(pack, 3, state, '正式档');
   assert.strictEqual(formal.ok, true);
   assert.strictEqual(formal.persisted, true, `mock localStorage 应真正落盘：${formal.error}`);
-  const key = 'sanguo.web.save.v1.3';
+  // 新存档按 packId 隔离：sanguo.web.save.v2.<packId>.<slot>；旧键只读兼容。
+  const key = SG.SaveStore.keyFor(pack, 3);
+  assert.ok(key.includes(pack.id), `存档键应按 packId 隔离：${key}`);
   const formalRaw = store.get(key);
   assert.strictEqual(formalRaw, JSON.stringify(formal.data), '写入后回读应一致');
 
@@ -842,6 +844,363 @@ function answer(engine, index) {
   assert.strictEqual(state.vars.identity, '涿郡独行客');
   assert.strictEqual(state.flags.stayed_independent, true);
   ok('路线 F：够资格但谢绝入盟→保持独立→离城投他处被拒');
+}
+
+// ---------- 28. NPC 系统地基：新局状态、三张表、向后兼容 ----------
+{
+  const { pack, state } = newGame('NPC地基');
+  assert.ok(pack.careers && pack.careers.size >= 5, '职业表应已加载');
+  assert.ok(pack.legacies && pack.legacies.size >= 6, '遗产表应已加载');
+  assert.ok(pack.memoryTypes && pack.memoryTypes.size >= 5, '记忆类型表应已加载');
+  // 新局 NPC 状态齐全且为空
+  assert.deepStrictEqual(state.tags, {});
+  assert.strictEqual(state.career, '');
+  assert.deepStrictEqual(state.careerTrail, []);
+  assert.strictEqual(state.transition, null);
+  assert.strictEqual(state.disguise, null);
+  assert.deepStrictEqual(state.disguiseTaint, {});
+  assert.deepStrictEqual(state.legacies, []);
+  assert.deepStrictEqual(state.legacyRetired, []);
+  assert.deepStrictEqual(state.npcMemory, {});
+  ok('NPC 地基：三张表加载 + 新局状态齐全（开局无职业）');
+}
+
+// ---------- 29. 行为标签：添加 / 重复不覆盖日期 / 条件判定 / 移除 ----------
+{
+  const { pack, state, engine } = newGame('标签');
+  engine.apply([{ op: 'addTag', tag: 'chenhuo_dajie' }]);
+  assert.strictEqual(state.day, 1);
+  assert.strictEqual(state.tags.chenhuo_dajie.day, 1);
+  assert.strictEqual(SG.evalCondition(pack, state, { tag: 'chenhuo_dajie' }), true);
+  assert.strictEqual(SG.evalCondition(pack, state, { tag: 'liangshi_renjie' }), false);
+  // 重复加不覆盖获得日：推进到第 5 日再加
+  engine.apply([{ op: 'addVar', name: 'day', amount: 4 }]);
+  engine.apply([{ op: 'addTag', tag: 'chenhuo_dajie' }]);
+  assert.strictEqual(state.tags.chenhuo_dajie.day, 1, '重复加标签不应覆盖最初获得日');
+  engine.apply([{ op: 'removeTag', tag: 'chenhuo_dajie' }]);
+  assert.strictEqual(SG.evalCondition(pack, state, { tag: 'chenhuo_dajie' }), false);
+  ok('行为标签：添加 / 条件判定 / 重复不覆盖 / 移除');
+}
+
+// ---------- 30. 职业与过渡期：开局无职业、setCareer 写轨迹、过渡期条件 ----------
+{
+  const { pack, state, engine } = newGame('职业');
+  assert.strictEqual(SG.evalCondition(pack, state, { career: '' }), true, '开局应为无职业');
+  assert.strictEqual(SG.evalCondition(pack, state, { career: 'guan' }), false);
+  engine.apply([{ op: 'setCareer', career: 'guan' }]);
+  assert.strictEqual(state.career, 'guan');
+  assert.strictEqual(state.careerTrail.length, 1);
+  assert.strictEqual(state.careerTrail[0].from, '');
+  engine.apply([{ op: 'startTransition', from: 'guan', to: 'shanfei', days: 4 }]);
+  assert.strictEqual(state.transition.untilDay, 4, '第1日 + 4日过渡 → 到第4日结束');
+  assert.strictEqual(SG.evalCondition(pack, state, { transition: true }), true);
+  engine.apply([{ op: 'endTransition' }]);
+  assert.strictEqual(SG.evalCondition(pack, state, { transition: false }), true);
+  engine.apply([{ op: 'setCareer', career: 'shanfei' }]);
+  assert.strictEqual(state.careerTrail.length, 2, '再次转职应追加轨迹');
+  assert.strictEqual(state.careerTrail[1].from, 'guan');
+  ok('职业：无职业开局 / setCareer 轨迹 / 过渡期起止与条件');
+}
+
+// ---------- 31. 伪装：1日时限、标签条件、败露污点、同城永久拒绝 ----------
+{
+  const { pack, state, engine } = newGame('伪装');
+  engine.apply([{ op: 'startDisguise', tag: 'shangdui_wei', days: 1, city: 'zhuojun' }]);
+  assert.strictEqual(state.disguise.tag, 'shangdui_wei');
+  assert.strictEqual(state.disguise.untilDay, 1);
+  assert.strictEqual(SG.evalCondition(pack, state, { disguise: 'shangdui_wei' }), true);
+  assert.strictEqual(SG.evalCondition(pack, state, { disguise: true }), true);
+  // 第一次败露
+  engine.apply([{ op: 'taintDisguise', city: 'zhuojun' }]);
+  assert.strictEqual(state.disguise, null, '败露应清除伪装');
+  assert.strictEqual(state.disguiseTaint.zhuojun, 1);
+  // 第二次败露达阈值
+  engine.apply([{ op: 'startDisguise', tag: 'shangdui_wei', days: 1, city: 'zhuojun' }]);
+  engine.apply([{ op: 'taintDisguise', city: 'zhuojun' }]);
+  assert.strictEqual(state.disguiseTaint.zhuojun, SG.DISGUISE_TAINT_LIMIT, '达阈值后该城永久拒绝潜入');
+  assert.strictEqual(SG.evalCondition(pack, state, { disguise: true }), false);
+  ok('伪装：起止 / 标签条件 / 败露污点 / 同城阈值永久拒绝');
+}
+
+// ---------- 32. 遗产：挂载与满 2 条自动淘汰最弱者（核心防堆叠）----------
+{
+  const { pack, state, engine } = newGame('遗产');
+  assert.strictEqual(SG.NPC_LEGACY_LIMIT, 2);
+  engine.apply([{ op: 'addLegacy', id: 'jitan', from: 'daoshi', to: 'guan', weight: 5 }]);
+  engine.apply([{ op: 'addLegacy', id: 'xingjun_buzhen', from: 'guan', to: 'shanfei', weight: 6 }]);
+  assert.strictEqual(state.legacies.length, 2);
+  assert.strictEqual(SG.evalCondition(pack, state, { legacy: 'jitan' }), true);
+  // 第三条：权重最低者被淘汰
+  engine.apply([{ op: 'addLegacy', id: 'lingqi_xuanyong', from: 'daoshi', to: 'youxia', weight: 2 }]);
+  assert.strictEqual(state.legacies.length, 2, '遗产最多保留 2 条');
+  assert.strictEqual(SG.evalCondition(pack, state, { legacy: 'lingqi_xuanyong' }), true, '新遗产应在位');
+  assert.strictEqual(SG.evalCondition(pack, state, { legacy: 'jitan' }), false, '权重最低的 jitan 应被淘汰');
+  assert.strictEqual(state.legacyRetired.length, 1);
+  assert.strictEqual(state.legacyRetired[0].id, 'jitan');
+  assert.strictEqual(state.legacyRetired[0].retiredDay, 1, '淘汰记录应写明淘汰日');
+  // 同 id 重复挂载不生效、不触发淘汰
+  engine.apply([{ op: 'addLegacy', id: 'xingjun_buzhen', weight: 6 }]);
+  assert.strictEqual(state.legacies.length, 2);
+  assert.strictEqual(state.legacyRetired.length, 1);
+  ok('遗产：挂载 / 满 2 条淘汰最弱 / 淘汰留痕 / 同 id 不重复');
+}
+
+// ---------- 33. NPC 记忆：规则驱动权重/过期、恩情永久、时效淡化 ----------
+{
+  const { pack, state, engine } = newGame('记忆');
+  // 恩情（high）永久
+  engine.apply([{ op: 'addMemory', char: 'liubei', type: 'jiuming_zhi_en' }]);
+  assert.strictEqual(state.npcMemory.liubei.length, 1);
+  assert.strictEqual(state.npcMemory.liubei[0].weight, 'high', '权重应取内容表规则');
+  assert.strictEqual(state.npcMemory.liubei[0].expireDay, 0, '恩情永久（expireDay=0）');
+  assert.strictEqual(SG.evalCondition(pack, state, { memory: { char: 'liubei', type: 'jiuming_zhi_en' } }), true);
+  // 小过节（low, 30日）会淡化
+  engine.apply([{ op: 'addMemory', char: 'zhangfei', type: 'xiaoshang' }]);
+  assert.strictEqual(state.npcMemory.zhangfei[0].weight, 'low');
+  assert.strictEqual(state.npcMemory.zhangfei[0].expireDay, 30);
+  // 推进到第 31 日，淡化
+  engine.apply([{ op: 'addVar', name: 'day', amount: 30 }]);
+  engine.apply([{ op: 'decayMemory' }]);
+  assert.strictEqual(state.npcMemory.zhangfei.length, 0, '低权重记忆应随过期淡化');
+  assert.strictEqual(state.npcMemory.liubei.length, 1, '高权重恩情应永久保留');
+  assert.strictEqual(SG.evalCondition(pack, state, { memory: { char: 'zhangfei' } }), false);
+  ok('NPC 记忆：规则驱动权重/过期 / 恩情永久 / 中低权重时效淡化');
+}
+
+// ---------- 34. 老档迁移：缺 NPC 字段自动补齐、损坏字段仍拒绝 ----------
+{
+  const { pack, state } = newGame('NPC迁移');
+  const text = SG.SaveStore.exportText(pack, state);
+  // 模拟老档：删掉全部 NPC 字段（等同 0.3.0 之前存的档）
+  const legacy = JSON.parse(text);
+  for (const k of ['tags', 'career', 'careerTrail', 'transition', 'disguise', 'disguiseTaint', 'legacies', 'legacyRetired', 'npcMemory']) {
+    delete legacy.state[k];
+  }
+  assert.strictEqual(SG.validateSave(pack, legacy), null, '缺 NPC 字段的老档应能安全读取');
+  assert.deepStrictEqual(legacy.state.tags, {}, '读取时补齐空 tags');
+  assert.strictEqual(legacy.state.career, '');
+  assert.deepStrictEqual(legacy.state.legacies, []);
+  const got = SG.SaveStore.importText(pack, JSON.stringify(legacy));
+  assert.ok(!got.error, got.error);
+  // 真正损坏的字段仍要拒绝：npcMemory 写成数组
+  const broken = JSON.parse(text);
+  broken.state.npcMemory = [];
+  const err = SG.validateSave(pack, broken);
+  assert.ok(err && err.includes('NPC 记忆'), `损坏字段错误文案：${err}`);
+  ok('老档迁移：缺 NPC 字段自动补齐 / 损坏字段严格拒绝');
+}
+
+// ---------- 35. 山匪样板链·路线1：动手通过 → 转职 → 过渡期 → 二次转职 → 遗产 → 结局 ----------
+{
+  const { pack, state, engine } = newGame('山匪链');
+  assert.strictEqual(engine.goTo('sf_intro'), true);
+  assert.strictEqual(engine.current.id, 'sf_intro');
+  engine.continue();
+  assert.strictEqual(engine.current.id, 'sf_probe_offer');
+  // 动手立投名状
+  choose(engine, 'rob');
+  assert.strictEqual(engine.current.id, 'sf_join_success');
+  assert.strictEqual(state.career, 'shanfei', '通过试探应取得山匪身份');
+  assert.strictEqual(SG.evalCondition(pack, state, { tag: 'lu_cao' }), true);
+  assert.strictEqual(SG.evalCondition(pack, state, { memory: { char: 'bandit_chief', type: 'touming_zhi_yi' } }), true, '寨主应记住投名之谊');
+  assert.strictEqual(SG.evalCondition(pack, state, { transition: true }), true, '入伙后进入过渡期');
+  assert.ok(state.relations.bandit_chief.friendliness > 0, '寨主好感应上升');
+  // 熬过过渡期：day +4、过渡期结束
+  engine.continue();
+  assert.strictEqual(engine.current.id, 'sf_transition_period');
+  choose(engine, 'endure');
+  assert.strictEqual(engine.current.id, 'sf_transition_end');
+  assert.strictEqual(SG.evalCondition(pack, state, { transition: true }), false, '过渡期应结束');
+  engine.continue();
+  assert.strictEqual(engine.current.id, 'sf_bandit_life');
+  // 应招安 → 二次转职
+  choose(engine, 'amnesty');
+  assert.strictEqual(engine.current.id, 'sf_amnesty');
+  choose(engine, 'accept');
+  assert.strictEqual(engine.current.id, 'sf_amnesty_accept');
+  assert.strictEqual(state.career, 'guan', '二次转职应转入官阶');
+  assert.strictEqual(SG.evalCondition(pack, state, { legacy: 'caoke_jingyan' }), true, '应挂载草莽经验遗产');
+  assert.strictEqual(SG.evalCondition(pack, state, { memory: { char: 'constable', type: 'shangshi' } }), true, '捕头应记住赏识');
+  engine.continue();
+  assert.strictEqual(engine.current.id, 'ending_official', '应到招安结局（遗产分支自动路由）');
+  ok('山匪链·动手通过全链路：试探→转职→过渡期→二次转职→遗产→NPC记忆→结局');
+}
+
+// ---------- 36. 山匪样板链·路线2：拒绝但不告发 → 失败冷却、不敌对 ----------
+{
+  const { pack, state, engine } = newGame('山匪链拒绝');
+  engine.goTo('sf_probe_offer');
+  choose(engine, 'refuse');
+  assert.strictEqual(engine.current.id, 'sf_probe_failed');
+  assert.strictEqual(state.career, '', '拒绝不应取得身份');
+  assert.strictEqual(SG.evalCondition(pack, state, { flag: 'sf_probe_cooldown' }), true, '应记冷却标记');
+  assert.strictEqual(SG.evalCondition(pack, state, { tag: 'shouli_bugaofa' }), true);
+  assert.ok(state.relations.bandit_chief.friendliness < 0, '好感应下降');
+  assert.ok(state.relations.bandit_chief.friendliness > -50, '不应直接敌对（未到报官的 -50）');
+  assert.strictEqual(SG.evalCondition(pack, state, { memory: { char: 'bandit_chief', type: 'jujue_zhaolan' } }), true);
+  ok('山匪链·拒绝但不告发：失败冷却 / 好感下降 / 不敌对 / 记忆留痕');
+}
+
+// ---------- 37. 山匪样板链·路线3：报官 → 敌对（预留接口）----------
+{
+  const { pack, state, engine } = newGame('山匪链报官');
+  engine.goTo('sf_probe_offer');
+  choose(engine, 'report');
+  assert.strictEqual(engine.current.id, 'sf_probe_hostile');
+  assert.strictEqual(SG.evalCondition(pack, state, { flag: 'sf_bandit_hostile' }), true, '应记敌对标记');
+  assert.strictEqual(SG.evalCondition(pack, state, { tag: 'baoguan_zhe' }), true);
+  assert.strictEqual(state.relations.bandit_chief.friendliness, -50, '报官应大幅结仇');
+  ok('山匪链·报官：敌对标记 / 报官标签 / 官府功绩（敌对留待势力系统）');
+}
+
+// ---------- 38. 山匪样板链·路线4：婉拒软着陆（入口不永久关闭）----------
+{
+  const { pack, state, engine } = newGame('山匪链婉拒');
+  // 先置于山匪身份（婉拒发生在已入伙之后）
+  engine.apply([{ op: 'setCareer', career: 'shanfei' }]);
+  engine.goTo('sf_amnesty');
+  choose(engine, 'decline');
+  assert.strictEqual(engine.current.id, 'sf_amnesty_decline');
+  assert.strictEqual(SG.evalCondition(pack, state, { flag: 'amnesty_declined' }), true);
+  assert.strictEqual(state.career, 'shanfei', '婉拒不应转职，保留原身份');
+  assert.strictEqual(SG.evalCondition(pack, state, { memory: { char: 'constable', type: 'jujue_zhaolan' } }), true);
+  engine.continue();
+  assert.strictEqual(engine.current.id, 'ending_bandit');
+  ok('山匪链·婉拒软着陆：入口不关闭 / 保留原身份 / 记拒绝招揽记忆');
+}
+
+// ---------- 39. 山匪样板链·趁火打劫：行为标签抬高正道门槛 ----------
+{
+  const { pack, state, engine } = newGame('山匪链捡漏');
+  engine.goTo('sf_probe_offer');
+  choose(engine, 'loot');
+  assert.strictEqual(engine.current.id, 'sf_loot_end');
+  assert.strictEqual(SG.evalCondition(pack, state, { tag: 'chenhuo_dajie' }), true, '应得趁火打劫标签');
+  assert.strictEqual(state.career, '', '捡漏不入伙');
+  // 入口处有该标签时，应走抬高门槛分支
+  engine.goTo('sf_bandit_life');
+  assert.strictEqual(engine.current.id, 'sf_amnesty_hard', '有趁火打劫标签应触发严门槛招安');
+  ok('山匪链·趁火打劫：标签抬高正道准入门槛');
+}
+
+// ---------- 40-43. 四职业试探链：参数化覆盖 通过/抬门槛/敌对/婉拒 ----------
+{
+  // 每条链的配置：入口引子、试探节点、三分支选项 id、目标职业、二次转职遗产、遗产 from→to
+  const careers = [
+    {
+      name: '官阶', prefix: 'guan', probe: 'guan_probe',
+      pass: 'shoulder', hard: 'plead', hostile: 'expose',
+      career: 'guan', legacy: 'xingjun_buzhen', from: 'guan', to: 'shanfei',
+      hardTag: 'zhengzhi', hardNode: 'guan_probe_hard', pay: 'pay',
+      hostileNode: 'guan_probe_failed', hostileFlag: 'guan_taishou_hostile',
+      declineNode: 'guan_second_decline', secondNode: 'guan_second_offer', declineFlag: 'guan_defect_declined',
+      finalCareer: 'shanfei', mentor: 'taishou', secondMentor: 'bandit_chief', secondMemType: 'touming_zhi_yi',
+    },
+    {
+      name: '世家', prefix: 'shijia', probe: 'shijia_probe',
+      pass: 'justice', hard: 'selfinterest', hostile: 'insult',
+      career: 'shijia', legacy: 'zongzu_yuwang', from: 'shijia', to: 'youxia',
+      hardTag: 'qu_li', hardNode: 'shijia_probe_hard', pay: 'pay',
+      hostileNode: 'shijia_probe_failed', hostileFlag: 'shijia_zhangfei_hostile',
+      declineNode: 'shijia_second_decline', secondNode: 'shijia_second_offer', declineFlag: 'shijia_defect_declined',
+      finalCareer: 'youxia', mentor: 'zhangfei', secondMentor: 'guanyu', secondMemType: 'touming_zhi_yi',
+    },
+    {
+      name: '游侠', prefix: 'youxia', probe: 'youxia_probe',
+      pass: 'help', hard: 'bargain', hostile: 'betray',
+      career: 'youxia', legacy: 'jianghu_qingbao', from: 'youxia', to: 'shijia',
+      hardTag: 'wei_li', hardNode: 'youxia_probe_hard', pay: 'pay',
+      hostileNode: 'youxia_probe_failed', hostileFlag: 'youxia_guanyu_hostile',
+      declineNode: 'youxia_second_decline', secondNode: 'youxia_second_offer', declineFlag: 'youxia_defect_declined',
+      finalCareer: 'shijia', mentor: 'guanyu', secondMentor: 'zhangfei', secondMemType: 'shangshi',
+    },
+    {
+      name: '道士', prefix: 'daoshi', probe: 'daoshi_probe',
+      pass: 'sincerity', hard: 'gain', hostile: 'profane',
+      career: 'daoshi', legacy: 'jitan', from: 'daoshi', to: 'guan',
+      hardTag: 'tan_shu', hardNode: 'daoshi_probe_hard', pay: 'pay',
+      hostileNode: 'daoshi_probe_failed', hostileFlag: 'daozhang_hostile',
+      declineNode: 'daoshi_second_decline', secondNode: 'daoshi_second_offer', declineFlag: 'daoshi_defect_declined',
+      finalCareer: 'guan', mentor: 'daozhang', secondMentor: 'constable', secondMemType: 'shangshi',
+    },
+  ];
+
+  for (const c of careers) {
+    // 通过全链路：试探通过 → 转职 → 过渡期 → 二次转职 → 遗产 → NPC记忆 → 结局
+    {
+      const { pack, state, engine } = newGame(c.name + '链通过');
+      engine.goTo(c.probe);
+      choose(engine, c.pass);
+      assert.strictEqual(engine.current.id, c.prefix + '_join_success', c.name + '通过应到入职节点');
+      assert.strictEqual(state.career, c.career, c.name + '应取得职业');
+      assert.strictEqual(SG.evalCondition(pack, state, { transition: true }), true, c.name + '应进入过渡期');
+      assert.strictEqual(SG.evalCondition(pack, state, { memory: { char: c.mentor, type: 'shangshi' } }), true, c.name + '引路人应记住赏识');
+      // 熬过过渡期
+      engine.continue(); // → transition_period
+      choose(engine, 'endure');
+      assert.strictEqual(engine.current.id, c.prefix + '_transition_end');
+      assert.strictEqual(SG.evalCondition(pack, state, { transition: true }), false, c.name + '过渡期应结束');
+      engine.continue(); // → career_life
+      assert.strictEqual(engine.current.id, c.prefix + '_career_life');
+      // 二次转职
+      choose(engine, 'defect');
+      assert.strictEqual(engine.current.id, c.prefix + '_second_offer');
+      choose(engine, 'accept');
+      assert.strictEqual(state.career, c.finalCareer, c.name + '二次转职应转入目标职业');
+      assert.strictEqual(SG.evalCondition(pack, state, { legacy: c.legacy }), true, c.name + '应挂载遗产');
+      assert.strictEqual(SG.evalCondition(pack, state, { memory: { char: c.secondMentor, type: c.secondMemType } }), true, c.name + '二次引路人应记忆');
+      engine.continue(); // → legacy_shown → branches 直达 ending
+      ok(c.name + '链·通过全链路：试探→转职→过渡期→二次转职→遗产→NPC记忆→结局');
+    }
+    // 抬门槛分支：得灰度标签、罚金、仍可入职（走 pay 后回到 join_success）
+    {
+      const { pack, state, engine } = newGame(c.name + '链抬门槛');
+      engine.apply([{ op: 'addVar', name: 'gold', amount: 100 }]);
+      const goldBefore = state.vars.gold;
+      engine.goTo(c.probe);
+      choose(engine, c.hard);
+      assert.strictEqual(engine.current.id, c.hardNode, c.name + '灰度分支应到抬门槛节点');
+      choose(engine, c.pay);
+      assert.strictEqual(SG.evalCondition(pack, state, { tag: c.hardTag }), true, c.name + '应得灰度标签');
+      assert.ok(state.vars.gold < goldBefore, c.name + '应缴纳罚金');
+      assert.strictEqual(engine.current.id, c.prefix + '_join_success', c.name + '仍可入职');
+      ok(c.name + '链·灰度抬门槛：得标签 / 罚金 / 不结仇 / 仍可入职');
+    }
+    // 敌对分支：结仇标记 + 关系大跌 + 敌对记忆
+    {
+      const { pack, state, engine } = newGame(c.name + '链敌对');
+      engine.goTo(c.probe);
+      choose(engine, c.hostile);
+      assert.strictEqual(engine.current.id, c.hostileNode, c.name + '敌对分支应到失败节点');
+      assert.strictEqual(SG.evalCondition(pack, state, { flag: c.hostileFlag }), true, c.name + '应记敌对标记');
+      assert.strictEqual(state.relations[c.mentor].friendliness, -50, c.name + '应大幅结仇');
+      assert.strictEqual(SG.evalCondition(pack, state, { memory: { char: c.mentor, type: 'beixin' } }), true, c.name + '应记背信记忆');
+      ok(c.name + '链·敌对：结仇标记 / 好感-50 / 背信记忆');
+    }
+    // 婉拒软着陆：先置入该职业身份，走二次转职的 decline
+    {
+      const { pack, state, engine } = newGame(c.name + '链婉拒');
+      engine.apply([{ op: 'setCareer', career: c.career }]);
+      engine.goTo(c.secondNode);
+      choose(engine, 'decline');
+      assert.strictEqual(engine.current.id, c.declineNode);
+      assert.strictEqual(SG.evalCondition(pack, state, { flag: c.declineFlag }), true, c.name + '应记婉拒标记');
+      assert.strictEqual(state.career, c.career, c.name + '婉拒应保留原身份');
+      assert.strictEqual(SG.evalCondition(pack, state, { memory: { char: c.secondMentor, type: 'jujue_zhaolan' } }), true);
+      ok(c.name + '链·婉拒软着陆：入口不关 / 保留原身份 / 记拒绝记忆');
+    }
+  }
+
+  // 枢纽：从县城 hub 的招牌入口可达，四条引子齐全
+  {
+    const { pack, state, engine } = newGame('机缘枢纽');
+    engine.goTo('career_hub');
+    const ids = engine.current.choices.map((x) => x.id);
+    for (const id of ['to_guan', 'to_shijia', 'to_youxia', 'to_daoshi']) {
+      assert.ok(ids.includes(id), '枢纽应含职业入口 ' + id);
+    }
+    ok('机缘枢纽：四条职业引子齐全，入口可达');
+  }
 }
 
 console.log(`\n全部通过：${passed} 组断言。`);

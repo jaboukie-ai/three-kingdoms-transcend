@@ -186,6 +186,9 @@
         "skills": { "type": "string", "minLength": 1 },
         "items": { "type": "string", "minLength": 1 },
         "locations": { "type": "string", "minLength": 1 },
+        "careers": { "type": "string", "minLength": 1, "description": "可选：职业表（NPC / 身份系统 V2.1）" },
+        "legacies": { "type": "string", "minLength": 1, "description": "可选：职业遗产表（表3）" },
+        "memoryTypes": { "type": "string", "minLength": 1, "description": "可选：NPC 记忆类型规则表（表4）" },
         "story": {
           "type": "array",
           "items": { "type": "string", "minLength": 1 }

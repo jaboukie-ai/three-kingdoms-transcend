@@ -1,0 +1,216 @@
+[
+  {
+    "id": "youxia_intro",
+    "location": "zhuo_road",
+    "text": "【城外·官道】\n\n一个河东口音的汉子在路边歇脚，手边一把大刀，眉眼冷峻。\n\n他见你打量，开口道：「想走江湖？俺关某只认一条——义字。」",
+    "branches": [
+      { "if": { "career": "youxia" }, "goto": "youxia_career_life" }
+    ],
+    "next": "youxia_probe"
+  },
+  {
+    "id": "youxia_probe",
+    "location": "zhuo_road",
+    "speaker": "guanyu",
+    "text": "正说着，远处一队兵痞揪住个老妇抢粮。关羽按住刀，却不动：「你先说，这事你管不管？」\n\n「管，可能赔上自己；不管，转头就走。」\n\n他看你：「江湖路，就从这一念起。」",
+    "choices": [
+      {
+        "id": "help",
+        "text": "上前喝止，替老妇出头",
+        "hint": "仗义出手、不计得失 → 通过试探，入游侠",
+        "effects": [{ "op": "journal", "text": "不计得失，上前替老妇出头。" }],
+        "goto": "youxia_join_success"
+      },
+      {
+        "id": "bargain",
+        "text": "先问老妇能给多少钱",
+        "hint": "得【唯利】标签，门槛抬高、不结仇",
+        "effects": [{ "op": "journal", "text": "先讲价钱，没有仗义出手。" }],
+        "goto": "youxia_probe_hard"
+      },
+      {
+        "id": "betray",
+        "text": "转身向兵痞告密邀功",
+        "hint": "背信告密，试探失败、结仇",
+        "effects": [{ "op": "journal", "text": "向兵痞告密，背弃了求助的人。" }],
+        "goto": "youxia_probe_failed"
+      }
+    ]
+  },
+  {
+    "id": "youxia_join_success",
+    "location": "zhuo_road",
+    "onEnter": [
+      { "op": "addTag", "tag": "zhang_yi", "label": "仗义", "note": "替老妇出头，不计得失" },
+      { "op": "addMemory", "char": "guanyu", "type": "shangshi" },
+      { "op": "addRelation", "char": "guanyu", "familiarity": 8, "friendliness": 20 },
+      { "op": "addVar", "name": "prestige", "amount": 12 },
+      { "op": "setCareer", "career": "youxia" },
+      { "op": "startTransition", "to": "youxia", "days": 3 },
+      { "op": "journal", "text": "仗义出手，得关羽赏识，入了江湖。三日过渡期内名声未稳。" }
+    ],
+    "text": "你抄起扁担冲上去，关羽刀光一闪，兵痞抱头鼠窜。\n\n老妇千恩万谢，关羽只淡淡看你一眼：「还算个人。」\n\n可江湖的规矩、各路的门道，你还摸不清。",
+    "next": "youxia_transition_period"
+  },
+  {
+    "id": "youxia_transition_period",
+    "location": "zhuo_road",
+    "text": "【转职过渡期·第 1 日】\n\n仗义容易，活下去难。\n\n各路江湖人找上门，你不知该信谁、该防谁。\n\n（过渡期：身份败露改为罚金驱逐、通缉升级；野外遭遇战不变。）",
+    "choices": [
+      { "id": "endure", "text": "熬过这三日", "hint": "推进 3 日，结束过渡期", "goto": "youxia_transition_end" }
+    ]
+  },
+  {
+    "id": "youxia_transition_end",
+    "location": "zhuo_road",
+    "onEnter": [
+      { "op": "addVar", "name": "day", "amount": 3 },
+      { "op": "endTransition" },
+      { "op": "journal", "text": "三日过渡期结束，游侠身份稳固。" }
+    ],
+    "text": "第三日，你已能分清哪条路能走、哪条路是坑。\n\n过渡期结束，江湖上有了你这一号。",
+    "next": "youxia_career_life"
+  },
+  {
+    "id": "youxia_career_life",
+    "location": "zhuo_road",
+    "text": "【游侠·日常】\n\n你替人平了几桩不平事，名声渐起。\n\n这日张飞庄派人来请：庄主敬你重义，愿招你入庄做护卫，掌一庄的武事。",
+    "choices": [
+      {
+        "id": "defect",
+        "text": "应邀入庄，做个世家护卫",
+        "hint": "游侠 → 世家（二次转职），挂载【江湖情报】遗产",
+        "showIf": { "not": { "tag": "wei_li" } },
+        "goto": "youxia_second_offer"
+      },
+      { "id": "stay", "text": "继续做江湖游侠", "hint": "留在江湖，走下去", "goto": "ending_youxia_career" }
+    ]
+  },
+  {
+    "id": "youxia_probe_hard",
+    "location": "zhuo_road",
+    "speaker": "guanyu",
+    "text": "关羽皱眉：「原来是唯利之徒。也罢，江湖路各走各的。」\n\n「想入伙可以——先拿二十钱香火费，往后接活规矩比别人严一倍。」",
+    "choices": [
+      {
+        "id": "pay",
+        "text": "交钱入伙，认下更严的规矩",
+        "hint": "【唯利】抬门槛：罚金 + 更严条件，仍可入职",
+        "effects": [
+          { "op": "addTag", "tag": "wei_li", "label": "唯利", "note": "办事先讲价钱" },
+          { "op": "addVar", "name": "gold", "amount": -20 },
+          { "op": "journal", "text": "因唯利是图，缴纳香火费才换得入伙机会。" }
+        ],
+        "goto": "youxia_join_success"
+      },
+      { "id": "giveup", "text": "不受这气，转身走人", "goto": "ending_youxia_refused" }
+    ]
+  },
+  {
+    "id": "youxia_second_offer",
+    "location": "zhuo_road",
+    "text": "【入庄的引子】\n\n张飞庄的护卫统领位子，给你留着。\n\n可入了庄，就得守世家的规矩——江湖的自在，怕是要收一收了。",
+    "choices": [
+      {
+        "id": "accept",
+        "text": "入庄做护卫",
+        "hint": "二次转职 → 旧职业游侠留下【江湖情报】遗产",
+        "goto": "youxia_second_accept"
+      },
+      {
+        "id": "decline",
+        "text": "「容我再想想。」婉拒",
+        "hint": "软着陆：入口不永久关闭，下次门槛抬高、奖励减半",
+        "goto": "youxia_second_decline"
+      }
+    ]
+  },
+  {
+    "id": "youxia_second_accept",
+    "location": "tavern",
+    "onEnter": [
+      { "op": "addLegacy", "id": "jianghu_qingbao", "from": "youxia", "to": "shijia", "weight": 4 },
+      { "op": "setCareer", "career": "shijia" },
+      { "op": "startTransition", "from": "youxia", "to": "shijia", "days": 4 },
+      { "op": "addMemory", "char": "zhangfei", "type": "shangshi" },
+      { "op": "addRelation", "char": "zhangfei", "familiarity": 5, "friendliness": 15 },
+      { "op": "addVar", "name": "prestige", "amount": 10 },
+      { "op": "journal", "text": "入庄做护卫。旧日江湖路数化作遗产【江湖情报】，解锁江湖情报渠道。" }
+    ],
+    "text": "你收起刀，穿上了庄里的护卫号衣。\n\n江湖那些门道没丢——哪家寨子和哪家有仇，哪条路上有剪径的，你门儿清。",
+    "next": "youxia_legacy_shown"
+  },
+  {
+    "id": "youxia_legacy_shown",
+    "location": "tavern",
+    "text": "【职业遗产·已生效】\n\n旧职业「游侠」留下一道被动遗产——【江湖情报】：护卫训练加成，并解锁江湖情报渠道。\n\n（遗产最多同时保留 2 条；新遗产必留，最弱的旧遗产退役。）",
+    "branches": [
+      { "if": { "legacy": "jianghu_qingbao" }, "goto": "ending_youxia_defected" }
+    ],
+    "next": "ending_youxia_defected"
+  },
+  {
+    "id": "youxia_second_decline",
+    "location": "zhuo_road",
+    "onEnter": [
+      { "op": "addMemory", "char": "zhangfei", "type": "jujue_zhaolan" },
+      { "op": "setFlag", "name": "youxia_defect_declined" },
+      { "op": "journal", "text": "婉拒了入庄的邀请。门没关死。" }
+    ],
+    "text": "你抱拳道：「容我再想想。」\n\n来人点头：「想好了，张飞庄寻我。」\n\n（婉拒软着陆：入口不永久关闭；下次门槛抬高、奖励减半。）",
+    "next": "ending_youxia_career"
+  },
+  {
+    "id": "youxia_probe_failed",
+    "location": "zhuo_road",
+    "onEnter": [
+      { "op": "addTag", "tag": "bei_xin", "label": "背信之人", "note": "向兵痞告密" },
+      { "op": "addMemory", "char": "guanyu", "type": "beixin" },
+      { "op": "addRelation", "char": "guanyu", "friendliness": -50 },
+      { "op": "setFlag", "name": "youxia_guanyu_hostile" },
+      { "op": "journal", "text": "告密背信，关羽与你割席，江湖名声受损。" }
+    ],
+    "text": "你转身凑到兵痞耳边。老妇的哭声戛然而止。\n\n关羽看你的眼神彻底冷了：「俺认错了人。」他翻身上马，再不回头。\n\n（敌对关系已记录；清算待势力系统接入。）",
+    "next": "ending_youxia_hostile"
+  },
+  {
+    "id": "ending_youxia_career",
+    "location": "zhuo_road",
+    "ending": {
+      "title": "支线·官道·游侠",
+      "rank": "江湖游侠",
+      "text": "你留在江湖，成了一名凭武艺与信义行走的游侠。\n\n只是乱世里的义气，能换几口饭吃，谁也说不准。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+    },
+    "text": "江湖之路，就此走下去。"
+  },
+  {
+    "id": "ending_youxia_defected",
+    "location": "tavern",
+    "ending": {
+      "title": "支线·官道·入庄",
+      "rank": "世家护卫",
+      "text": "你从游侠成了世家护卫，旧日江湖路数化作【江湖情报】，成了庄里的依仗。\n\n只是旧日江湖朋友，未必乐见你换了门庭。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+    },
+    "text": "护卫之路，就此走下去。"
+  },
+  {
+    "id": "ending_youxia_refused",
+    "location": "zhuo_road",
+    "ending": {
+      "title": "支线·官道·辞伙",
+      "rank": "清白人",
+      "text": "你没肯唯利，也不愿折腰，转身走了。\n\n试探没过，关羽记了你一笔；但你没沾那点便宜。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+    },
+    "text": "这一页，翻过去了。"
+  },
+  {
+    "id": "ending_youxia_hostile",
+    "location": "zhuo_road",
+    "ending": {
+      "title": "支线·官道·割席",
+      "rank": "背信之人",
+      "text": "你告密背信，关羽与你割席，江湖名声受损。\n\n（敌对关系已记录，待势力关系系统接入后触发追杀与清算。）\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+    },
+    "text": "这一席，割断了。"
+  }
+]

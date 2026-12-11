@@ -49,5 +49,7 @@
   { "id": "county_casino", "name": "赌场", "region": "涿县城内", "backgroundImage": "county_casino" },
   { "id": "county_shelter", "name": "乞所", "region": "涿县城内", "backgroundImage": "county_shelter" },
   { "id": "county_inner", "name": "内城", "region": "涿县城内", "backgroundImage": "county_inner" },
-  { "id": "county_exit", "name": "出城", "region": "涿县城门", "backgroundImage": "county_exit" }
+  { "id": "county_exit", "name": "出城", "region": "涿县城门", "backgroundImage": "county_exit" },
+  { "id": "bandit_camp", "name": "黑风寨", "region": "涿县城外·山道", "presentCharacters": [{ "char": "bandit_chief", "label": "寨主" }] },
+  { "id": "county_yamen", "name": "县衙", "region": "涿县城内", "presentCharacters": [{ "char": "constable", "label": "捕头" }] }
 ]

@@ -108,5 +108,37 @@
       { "item": "wine_gift", "friendliness": 10, "familiarity": 1, "once": true },
       { "item": "medicine", "friendliness": 3, "familiarity": 1 }
     ]
+  },
+  {
+    "id": "bandit_chief",
+    "name": "黑风寨头目",
+    "title": "落草为寇",
+    "type": "试探NPC",
+    "color": "#4a3b2a",
+    "desc": "城外黑风寨的头目。招人入伙先要看胆色，肯不肯对官府粮队下手，是他的试探。无立绘，以文字徽章示人。"
+  },
+  {
+    "id": "constable",
+    "name": "捕头",
+    "title": "涿县衙门",
+    "type": "试探NPC",
+    "color": "#3a4a5a",
+    "desc": "县衙捕头，专管缉盗招安。山匪若想洗白转官身，需过他这一关。无立绘，以文字徽章示人。"
+  },
+  {
+    "id": "taishou",
+    "name": "太守",
+    "title": "涿郡太守",
+    "type": "试探NPC",
+    "color": "#6b4a2a",
+    "desc": "涿郡太守。欲入仕途者，先过他一桩背黑锅的考验：肯担责者入仕，陈情者抬门槛，顶撞者结仇。无立绘，以文字徽章示人。"
+  },
+  {
+    "id": "daozhang",
+    "name": "道长",
+    "title": "城外道观",
+    "type": "试探NPC",
+    "color": "#4a5a4a",
+    "desc": "城外道观的老道长。以心性与悟性相试：诚心向道者入门，贪图方术者抬门槛，亵渎道场者结仇。无立绘，以文字徽章示人。"
   }
 ]

@@ -1,6 +1,6 @@
 /* 由 tools/build-web-content.mjs 自动生成，请勿手改。
  * 源目录：content/sanguo
- * 生成时间：2026-12-10T06:32:32.795Z
+ * 生成时间：2026-12-11T01:49:19.372Z
  */
 window.SG_CONTENT_PACKS = window.SG_CONTENT_PACKS || {};
 window.SG_CONTENT_PACKS.sanguo = {
@@ -50,11 +50,47 @@ window.SG_CONTENT_PACKS.sanguo = {
       },
       {
         "id": "prestige",
-        "name": "声望",
+        "name": "名望",
         "kind": "number",
         "start": 0,
         "min": 0,
         "max": 999,
+        "display": true
+      },
+      {
+        "id": "infamy",
+        "name": "恶名",
+        "kind": "number",
+        "start": 0,
+        "min": 0,
+        "max": 100,
+        "display": true
+      },
+      {
+        "id": "hp",
+        "name": "血条",
+        "kind": "number",
+        "start": 100,
+        "min": 0,
+        "max": 110,
+        "display": true
+      },
+      {
+        "id": "troops",
+        "name": "兵力",
+        "kind": "number",
+        "start": 0,
+        "min": 0,
+        "max": 9999,
+        "display": true
+      },
+      {
+        "id": "provisions",
+        "name": "粮草",
+        "kind": "number",
+        "start": 0,
+        "min": 0,
+        "max": 9999,
         "display": true
       },
       {
@@ -108,14 +144,23 @@ window.SG_CONTENT_PACKS.sanguo = {
         "start": 1,
         "min": 1,
         "max": 9999,
-        "display": true
+        "display": false
+      },
+      {
+        "id": "hour",
+        "name": "时辰",
+        "kind": "number",
+        "start": 4,
+        "min": 0,
+        "max": 11,
+        "display": false
       },
       {
         "id": "time",
-        "name": "时辰",
+        "name": "时辰名",
         "kind": "string",
         "start": "清晨",
-        "display": true
+        "display": false
       }
     ],
     "theme": {
@@ -138,6 +183,9 @@ window.SG_CONTENT_PACKS.sanguo = {
       "skills": "skills.json",
       "items": "items.json",
       "locations": "locations.json",
+      "careers": "careers.json",
+      "legacies": "legacies.json",
+      "memoryTypes": "memoryTypes.json",
       "story": [
         "story/01_prologue.json",
         "story/02_confront.json",
@@ -145,8 +193,17 @@ window.SG_CONTENT_PACKS.sanguo = {
         "story/04_day3.json",
         "story/05_county_city.json",
         "story/06_present_talk.json",
-        "story/07_dead_course.json"
+        "story/07_dead_course.json",
+        "story/08_shanfei.json",
+        "story/09_career_hub.json",
+        "story/10_guan.json",
+        "story/11_shijia.json",
+        "story/12_youxia.json",
+        "story/13_daoshi.json"
       ]
+    },
+    "assets": {
+      "imageFormat": "png"
     }
   },
   "characters": [
@@ -333,6 +390,38 @@ window.SG_CONTENT_PACKS.sanguo = {
           "familiarity": 1
         }
       ]
+    },
+    {
+      "id": "bandit_chief",
+      "name": "黑风寨头目",
+      "title": "落草为寇",
+      "type": "试探NPC",
+      "color": "#4a3b2a",
+      "desc": "城外黑风寨的头目。招人入伙先要看胆色，肯不肯对官府粮队下手，是他的试探。无立绘，以文字徽章示人。"
+    },
+    {
+      "id": "constable",
+      "name": "捕头",
+      "title": "涿县衙门",
+      "type": "试探NPC",
+      "color": "#3a4a5a",
+      "desc": "县衙捕头，专管缉盗招安。山匪若想洗白转官身，需过他这一关。无立绘，以文字徽章示人。"
+    },
+    {
+      "id": "taishou",
+      "name": "太守",
+      "title": "涿郡太守",
+      "type": "试探NPC",
+      "color": "#6b4a2a",
+      "desc": "涿郡太守。欲入仕途者，先过他一桩背黑锅的考验：肯担责者入仕，陈情者抬门槛，顶撞者结仇。无立绘，以文字徽章示人。"
+    },
+    {
+      "id": "daozhang",
+      "name": "道长",
+      "title": "城外道观",
+      "type": "试探NPC",
+      "color": "#4a5a4a",
+      "desc": "城外道观的老道长。以心性与悟性相试：诚心向道者入门，贪图方术者抬门槛，亵渎道场者结仇。无立绘，以文字徽章示人。"
     }
   ],
   "skills": [
@@ -445,6 +534,54 @@ window.SG_CONTENT_PACKS.sanguo = {
       "name": "一篮鲜果",
       "desc": "时令果子，寻常却讨喜。",
       "kind": "gift"
+    },
+    {
+      "id": "grain",
+      "name": "粮草",
+      "desc": "军需的根本；集市买入后直接补作军中粮草（每件 5 粮）。",
+      "kind": "other"
+    },
+    {
+      "id": "cloth",
+      "name": "布匹",
+      "desc": "民生日用，集市买卖的寻常货物。",
+      "kind": "other"
+    },
+    {
+      "id": "salt",
+      "name": "盐",
+      "desc": "民生要紧，产地与销地价差不小。",
+      "kind": "other"
+    },
+    {
+      "id": "iron",
+      "name": "铁器",
+      "desc": "农具兵刃的料子，价钱随行情浮动。",
+      "kind": "other"
+    },
+    {
+      "id": "horse",
+      "name": "马匹",
+      "desc": "北地良马，行军与交易都用得着。",
+      "kind": "other"
+    },
+    {
+      "id": "fur",
+      "name": "皮毛",
+      "desc": "北方出产的裘皮，御寒保暖。",
+      "kind": "other"
+    },
+    {
+      "id": "silk",
+      "name": "丝帛",
+      "desc": "南方产的细绢，轻软值钱。",
+      "kind": "other"
+    },
+    {
+      "id": "wood",
+      "name": "木材",
+      "desc": "筑屋造船的料子。",
+      "kind": "other"
     }
   ],
   "locations": [
@@ -558,6 +695,28 @@ window.SG_CONTENT_PACKS.sanguo = {
       "name": "出城",
       "region": "涿县城门",
       "backgroundImage": "county_exit"
+    },
+    {
+      "id": "bandit_camp",
+      "name": "黑风寨",
+      "region": "涿县城外·山道",
+      "presentCharacters": [
+        {
+          "char": "bandit_chief",
+          "label": "寨主"
+        }
+      ]
+    },
+    {
+      "id": "county_yamen",
+      "name": "县衙",
+      "region": "涿县城内",
+      "presentCharacters": [
+        {
+          "char": "constable",
+          "label": "捕头"
+        }
+      ]
     }
   ],
   "story": [
@@ -2477,6 +2636,26 @@ window.SG_CONTENT_PACKS.sanguo = {
           "text": "【出城】",
           "hint": "出城去城外看看，说不定有别的路",
           "goto": "exit_rejected"
+        },
+        {
+          "id": "go_bandit_camp",
+          "text": "出城寻【黑风寨】",
+          "hint": "有人嚼舌根，说城外山上有伙剪径的正在招人",
+          "enabledIf": {
+            "career": ""
+          },
+          "disabledHint": "你已有一份身份，不必再寻山寨",
+          "goto": "sf_intro"
+        },
+        {
+          "id": "go_career_hub",
+          "text": "寻访【机缘】",
+          "hint": "城里有人说，乱世里有几条路可走：入仕、投世家、做游侠、求道",
+          "enabledIf": {
+            "career": ""
+          },
+          "disabledHint": "你已有身份，不必再寻机缘",
+          "goto": "career_hub"
         }
       ],
       "__source": "story/05_county_city.json"
@@ -3541,6 +3720,4442 @@ window.SG_CONTENT_PACKS.sanguo = {
       "text": "我庄后有一桃园，花开正盛。\n\n今日就在园中祭告天地，结个兄弟！",
       "next": "ty_enter",
       "__source": "story/07_dead_course.json"
+    },
+    {
+      "id": "sf_intro",
+      "location": "bandit_camp",
+      "text": "【城外·黑风寨】\n\n你循着山道走了半日，在一处歪斜的木栅前被人拦下。\n\n栅上挂着几串风干的玉米，栅后是几间歪扭的木屋。\n\n一个满脸横肉的汉子坐在磨盘上，拿刀削着木棍。他抬眼看你：「做什么的？」",
+      "branches": [
+        {
+          "if": {
+            "career": "shanfei"
+          },
+          "goto": "sf_bandit_life"
+        }
+      ],
+      "next": "sf_probe_offer",
+      "__source": "story/08_shanfei.json"
+    },
+    {
+      "id": "sf_probe_offer",
+      "location": "bandit_camp",
+      "speaker": "bandit_chief",
+      "text": "「想入伙？」汉子把木棍往地上一插，「黑风寨不养闲人。山下正过一队官粮，还有几个偷税的私商。\n\n你若够胆，今晚跟我们去；若不敢，现在下山，我不难为你。」\n\n他眯起眼：「怎么选？」",
+      "choices": [
+        {
+          "id": "rob",
+          "text": "「我去。」动手劫官粮，立投名状",
+          "hint": "愿意动手 → 通过试探，取得山匪身份",
+          "effects": [
+            {
+              "op": "journal",
+              "text": "答应黑风寨，随他们去劫官粮，立投名状。"
+            }
+          ],
+          "goto": "sf_join_success"
+        },
+        {
+          "id": "loot",
+          "text": "不入伙，趁乱在旁捡漏",
+          "hint": "旁观捡漏 → 得【趁火打劫】标签，山匪好感升，正道门槛抬高",
+          "effects": [
+            {
+              "op": "journal",
+              "text": "没有入伙，只在山匪劫掠时趁乱捡了些便宜。"
+            }
+          ],
+          "goto": "sf_loot_end"
+        },
+        {
+          "id": "refuse",
+          "text": "拒绝，但不告发",
+          "hint": "拒绝但不告发 → 试探失败、冷却、好感下降，不结仇",
+          "effects": [
+            {
+              "op": "journal",
+              "text": "拒绝了入伙，也没有去报官。"
+            }
+          ],
+          "goto": "sf_probe_failed"
+        },
+        {
+          "id": "report",
+          "text": "下山报官",
+          "hint": "主动报官 → 与山寨敌对（敌对关系留待势力系统处理）",
+          "effects": [
+            {
+              "op": "journal",
+              "text": "下山向县衙报了黑风寨的动静。"
+            }
+          ],
+          "goto": "sf_probe_hostile"
+        }
+      ],
+      "__source": "story/08_shanfei.json"
+    },
+    {
+      "id": "sf_join_success",
+      "location": "bandit_camp",
+      "onEnter": [
+        {
+          "op": "addTag",
+          "tag": "lu_cao",
+          "label": "落草为寇",
+          "note": "劫官粮立投名状"
+        },
+        {
+          "op": "addMemory",
+          "char": "bandit_chief",
+          "type": "touming_zhi_yi"
+        },
+        {
+          "op": "addRelation",
+          "char": "bandit_chief",
+          "familiarity": 10,
+          "friendliness": 20
+        },
+        {
+          "op": "addVar",
+          "name": "prestige",
+          "amount": -8
+        },
+        {
+          "op": "addVar",
+          "name": "infamy",
+          "amount": 10
+        },
+        {
+          "op": "setCareer",
+          "career": "shanfei"
+        },
+        {
+          "op": "startTransition",
+          "to": "shanfei",
+          "days": 4
+        },
+        {
+          "op": "journal",
+          "text": "劫官粮立投名状，入黑风寨为寇。四日过渡期内身手未稳。"
+        }
+      ],
+      "text": "当夜你跟着他们下山，刀刃映着月色。官粮队措手不及，你抢了一袋就往回跑。\n\n汉子拍着你的肩，咧嘴笑了：「有种。从今儿起，你就是黑风寨的人。」\n\n可你身上还带着先前那点规矩气，手脚都别扭——这几日，怕是施展不开。",
+      "next": "sf_transition_period",
+      "__source": "story/08_shanfei.json"
+    },
+    {
+      "id": "sf_transition_period",
+      "location": "bandit_camp",
+      "text": "【转职过渡期·第 1 日】\n\n旧日的本事一时用不上，新身份的手腕还没练熟。\n\n寨里人递来的活计，你做得磕磕绊绊。\n\n（过渡期：敌对城池身份败露不再触发死局，改为罚金驱逐、通缉升级；野外遭遇战不变。）",
+      "choices": [
+        {
+          "id": "endure",
+          "text": "熬过这四日",
+          "hint": "推进 4 日，结束过渡期",
+          "goto": "sf_transition_end"
+        }
+      ],
+      "__source": "story/08_shanfei.json"
+    },
+    {
+      "id": "sf_transition_end",
+      "location": "bandit_camp",
+      "onEnter": [
+        {
+          "op": "addVar",
+          "name": "day",
+          "amount": 4
+        },
+        {
+          "op": "endTransition"
+        },
+        {
+          "op": "journal",
+          "text": "四日过渡期结束，山匪身份稳固。"
+        }
+      ],
+      "text": "第四日头上，你终于摸清了寨里的路数。刀使得顺了，话也学会了那几分狠劲。\n\n过渡期结束，你如今是名正言顺的黑风寨匪徒。",
+      "next": "sf_bandit_life",
+      "__source": "story/08_shanfei.json"
+    },
+    {
+      "id": "sf_bandit_life",
+      "location": "bandit_camp",
+      "text": "【黑风寨·日常】\n\n几日过去，你在寨里站稳了脚。抢来的钱粮分了些给你，可恶名也在这一带传开。\n\n这日，寨门口来了个县衙的捕头，隔着栅门喊话：「山上哪位肯洗手不干？衙门缺个缉盗的帮手。」",
+      "speaker": "bandit_chief",
+      "branches": [
+        {
+          "if": {
+            "tag": "chenhuo_dajie"
+          },
+          "goto": "sf_amnesty_hard"
+        }
+      ],
+      "choices": [
+        {
+          "id": "amnesty",
+          "text": "应声：我愿意受招安",
+          "hint": "山匪 → 官阶（二次转职），挂载【草莽经验】遗产",
+          "showIf": {
+            "not": {
+              "tag": "chenhuo_dajie"
+            }
+          },
+          "goto": "sf_amnesty"
+        },
+        {
+          "id": "stay",
+          "text": "继续当山匪",
+          "hint": "留在黑风寨，以草莽之身走下去",
+          "goto": "ending_bandit"
+        }
+      ],
+      "__source": "story/08_shanfei.json"
+    },
+    {
+      "id": "sf_amnesty_hard",
+      "location": "bandit_camp",
+      "speaker": "constable",
+      "text": "捕头上下打量你，冷笑一声：「趁火打劫的主儿，也配招安？\n\n你身上那点脏事，我打听得到。要洗白可以——先拿三十钱茶水费，往后规矩比别人严一倍。」",
+      "choices": [
+        {
+          "id": "pay",
+          "text": "掏钱通融，认下更严的规矩",
+          "hint": "行为标签抬高门槛：罚金 + 更严条件，仍可入职",
+          "effects": [
+            {
+              "op": "addVar",
+              "name": "gold",
+              "amount": -30
+            },
+            {
+              "op": "journal",
+              "text": "因趁火打劫的劣迹，缴纳罚金才换得招安机会。"
+            }
+          ],
+          "goto": "sf_amnesty"
+        },
+        {
+          "id": "giveup",
+          "text": "不受这鸟气，留在山上",
+          "goto": "ending_bandit"
+        }
+      ],
+      "__source": "story/08_shanfei.json"
+    },
+    {
+      "id": "sf_amnesty",
+      "location": "county_yamen",
+      "speaker": "constable",
+      "text": "【涿县衙门】\n\n捕头摊开一纸文书：「签字画押，往日的账一笔勾销。你识得江湖路数，正好替衙门缉盗。」\n\n你想起这些年剪径、劫粮的勾当——那些本事丢不得，只是从此要换个方向使。",
+      "choices": [
+        {
+          "id": "accept",
+          "text": "签字，受招安转官阶",
+          "hint": "转职 → 旧职业山匪留下【草莽经验】遗产",
+          "goto": "sf_amnesty_accept"
+        },
+        {
+          "id": "decline",
+          "text": "「才疏学浅，容后再议。」婉拒",
+          "hint": "软着陆：入口不永久关闭，下次门槛抬高、奖励减半",
+          "goto": "sf_amnesty_decline"
+        }
+      ],
+      "__source": "story/08_shanfei.json"
+    },
+    {
+      "id": "sf_amnesty_accept",
+      "location": "county_yamen",
+      "onEnter": [
+        {
+          "op": "addLegacy",
+          "id": "caoke_jingyan",
+          "from": "shanfei",
+          "to": "guan",
+          "weight": 3
+        },
+        {
+          "op": "setCareer",
+          "career": "guan"
+        },
+        {
+          "op": "startTransition",
+          "from": "shanfei",
+          "to": "guan",
+          "days": 3
+        },
+        {
+          "op": "addMemory",
+          "char": "constable",
+          "type": "shangshi"
+        },
+        {
+          "op": "addRelation",
+          "char": "constable",
+          "familiarity": 5,
+          "friendliness": 15
+        },
+        {
+          "op": "addVar",
+          "name": "prestige",
+          "amount": 10
+        },
+        {
+          "op": "addVar",
+          "name": "infamy",
+          "amount": -5
+        },
+        {
+          "op": "journal",
+          "text": "受招安转入官阶。旧日草莽经验化作遗产【草莽经验】，缉盗时更有把握。"
+        }
+      ],
+      "text": "墨迹未干，捕头便递来一身旧号衣。\n\n你仍是那个剪径出身的人，只是如今，这身本事归了官家。",
+      "next": "sf_legacy_shown",
+      "__source": "story/08_shanfei.json"
+    },
+    {
+      "id": "sf_legacy_shown",
+      "location": "county_yamen",
+      "text": "【职业遗产·已生效】\n\n旧职业「山匪」留下一道被动遗产——【草莽经验】：识得江湖路数，缉盗时更有把握。\n\n（遗产最多同时保留 2 条；再转职时，新遗产必留，最弱的旧遗产退役。）",
+      "branches": [
+        {
+          "if": {
+            "legacy": "caoke_jingyan"
+          },
+          "goto": "ending_official"
+        }
+      ],
+      "next": "ending_official",
+      "__source": "story/08_shanfei.json"
+    },
+    {
+      "id": "sf_amnesty_decline",
+      "location": "county_yamen",
+      "onEnter": [
+        {
+          "op": "addMemory",
+          "char": "constable",
+          "type": "jujue_zhaolan"
+        },
+        {
+          "op": "setFlag",
+          "name": "amnesty_declined"
+        },
+        {
+          "op": "journal",
+          "text": "婉拒了招安。捕头记下这一回，但门没关死。"
+        }
+      ],
+      "text": "你把文书推回去：「才疏学浅，容后再议。」\n\n捕头哼了一声，收起纸笔：「想好了再来。只是下回，怕没这么便宜。」\n\n（婉拒软着陆：职业入口不永久关闭；下次触发时好感清零、门槛抬高、入职奖励减半。）",
+      "next": "ending_bandit",
+      "__source": "story/08_shanfei.json"
+    },
+    {
+      "id": "sf_loot_end",
+      "location": "bandit_camp",
+      "onEnter": [
+        {
+          "op": "addTag",
+          "tag": "chenhuo_dajie",
+          "label": "趁火打劫",
+          "note": "山匪劫掠时旁观捡漏"
+        },
+        {
+          "op": "addRelation",
+          "char": "bandit_chief",
+          "friendliness": 8
+        },
+        {
+          "op": "addVar",
+          "name": "prestige",
+          "amount": -5
+        },
+        {
+          "op": "addVar",
+          "name": "gold",
+          "amount": 15
+        },
+        {
+          "op": "journal",
+          "text": "趁火打劫，捡了些钱，山匪好感上升，但正道准入更难了。"
+        }
+      ],
+      "text": "你说不入伙，却在乱中顺走两袋散钱，悄悄溜下山。\n\n黑风寨的人看见了，没拦你，反倒笑了笑——这路数，他们认。\n\n只是往后，你走正道会难些：官阶、游侠的准入考验，怕是要格外刁难你。",
+      "next": "ending_bandit",
+      "__source": "story/08_shanfei.json"
+    },
+    {
+      "id": "sf_probe_failed",
+      "location": "bandit_camp",
+      "onEnter": [
+        {
+          "op": "addTag",
+          "tag": "shouli_bugaofa",
+          "label": "守礼之人",
+          "note": "拒绝入伙但不告发"
+        },
+        {
+          "op": "addRelation",
+          "char": "bandit_chief",
+          "friendliness": -10
+        },
+        {
+          "op": "addMemory",
+          "char": "bandit_chief",
+          "type": "jujue_zhaolan"
+        },
+        {
+          "op": "setFlag",
+          "name": "sf_probe_cooldown"
+        },
+        {
+          "op": "journal",
+          "text": "拒绝入伙也未告发，寨主好感下降，短期内不再试探。"
+        }
+      ],
+      "text": "你摇头下山。汉子没追，只在背后嘟囔：「胆子小，倒还讲义气。」\n\n试探没过——寨主记了你一笔，短期内不会再找你。但你没告发，也没结下死仇。",
+      "next": "ending_refused",
+      "__source": "story/08_shanfei.json"
+    },
+    {
+      "id": "sf_probe_hostile",
+      "location": "bandit_camp",
+      "onEnter": [
+        {
+          "op": "addTag",
+          "tag": "baoguan_zhe",
+          "label": "报官之人",
+          "note": "向官府告发山寨"
+        },
+        {
+          "op": "addMemory",
+          "char": "bandit_chief",
+          "type": "beixin"
+        },
+        {
+          "op": "addRelation",
+          "char": "bandit_chief",
+          "friendliness": -50
+        },
+        {
+          "op": "setFlag",
+          "name": "sf_bandit_hostile"
+        },
+        {
+          "op": "addVar",
+          "name": "prestige",
+          "amount": 12
+        },
+        {
+          "op": "journal",
+          "text": "下山报官，与黑风寨结仇，官府那边记了一功。"
+        }
+      ],
+      "text": "你连夜赶回县衙报了信。官差出了城，端了黑风寨的栅门。\n\n官府记你一功，可山上的人咬牙切齿——黑风寨与你结了死仇。\n\n（敌对关系已记录；具体的通缉、追杀与清算，待势力关系系统接入后触发。）",
+      "next": "ending_hostile",
+      "__source": "story/08_shanfei.json"
+    },
+    {
+      "id": "ending_bandit",
+      "location": "bandit_camp",
+      "ending": {
+        "title": "支线·黑风寨·草莽",
+        "rank": "草莽",
+        "text": "你留在了黑风寨，成了这一带走私剪径的一分子。\n\n名望未必好听，日子却也自在。乱世里，身份从来是挣来的。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+      },
+      "text": "草莽之路，就此走下去。",
+      "__source": "story/08_shanfei.json"
+    },
+    {
+      "id": "ending_official",
+      "location": "county_yamen",
+      "ending": {
+        "title": "支线·黑风寨·招安",
+        "rank": "招安出身",
+        "text": "你从匪徒洗成官身，旧日的草莽本事化作【草莽经验】，成了缉盗的依仗。\n\n身份换了，旧人际关系却还在——山上那些旧相识，未必乐见你高升。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+      },
+      "text": "招安之路，就此走下去。",
+      "__source": "story/08_shanfei.json"
+    },
+    {
+      "id": "ending_refused",
+      "location": "bandit_camp",
+      "ending": {
+        "title": "支线·黑风寨·拒绝",
+        "rank": "守礼之人",
+        "text": "你没入伙，也没告发，转身回了涿县。\n\n试探没过，寨主记了你一笔；但你守住了底线，没沾血，也没背信。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+      },
+      "text": "这一页，翻过去了。",
+      "__source": "story/08_shanfei.json"
+    },
+    {
+      "id": "ending_hostile",
+      "location": "county_yamen",
+      "ending": {
+        "title": "支线·黑风寨·结仇",
+        "rank": "报官之人",
+        "text": "你报了官，官府记你一功，黑风寨与你结下死仇。\n\n（敌对关系已记录，待势力关系系统接入后触发追杀与清算。）\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+      },
+      "text": "这一仇，结下了。",
+      "__source": "story/08_shanfei.json"
+    },
+    {
+      "id": "career_hub",
+      "location": "street_market",
+      "text": "【寻访机缘】\n\n涿县虽小，乱世里却有几条路摆在眼前。\n\n有人招你入仕，有人说世家纳客，有人约你行走江湖，也有人劝你求道。\n\n你想往哪边走？",
+      "choices": [
+        {
+          "id": "to_guan",
+          "text": "入仕途——寻太守府",
+          "hint": "官阶线：背黑锅考验，担当则入仕",
+          "goto": "guan_intro"
+        },
+        {
+          "id": "to_shijia",
+          "text": "投世家——访张飞庄",
+          "hint": "世家线：门第担当的考校",
+          "goto": "shijia_intro"
+        },
+        {
+          "id": "to_youxia",
+          "text": "做游侠——城外寻义士",
+          "hint": "游侠线：一场仗义或守信之事相试",
+          "goto": "youxia_intro"
+        },
+        {
+          "id": "to_daoshi",
+          "text": "求道——寻城外道观",
+          "hint": "道士线：师尊以心性与悟性相试",
+          "goto": "daoshi_intro"
+        }
+      ],
+      "__source": "story/09_career_hub.json"
+    },
+    {
+      "id": "guan_intro",
+      "location": "county_inner",
+      "text": "【涿县内城·太守府】\n\n府衙外贴着招募榜文，你说得上几句文墨，被引到堂前。\n\n太守坐在案后，眼神在你身上停了停：「你识得字？正好，府里有桩麻烦事。」",
+      "branches": [
+        {
+          "if": {
+            "career": "guan"
+          },
+          "goto": "guan_career_life"
+        }
+      ],
+      "next": "guan_probe",
+      "__source": "story/10_guan.json"
+    },
+    {
+      "id": "guan_probe",
+      "location": "county_inner",
+      "speaker": "taishou",
+      "text": "「前日押运的官粮短了三十石，上头要个交代。」太守把卷宗推到你面前。\n\n「这事总得有人担下。担了，本府保你个一官半职；不担……你自己掂量。」\n\n他盯着你：「怎么说？」",
+      "choices": [
+        {
+          "id": "shoulder",
+          "text": "「我担。」替府里顶下这口锅",
+          "hint": "主动担责 → 通过试探，入官阶",
+          "effects": [
+            {
+              "op": "journal",
+              "text": "替太守担下官粮短亏的罪责。"
+            }
+          ],
+          "goto": "guan_join_success"
+        },
+        {
+          "id": "plead",
+          "text": "陈情实情，不顶罪也不顶撞",
+          "hint": "得【正直】标签，延后准入、门槛抬高，不结仇",
+          "effects": [
+            {
+              "op": "journal",
+              "text": "据实陈情，没有顶罪，也没有顶撞太守。"
+            }
+          ],
+          "goto": "guan_probe_hard"
+        },
+        {
+          "id": "expose",
+          "text": "当场顶撞，揭发太守授意",
+          "hint": "考验失败，太守敌视",
+          "effects": [
+            {
+              "op": "journal",
+              "text": "当堂揭发太守，被逐出府衙。"
+            }
+          ],
+          "goto": "guan_probe_failed"
+        }
+      ],
+      "__source": "story/10_guan.json"
+    },
+    {
+      "id": "guan_join_success",
+      "location": "county_inner",
+      "onEnter": [
+        {
+          "op": "addTag",
+          "tag": "dan_dang",
+          "label": "担当",
+          "note": "替府里担下官粮短亏"
+        },
+        {
+          "op": "addMemory",
+          "char": "taishou",
+          "type": "shangshi"
+        },
+        {
+          "op": "addRelation",
+          "char": "taishou",
+          "familiarity": 8,
+          "friendliness": 20
+        },
+        {
+          "op": "addVar",
+          "name": "prestige",
+          "amount": 12
+        },
+        {
+          "op": "setCareer",
+          "career": "guan"
+        },
+        {
+          "op": "startTransition",
+          "to": "guan",
+          "days": 3
+        },
+        {
+          "op": "journal",
+          "text": "替太守担责，补了个书吏的缺。三日过渡期内官场规矩未熟。"
+        }
+      ],
+      "text": "太守脸色缓下来，当堂划了押：「痛快。府里正缺个办事的。」\n\n你换了身旧官服，可衙门的规矩、上下的眼色，你一样摸不透。\n\n这几日，怕是要处处碰壁。",
+      "next": "guan_transition_period",
+      "__source": "story/10_guan.json"
+    },
+    {
+      "id": "guan_transition_period",
+      "location": "county_inner",
+      "text": "【转职过渡期·第 1 日】\n\n旧日的自在收了，官场的规矩还没摸熟。\n\n上官递来的文书，你批得磕磕绊绊。\n\n（过渡期：身份败露改为罚金驱逐、通缉升级；野外遭遇战不变。）",
+      "choices": [
+        {
+          "id": "endure",
+          "text": "熬过这三日",
+          "hint": "推进 3 日，结束过渡期",
+          "goto": "guan_transition_end"
+        }
+      ],
+      "__source": "story/10_guan.json"
+    },
+    {
+      "id": "guan_transition_end",
+      "location": "county_inner",
+      "onEnter": [
+        {
+          "op": "addVar",
+          "name": "day",
+          "amount": 3
+        },
+        {
+          "op": "endTransition"
+        },
+        {
+          "op": "journal",
+          "text": "三日过渡期结束，官阶身份稳固。"
+        }
+      ],
+      "text": "第三日头上，你终于把公文批得像个样子。\n\n过渡期结束，你是名正言顺的官了。",
+      "next": "guan_career_life",
+      "__source": "story/10_guan.json"
+    },
+    {
+      "id": "guan_career_life",
+      "location": "county_inner",
+      "text": "【官阶·日常】\n\n你替府里跑了几趟腿，渐渐摸清这官场的门道——也看清了它的腌臜。\n\n这日，黑风寨的人暗中递来话：寨主敬你是条汉子，若肯弃官入伙，许你坐第二把交椅。",
+      "choices": [
+        {
+          "id": "defect",
+          "text": "动了心思：弃官落草",
+          "hint": "官阶 → 山匪（二次转职），挂载【行军布阵】遗产",
+          "showIf": {
+            "not": {
+              "tag": "zhengzhi"
+            }
+          },
+          "goto": "guan_second_offer"
+        },
+        {
+          "id": "stay",
+          "text": "守着这身官服",
+          "hint": "留在官阶，走下去",
+          "goto": "ending_guan_career"
+        }
+      ],
+      "__source": "story/10_guan.json"
+    },
+    {
+      "id": "guan_probe_hard",
+      "location": "county_inner",
+      "speaker": "taishou",
+      "text": "太守听完，冷笑一声：「倒是个正直的。既不肯担，也别想白拿俸禄。」\n\n「想入仕？先交二十钱赎罪，再从最杂的差事做起。往后规矩，比别人严一倍。」",
+      "choices": [
+        {
+          "id": "pay",
+          "text": "认下苛条件，交钱入职",
+          "hint": "【正直】抬门槛：罚金 + 更严条件，仍可入职",
+          "effects": [
+            {
+              "op": "addTag",
+              "tag": "zhengzhi",
+              "label": "正直",
+              "note": "据实陈情，不顶罪不顶撞"
+            },
+            {
+              "op": "addVar",
+              "name": "gold",
+              "amount": -20
+            },
+            {
+              "op": "journal",
+              "text": "因不肯顶罪，缴纳罚金才换得入仕机会。"
+            }
+          ],
+          "goto": "guan_join_success"
+        },
+        {
+          "id": "giveup",
+          "text": "不受这鸟气，转身走人",
+          "goto": "ending_guan_refused"
+        }
+      ],
+      "__source": "story/10_guan.json"
+    },
+    {
+      "id": "guan_second_offer",
+      "location": "county_inner",
+      "text": "【弃官落草的引子】\n\n那封密信压在案头：官府与山匪本是一丘之貉，你替他们担的锅，转头就进了私囊。\n\n寨主的话在耳边绕——「来我这儿，你的本事才用得其所。」",
+      "choices": [
+        {
+          "id": "accept",
+          "text": "弃官，投黑风寨",
+          "hint": "二次转职 → 旧职业官阶留下【行军布阵】遗产",
+          "goto": "guan_second_accept"
+        },
+        {
+          "id": "decline",
+          "text": "「容我再想想。」婉拒",
+          "hint": "软着陆：入口不永久关闭，下次门槛抬高、奖励减半",
+          "goto": "guan_second_decline"
+        }
+      ],
+      "__source": "story/10_guan.json"
+    },
+    {
+      "id": "guan_second_accept",
+      "location": "bandit_camp",
+      "onEnter": [
+        {
+          "op": "addLegacy",
+          "id": "xingjun_buzhen",
+          "from": "guan",
+          "to": "shanfei",
+          "weight": 6
+        },
+        {
+          "op": "setCareer",
+          "career": "shanfei"
+        },
+        {
+          "op": "startTransition",
+          "from": "guan",
+          "to": "shanfei",
+          "days": 4
+        },
+        {
+          "op": "addMemory",
+          "char": "bandit_chief",
+          "type": "touming_zhi_yi"
+        },
+        {
+          "op": "addRelation",
+          "char": "bandit_chief",
+          "familiarity": 5,
+          "friendliness": 15
+        },
+        {
+          "op": "addVar",
+          "name": "prestige",
+          "amount": -8
+        },
+        {
+          "op": "addVar",
+          "name": "infamy",
+          "amount": 8
+        },
+        {
+          "op": "journal",
+          "text": "弃官入伙。旧日行军布阵的本事化作遗产【行军布阵】。"
+        }
+      ],
+      "text": "你摘下官帽，当夜上了黑风寨。\n\n那套官场练出的调度本事没丢——只是从此，调度的是匪众。",
+      "next": "guan_legacy_shown",
+      "__source": "story/10_guan.json"
+    },
+    {
+      "id": "guan_legacy_shown",
+      "location": "bandit_camp",
+      "text": "【职业遗产·已生效】\n\n旧职业「官阶」留下一道被动遗产——【行军布阵】：不能征兵，但山寨队伍移动速度 +10%。\n\n（遗产最多同时保留 2 条；新遗产必留，最弱的旧遗产退役。）",
+      "branches": [
+        {
+          "if": {
+            "legacy": "xingjun_buzhen"
+          },
+          "goto": "ending_guan_defected"
+        }
+      ],
+      "next": "ending_guan_defected",
+      "__source": "story/10_guan.json"
+    },
+    {
+      "id": "guan_second_decline",
+      "location": "county_inner",
+      "onEnter": [
+        {
+          "op": "addMemory",
+          "char": "bandit_chief",
+          "type": "jujue_zhaolan"
+        },
+        {
+          "op": "setFlag",
+          "name": "guan_defect_declined"
+        },
+        {
+          "op": "journal",
+          "text": "婉拒了落草的邀请。寨主记下这一回，但门没关死。"
+        }
+      ],
+      "text": "你把密信压回案下：「容我再想想。」\n\n来人哼了一声，收起话头：「想好了再来。只是下回，怕没这么便宜。」\n\n（婉拒软着陆：入口不永久关闭；下次门槛抬高、奖励减半。）",
+      "next": "ending_guan_career",
+      "__source": "story/10_guan.json"
+    },
+    {
+      "id": "guan_probe_failed",
+      "location": "county_inner",
+      "onEnter": [
+        {
+          "op": "addTag",
+          "tag": "ding_zhuang",
+          "label": "顶撞之人",
+          "note": "当堂揭发太守"
+        },
+        {
+          "op": "addMemory",
+          "char": "taishou",
+          "type": "beixin"
+        },
+        {
+          "op": "addRelation",
+          "char": "taishou",
+          "friendliness": -50
+        },
+        {
+          "op": "setFlag",
+          "name": "guan_taishou_hostile"
+        },
+        {
+          "op": "journal",
+          "text": "当堂揭发太守，被逐出府衙，结下梁子。"
+        }
+      ],
+      "text": "你当堂抖出太守授意的底细。满堂皆静，太守的脸由白转青。\n\n你被乱棒赶出府衙。名声是清白了，可这位太守，从此与你势同水火。\n\n（敌对关系已记录；清算待势力系统接入。）",
+      "next": "ending_guan_hostile",
+      "__source": "story/10_guan.json"
+    },
+    {
+      "id": "ending_guan_career",
+      "location": "county_inner",
+      "ending": {
+        "title": "支线·太守府·仕途",
+        "rank": "入仕",
+        "text": "你留在府衙，成了一名书吏。\n\n名望慢慢积累，只是这官场的浑水，越趟越深。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+      },
+      "text": "仕途之路，就此走下去。",
+      "__source": "story/10_guan.json"
+    },
+    {
+      "id": "ending_guan_defected",
+      "location": "bandit_camp",
+      "ending": {
+        "title": "支线·太守府·弃官",
+        "rank": "弃官落草",
+        "text": "你从官身洗成草寇，旧日的行军本事化作【行军布阵】，成了山寨的依仗。\n\n身份换了，衙门里那些旧上司，未必乐见你高升——或者说，落草。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+      },
+      "text": "落草之路，就此走下去。",
+      "__source": "story/10_guan.json"
+    },
+    {
+      "id": "ending_guan_refused",
+      "location": "county_inner",
+      "ending": {
+        "title": "支线·太守府·辞官",
+        "rank": "正直之人",
+        "text": "你没肯顶罪，也不愿折腰，转身回了街市。\n\n试探没过，太守记了你一笔；但你守住了底线。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+      },
+      "text": "这一页，翻过去了。",
+      "__source": "story/10_guan.json"
+    },
+    {
+      "id": "ending_guan_hostile",
+      "location": "county_inner",
+      "ending": {
+        "title": "支线·太守府·结仇",
+        "rank": "顶撞之人",
+        "text": "你揭发了太守，名声清白，却与府衙结下死仇。\n\n（敌对关系已记录，待势力关系系统接入后触发追杀与清算。）\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+      },
+      "text": "这一仇，结下了。",
+      "__source": "story/10_guan.json"
+    },
+    {
+      "id": "shijia_intro",
+      "location": "tavern",
+      "text": "【张飞庄前·酒肆】\n\n庄主张飞正与人议事，声如洪钟。见你立在一旁，他把酒碗一顿：「你也想入我门下？」\n\n「我张家在涿郡有些田庄。想投靠，先看你怎么处事。」",
+      "branches": [
+        {
+          "if": {
+            "career": "shijia"
+          },
+          "goto": "shijia_career_life"
+        }
+      ],
+      "next": "shijia_probe",
+      "__source": "story/11_shijia.json"
+    },
+    {
+      "id": "shijia_probe",
+      "location": "tavern",
+      "speaker": "zhangfei",
+      "text": "「前日庄里丢了两头牛，管事的说是佃户偷的，要打折他的腿。」张飞盯着你。\n\n「你说说，这事该怎么办？」\n\n他拍着桌子：「俺要看的，是你的心性。」",
+      "choices": [
+        {
+          "id": "justice",
+          "text": "查明实情，替佃户主持公道",
+          "hint": "有担当、重门第名声 → 通过试探，入世家",
+          "effects": [
+            {
+              "op": "journal",
+              "text": "主张查明真相，不冤枉佃户。"
+            }
+          ],
+          "goto": "shijia_join_success"
+        },
+        {
+          "id": "selfinterest",
+          "text": "顺着庄主，趁机讨好谋利",
+          "hint": "得【趋利】标签，门槛抬高、不结仇",
+          "effects": [
+            {
+              "op": "journal",
+              "text": "只顾逢迎谋利，没有替佃户说话。"
+            }
+          ],
+          "goto": "shijia_probe_hard"
+        },
+        {
+          "id": "insult",
+          "text": "当众讥讽张飞有勇无谋",
+          "hint": "辱没门风，试探失败、结仇",
+          "effects": [
+            {
+              "op": "journal",
+              "text": "当众讥讽庄主，被撵出酒肆。"
+            }
+          ],
+          "goto": "shijia_probe_failed"
+        }
+      ],
+      "__source": "story/11_shijia.json"
+    },
+    {
+      "id": "shijia_join_success",
+      "location": "tavern",
+      "onEnter": [
+        {
+          "op": "addTag",
+          "tag": "men_di_dan_dang",
+          "label": "门第担当",
+          "note": "替佃户主持公道"
+        },
+        {
+          "op": "addMemory",
+          "char": "zhangfei",
+          "type": "shangshi"
+        },
+        {
+          "op": "addRelation",
+          "char": "zhangfei",
+          "familiarity": 8,
+          "friendliness": 20
+        },
+        {
+          "op": "addVar",
+          "name": "prestige",
+          "amount": 12
+        },
+        {
+          "op": "setCareer",
+          "career": "shijia"
+        },
+        {
+          "op": "startTransition",
+          "to": "shijia",
+          "days": 4
+        },
+        {
+          "op": "journal",
+          "text": "替佃户查明真相，得张飞赏识，入籍庄田。四日过渡期内产业未稳。"
+        }
+      ],
+      "text": "张飞听完，拊掌大笑：「有种！俺就喜欢不欺负老实人的。」\n\n他拨了你一间庄屋、几亩田。可世家的大事小情，你一样没经手过。\n\n这几日，且学怎么当这个庄主。",
+      "next": "shijia_transition_period",
+      "__source": "story/11_shijia.json"
+    },
+    {
+      "id": "shijia_transition_period",
+      "location": "tavern",
+      "text": "【转职过渡期·第 1 日】\n\n佃户的账、管事的话，样样都要你拿主意。\n\n世家排场摆得足，内里却是一团乱麻。\n\n（过渡期：身份败露改为罚金驱逐、通缉升级；野外遭遇战不变。）",
+      "choices": [
+        {
+          "id": "endure",
+          "text": "熬过这四日",
+          "hint": "推进 4 日，结束过渡期",
+          "goto": "shijia_transition_end"
+        }
+      ],
+      "__source": "story/11_shijia.json"
+    },
+    {
+      "id": "shijia_transition_end",
+      "location": "tavern",
+      "onEnter": [
+        {
+          "op": "addVar",
+          "name": "day",
+          "amount": 4
+        },
+        {
+          "op": "endTransition"
+        },
+        {
+          "op": "journal",
+          "text": "四日过渡期结束，世家身份稳固。"
+        }
+      ],
+      "text": "第四日，佃户们见你都恭恭敬敬。\n\n过渡期结束，你是张飞庄上有名有分的世家子弟了。",
+      "next": "shijia_career_life",
+      "__source": "story/11_shijia.json"
+    },
+    {
+      "id": "shijia_career_life",
+      "location": "tavern",
+      "text": "【世家·日常】\n\n你替张飞管了几处田庄，渐渐懂得世家二字，既是田产，也是人脉。\n\n这日，一个江湖客找上门：天下要乱，守着田庄是死路，何不携家带口闯荡江湖？",
+      "choices": [
+        {
+          "id": "defect",
+          "text": "动了心思：散产去做游侠",
+          "hint": "世家 → 游侠（二次转职），挂载【宗族余望】遗产",
+          "showIf": {
+            "not": {
+              "tag": "qu_li"
+            }
+          },
+          "goto": "shijia_second_offer"
+        },
+        {
+          "id": "stay",
+          "text": "守着田庄过日子",
+          "hint": "留在世家，走下去",
+          "goto": "ending_shijia_career"
+        }
+      ],
+      "__source": "story/11_shijia.json"
+    },
+    {
+      "id": "shijia_probe_hard",
+      "location": "tavern",
+      "speaker": "zhangfei",
+      "text": "张飞脸色淡下来：「原来是个趋炎附势的。也罢，张家不缺人。」\n\n「想入门可以——先拿二十钱入庄费，再从最苦的庄务做起。往后规矩，比别人严一倍。」",
+      "choices": [
+        {
+          "id": "pay",
+          "text": "交钱入门，认下更严的规矩",
+          "hint": "【趋利】抬门槛：罚金 + 更严条件，仍可入职",
+          "effects": [
+            {
+              "op": "addTag",
+              "tag": "qu_li",
+              "label": "趋利",
+              "note": "逢迎庄主谋取私利"
+            },
+            {
+              "op": "addVar",
+              "name": "gold",
+              "amount": -20
+            },
+            {
+              "op": "journal",
+              "text": "因趋利逢迎，缴纳入庄费才换得入门机会。"
+            }
+          ],
+          "goto": "shijia_join_success"
+        },
+        {
+          "id": "giveup",
+          "text": "不受这气，转身走人",
+          "goto": "ending_shijia_refused"
+        }
+      ],
+      "__source": "story/11_shijia.json"
+    },
+    {
+      "id": "shijia_second_offer",
+      "location": "tavern",
+      "text": "【散产闯荡的引子】\n\n那江湖客说得恳切：黄巾一起，田庄最先遭殃。\n\n你看着账册，又望向庄外——守着这份家业，真能守得住吗？",
+      "choices": [
+        {
+          "id": "accept",
+          "text": "散去田产，随他闯江湖",
+          "hint": "二次转职 → 旧职业世家留下【宗族余望】遗产",
+          "goto": "shijia_second_accept"
+        },
+        {
+          "id": "decline",
+          "text": "「容我再想想。」婉拒",
+          "hint": "软着陆：入口不永久关闭，下次门槛抬高、奖励减半",
+          "goto": "shijia_second_decline"
+        }
+      ],
+      "__source": "story/11_shijia.json"
+    },
+    {
+      "id": "shijia_second_accept",
+      "location": "zhuo_road",
+      "onEnter": [
+        {
+          "op": "addLegacy",
+          "id": "zongzu_yuwang",
+          "from": "shijia",
+          "to": "youxia",
+          "weight": 7
+        },
+        {
+          "op": "setCareer",
+          "career": "youxia"
+        },
+        {
+          "op": "startTransition",
+          "from": "shijia",
+          "to": "youxia",
+          "days": 3
+        },
+        {
+          "op": "addMemory",
+          "char": "guanyu",
+          "type": "touming_zhi_yi"
+        },
+        {
+          "op": "addRelation",
+          "char": "guanyu",
+          "familiarity": 5,
+          "friendliness": 15
+        },
+        {
+          "op": "addVar",
+          "name": "prestige",
+          "amount": 8
+        },
+        {
+          "op": "journal",
+          "text": "散产闯荡。旧日宗族声望化作遗产【宗族余望】，江湖上更易得人信任。"
+        }
+      ],
+      "text": "你把田契分给佃户，背起行囊上路。\n\n世家的排场丢了，那份宗族积下的名望却还在——江湖人听说你出身，先敬三分。",
+      "next": "shijia_legacy_shown",
+      "__source": "story/11_shijia.json"
+    },
+    {
+      "id": "shijia_legacy_shown",
+      "location": "zhuo_road",
+      "text": "【职业遗产·已生效】\n\n旧职业「世家」留下一道被动遗产——【宗族余望】：初入江湖时更易得人信任。\n\n（遗产最多同时保留 2 条；新遗产必留，最弱的旧遗产退役。）",
+      "branches": [
+        {
+          "if": {
+            "legacy": "zongzu_yuwang"
+          },
+          "goto": "ending_shijia_defected"
+        }
+      ],
+      "next": "ending_shijia_defected",
+      "__source": "story/11_shijia.json"
+    },
+    {
+      "id": "shijia_second_decline",
+      "location": "tavern",
+      "onEnter": [
+        {
+          "op": "addMemory",
+          "char": "guanyu",
+          "type": "jujue_zhaolan"
+        },
+        {
+          "op": "setFlag",
+          "name": "shijia_defect_declined"
+        },
+        {
+          "op": "journal",
+          "text": "婉拒了闯荡的邀请。门没关死。"
+        }
+      ],
+      "text": "你摇头：「容我再想想。」\n\n江湖客抱拳而去：「想好了，城外官道寻我。」\n\n（婉拒软着陆：入口不永久关闭；下次门槛抬高、奖励减半。）",
+      "next": "ending_shijia_career",
+      "__source": "story/11_shijia.json"
+    },
+    {
+      "id": "shijia_probe_failed",
+      "location": "tavern",
+      "onEnter": [
+        {
+          "op": "addTag",
+          "tag": "ru_men_feng",
+          "label": "辱门之人",
+          "note": "当众讥讽庄主"
+        },
+        {
+          "op": "addMemory",
+          "char": "zhangfei",
+          "type": "beixin"
+        },
+        {
+          "op": "addRelation",
+          "char": "zhangfei",
+          "friendliness": -50
+        },
+        {
+          "op": "setFlag",
+          "name": "shijia_zhangfei_hostile"
+        },
+        {
+          "op": "journal",
+          "text": "当众讥讽张飞，被撵出庄，结下梁子。"
+        }
+      ],
+      "text": "你话一出口，满座皆静。张飞豹眼圆睁，一把掀翻酒桌。\n\n你被乱拳撵出庄门。张飞庄的门，从此对你关了。\n\n（敌对关系已记录；清算待势力系统接入。）",
+      "next": "ending_shijia_hostile",
+      "__source": "story/11_shijia.json"
+    },
+    {
+      "id": "ending_shijia_career",
+      "location": "tavern",
+      "ending": {
+        "title": "支线·张飞庄·世家",
+        "rank": "世家子弟",
+        "text": "你留在张飞庄，成了一个有田有分的世家子弟。\n\n只是乱世将至，这份家业能守多久，谁也说不准。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+      },
+      "text": "世家之路，就此走下去。",
+      "__source": "story/11_shijia.json"
+    },
+    {
+      "id": "ending_shijia_defected",
+      "location": "zhuo_road",
+      "ending": {
+        "title": "支线·张飞庄·游侠",
+        "rank": "世家游侠",
+        "text": "你散尽田产，成了江湖人。旧日的宗族名望化作【宗族余望】，走到哪儿都有人卖你面子。\n\n只是张飞庄的旧关系，也随田契一同散了。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+      },
+      "text": "江湖之路，就此走下去。",
+      "__source": "story/11_shijia.json"
+    },
+    {
+      "id": "ending_shijia_refused",
+      "location": "tavern",
+      "ending": {
+        "title": "支线·张飞庄·辞门",
+        "rank": "清白人",
+        "text": "你没肯逢迎，也不愿折腰，转身离了酒肆。\n\n试探没过，庄主记了你一笔；但你没沾那点私利。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+      },
+      "text": "这一页，翻过去了。",
+      "__source": "story/11_shijia.json"
+    },
+    {
+      "id": "ending_shijia_hostile",
+      "location": "tavern",
+      "ending": {
+        "title": "支线·张飞庄·结仇",
+        "rank": "辱门之人",
+        "text": "你讥讽了张飞，被撵出庄门，与张飞庄结下梁子。\n\n（敌对关系已记录，待势力关系系统接入后触发追杀与清算。）\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+      },
+      "text": "这一仇，结下了。",
+      "__source": "story/11_shijia.json"
+    },
+    {
+      "id": "youxia_intro",
+      "location": "zhuo_road",
+      "text": "【城外·官道】\n\n一个河东口音的汉子在路边歇脚，手边一把大刀，眉眼冷峻。\n\n他见你打量，开口道：「想走江湖？俺关某只认一条——义字。」",
+      "branches": [
+        {
+          "if": {
+            "career": "youxia"
+          },
+          "goto": "youxia_career_life"
+        }
+      ],
+      "next": "youxia_probe",
+      "__source": "story/12_youxia.json"
+    },
+    {
+      "id": "youxia_probe",
+      "location": "zhuo_road",
+      "speaker": "guanyu",
+      "text": "正说着，远处一队兵痞揪住个老妇抢粮。关羽按住刀，却不动：「你先说，这事你管不管？」\n\n「管，可能赔上自己；不管，转头就走。」\n\n他看你：「江湖路，就从这一念起。」",
+      "choices": [
+        {
+          "id": "help",
+          "text": "上前喝止，替老妇出头",
+          "hint": "仗义出手、不计得失 → 通过试探，入游侠",
+          "effects": [
+            {
+              "op": "journal",
+              "text": "不计得失，上前替老妇出头。"
+            }
+          ],
+          "goto": "youxia_join_success"
+        },
+        {
+          "id": "bargain",
+          "text": "先问老妇能给多少钱",
+          "hint": "得【唯利】标签，门槛抬高、不结仇",
+          "effects": [
+            {
+              "op": "journal",
+              "text": "先讲价钱，没有仗义出手。"
+            }
+          ],
+          "goto": "youxia_probe_hard"
+        },
+        {
+          "id": "betray",
+          "text": "转身向兵痞告密邀功",
+          "hint": "背信告密，试探失败、结仇",
+          "effects": [
+            {
+              "op": "journal",
+              "text": "向兵痞告密，背弃了求助的人。"
+            }
+          ],
+          "goto": "youxia_probe_failed"
+        }
+      ],
+      "__source": "story/12_youxia.json"
+    },
+    {
+      "id": "youxia_join_success",
+      "location": "zhuo_road",
+      "onEnter": [
+        {
+          "op": "addTag",
+          "tag": "zhang_yi",
+          "label": "仗义",
+          "note": "替老妇出头，不计得失"
+        },
+        {
+          "op": "addMemory",
+          "char": "guanyu",
+          "type": "shangshi"
+        },
+        {
+          "op": "addRelation",
+          "char": "guanyu",
+          "familiarity": 8,
+          "friendliness": 20
+        },
+        {
+          "op": "addVar",
+          "name": "prestige",
+          "amount": 12
+        },
+        {
+          "op": "setCareer",
+          "career": "youxia"
+        },
+        {
+          "op": "startTransition",
+          "to": "youxia",
+          "days": 3
+        },
+        {
+          "op": "journal",
+          "text": "仗义出手，得关羽赏识，入了江湖。三日过渡期内名声未稳。"
+        }
+      ],
+      "text": "你抄起扁担冲上去，关羽刀光一闪，兵痞抱头鼠窜。\n\n老妇千恩万谢，关羽只淡淡看你一眼：「还算个人。」\n\n可江湖的规矩、各路的门道，你还摸不清。",
+      "next": "youxia_transition_period",
+      "__source": "story/12_youxia.json"
+    },
+    {
+      "id": "youxia_transition_period",
+      "location": "zhuo_road",
+      "text": "【转职过渡期·第 1 日】\n\n仗义容易，活下去难。\n\n各路江湖人找上门，你不知该信谁、该防谁。\n\n（过渡期：身份败露改为罚金驱逐、通缉升级；野外遭遇战不变。）",
+      "choices": [
+        {
+          "id": "endure",
+          "text": "熬过这三日",
+          "hint": "推进 3 日，结束过渡期",
+          "goto": "youxia_transition_end"
+        }
+      ],
+      "__source": "story/12_youxia.json"
+    },
+    {
+      "id": "youxia_transition_end",
+      "location": "zhuo_road",
+      "onEnter": [
+        {
+          "op": "addVar",
+          "name": "day",
+          "amount": 3
+        },
+        {
+          "op": "endTransition"
+        },
+        {
+          "op": "journal",
+          "text": "三日过渡期结束，游侠身份稳固。"
+        }
+      ],
+      "text": "第三日，你已能分清哪条路能走、哪条路是坑。\n\n过渡期结束，江湖上有了你这一号。",
+      "next": "youxia_career_life",
+      "__source": "story/12_youxia.json"
+    },
+    {
+      "id": "youxia_career_life",
+      "location": "zhuo_road",
+      "text": "【游侠·日常】\n\n你替人平了几桩不平事，名声渐起。\n\n这日张飞庄派人来请：庄主敬你重义，愿招你入庄做护卫，掌一庄的武事。",
+      "choices": [
+        {
+          "id": "defect",
+          "text": "应邀入庄，做个世家护卫",
+          "hint": "游侠 → 世家（二次转职），挂载【江湖情报】遗产",
+          "showIf": {
+            "not": {
+              "tag": "wei_li"
+            }
+          },
+          "goto": "youxia_second_offer"
+        },
+        {
+          "id": "stay",
+          "text": "继续做江湖游侠",
+          "hint": "留在江湖，走下去",
+          "goto": "ending_youxia_career"
+        }
+      ],
+      "__source": "story/12_youxia.json"
+    },
+    {
+      "id": "youxia_probe_hard",
+      "location": "zhuo_road",
+      "speaker": "guanyu",
+      "text": "关羽皱眉：「原来是唯利之徒。也罢，江湖路各走各的。」\n\n「想入伙可以——先拿二十钱香火费，往后接活规矩比别人严一倍。」",
+      "choices": [
+        {
+          "id": "pay",
+          "text": "交钱入伙，认下更严的规矩",
+          "hint": "【唯利】抬门槛：罚金 + 更严条件，仍可入职",
+          "effects": [
+            {
+              "op": "addTag",
+              "tag": "wei_li",
+              "label": "唯利",
+              "note": "办事先讲价钱"
+            },
+            {
+              "op": "addVar",
+              "name": "gold",
+              "amount": -20
+            },
+            {
+              "op": "journal",
+              "text": "因唯利是图，缴纳香火费才换得入伙机会。"
+            }
+          ],
+          "goto": "youxia_join_success"
+        },
+        {
+          "id": "giveup",
+          "text": "不受这气，转身走人",
+          "goto": "ending_youxia_refused"
+        }
+      ],
+      "__source": "story/12_youxia.json"
+    },
+    {
+      "id": "youxia_second_offer",
+      "location": "zhuo_road",
+      "text": "【入庄的引子】\n\n张飞庄的护卫统领位子，给你留着。\n\n可入了庄，就得守世家的规矩——江湖的自在，怕是要收一收了。",
+      "choices": [
+        {
+          "id": "accept",
+          "text": "入庄做护卫",
+          "hint": "二次转职 → 旧职业游侠留下【江湖情报】遗产",
+          "goto": "youxia_second_accept"
+        },
+        {
+          "id": "decline",
+          "text": "「容我再想想。」婉拒",
+          "hint": "软着陆：入口不永久关闭，下次门槛抬高、奖励减半",
+          "goto": "youxia_second_decline"
+        }
+      ],
+      "__source": "story/12_youxia.json"
+    },
+    {
+      "id": "youxia_second_accept",
+      "location": "tavern",
+      "onEnter": [
+        {
+          "op": "addLegacy",
+          "id": "jianghu_qingbao",
+          "from": "youxia",
+          "to": "shijia",
+          "weight": 4
+        },
+        {
+          "op": "setCareer",
+          "career": "shijia"
+        },
+        {
+          "op": "startTransition",
+          "from": "youxia",
+          "to": "shijia",
+          "days": 4
+        },
+        {
+          "op": "addMemory",
+          "char": "zhangfei",
+          "type": "shangshi"
+        },
+        {
+          "op": "addRelation",
+          "char": "zhangfei",
+          "familiarity": 5,
+          "friendliness": 15
+        },
+        {
+          "op": "addVar",
+          "name": "prestige",
+          "amount": 10
+        },
+        {
+          "op": "journal",
+          "text": "入庄做护卫。旧日江湖路数化作遗产【江湖情报】，解锁江湖情报渠道。"
+        }
+      ],
+      "text": "你收起刀，穿上了庄里的护卫号衣。\n\n江湖那些门道没丢——哪家寨子和哪家有仇，哪条路上有剪径的，你门儿清。",
+      "next": "youxia_legacy_shown",
+      "__source": "story/12_youxia.json"
+    },
+    {
+      "id": "youxia_legacy_shown",
+      "location": "tavern",
+      "text": "【职业遗产·已生效】\n\n旧职业「游侠」留下一道被动遗产——【江湖情报】：护卫训练加成，并解锁江湖情报渠道。\n\n（遗产最多同时保留 2 条；新遗产必留，最弱的旧遗产退役。）",
+      "branches": [
+        {
+          "if": {
+            "legacy": "jianghu_qingbao"
+          },
+          "goto": "ending_youxia_defected"
+        }
+      ],
+      "next": "ending_youxia_defected",
+      "__source": "story/12_youxia.json"
+    },
+    {
+      "id": "youxia_second_decline",
+      "location": "zhuo_road",
+      "onEnter": [
+        {
+          "op": "addMemory",
+          "char": "zhangfei",
+          "type": "jujue_zhaolan"
+        },
+        {
+          "op": "setFlag",
+          "name": "youxia_defect_declined"
+        },
+        {
+          "op": "journal",
+          "text": "婉拒了入庄的邀请。门没关死。"
+        }
+      ],
+      "text": "你抱拳道：「容我再想想。」\n\n来人点头：「想好了，张飞庄寻我。」\n\n（婉拒软着陆：入口不永久关闭；下次门槛抬高、奖励减半。）",
+      "next": "ending_youxia_career",
+      "__source": "story/12_youxia.json"
+    },
+    {
+      "id": "youxia_probe_failed",
+      "location": "zhuo_road",
+      "onEnter": [
+        {
+          "op": "addTag",
+          "tag": "bei_xin",
+          "label": "背信之人",
+          "note": "向兵痞告密"
+        },
+        {
+          "op": "addMemory",
+          "char": "guanyu",
+          "type": "beixin"
+        },
+        {
+          "op": "addRelation",
+          "char": "guanyu",
+          "friendliness": -50
+        },
+        {
+          "op": "setFlag",
+          "name": "youxia_guanyu_hostile"
+        },
+        {
+          "op": "journal",
+          "text": "告密背信，关羽与你割席，江湖名声受损。"
+        }
+      ],
+      "text": "你转身凑到兵痞耳边。老妇的哭声戛然而止。\n\n关羽看你的眼神彻底冷了：「俺认错了人。」他翻身上马，再不回头。\n\n（敌对关系已记录；清算待势力系统接入。）",
+      "next": "ending_youxia_hostile",
+      "__source": "story/12_youxia.json"
+    },
+    {
+      "id": "ending_youxia_career",
+      "location": "zhuo_road",
+      "ending": {
+        "title": "支线·官道·游侠",
+        "rank": "江湖游侠",
+        "text": "你留在江湖，成了一名凭武艺与信义行走的游侠。\n\n只是乱世里的义气，能换几口饭吃，谁也说不准。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+      },
+      "text": "江湖之路，就此走下去。",
+      "__source": "story/12_youxia.json"
+    },
+    {
+      "id": "ending_youxia_defected",
+      "location": "tavern",
+      "ending": {
+        "title": "支线·官道·入庄",
+        "rank": "世家护卫",
+        "text": "你从游侠成了世家护卫，旧日江湖路数化作【江湖情报】，成了庄里的依仗。\n\n只是旧日江湖朋友，未必乐见你换了门庭。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+      },
+      "text": "护卫之路，就此走下去。",
+      "__source": "story/12_youxia.json"
+    },
+    {
+      "id": "ending_youxia_refused",
+      "location": "zhuo_road",
+      "ending": {
+        "title": "支线·官道·辞伙",
+        "rank": "清白人",
+        "text": "你没肯唯利，也不愿折腰，转身走了。\n\n试探没过，关羽记了你一笔；但你没沾那点便宜。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+      },
+      "text": "这一页，翻过去了。",
+      "__source": "story/12_youxia.json"
+    },
+    {
+      "id": "ending_youxia_hostile",
+      "location": "zhuo_road",
+      "ending": {
+        "title": "支线·官道·割席",
+        "rank": "背信之人",
+        "text": "你告密背信，关羽与你割席，江湖名声受损。\n\n（敌对关系已记录，待势力关系系统接入后触发追杀与清算。）\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+      },
+      "text": "这一席，割断了。",
+      "__source": "story/12_youxia.json"
+    },
+    {
+      "id": "daoshi_intro",
+      "location": "county_inn",
+      "text": "【城外·道观】\n\n一处清静道观，松柏掩映。老道长坐在蒲团上，见你进来，也不起身。\n\n「入我道门，不图富贵。你为何而来？」",
+      "branches": [
+        {
+          "if": {
+            "career": "daoshi"
+          },
+          "goto": "daoshi_career_life"
+        }
+      ],
+      "next": "daoshi_probe",
+      "__source": "story/13_daoshi.json"
+    },
+    {
+      "id": "daoshi_probe",
+      "location": "county_inn",
+      "speaker": "daozhang",
+      "text": "「我观中有一株药圃，昨夜被人踩坏。」道长睁开眼。\n\n「管园的说是外人所为。你若向道，先说说——这桩事，你如何看待？」\n\n「莫急着答，想想你真正求的是什么。」",
+      "choices": [
+        {
+          "id": "sincerity",
+          "text": "坦诚：求的是心安，愿查清此事",
+          "hint": "心性诚、有悟性 → 通过试探，入道士",
+          "effects": [
+            {
+              "op": "journal",
+              "text": "坦诚求道之心，愿意查清药圃之事。"
+            }
+          ],
+          "goto": "daoshi_join_success"
+        },
+        {
+          "id": "gain",
+          "text": "盘算：学会了方术能卖多少钱",
+          "hint": "得【贪术】标签，门槛抬高、不结仇",
+          "effects": [
+            {
+              "op": "journal",
+              "text": "只惦记方术的价钱，没有诚心。"
+            }
+          ],
+          "goto": "daoshi_probe_hard"
+        },
+        {
+          "id": "profane",
+          "text": "嗤笑方术虚妄，出言亵渎道场",
+          "hint": "亵渎道场，试探失败、结仇",
+          "effects": [
+            {
+              "op": "journal",
+              "text": "出言亵渎道场，被老道长逐出。"
+            }
+          ],
+          "goto": "daoshi_probe_failed"
+        }
+      ],
+      "__source": "story/13_daoshi.json"
+    },
+    {
+      "id": "daoshi_join_success",
+      "location": "county_inn",
+      "onEnter": [
+        {
+          "op": "addTag",
+          "tag": "cheng_xin",
+          "label": "诚心",
+          "note": "坦诚求道，愿查清药圃之事"
+        },
+        {
+          "op": "addMemory",
+          "char": "daozhang",
+          "type": "shangshi"
+        },
+        {
+          "op": "addRelation",
+          "char": "daozhang",
+          "familiarity": 8,
+          "friendliness": 20
+        },
+        {
+          "op": "addVar",
+          "name": "prestige",
+          "amount": 10
+        },
+        {
+          "op": "setCareer",
+          "career": "daoshi"
+        },
+        {
+          "op": "startTransition",
+          "to": "daoshi",
+          "days": 4
+        },
+        {
+          "op": "journal",
+          "text": "诚心求道，得道长收留。四日过渡期内术法未熟。"
+        }
+      ],
+      "text": "道长听罢，微微颔首：「心不欺，便可入门。」\n\n他授你经卷与丹炉。可符箓怎么画、丹火如何控，你还一窍不通。\n\n这几日，且慢慢摸索。",
+      "next": "daoshi_transition_period",
+      "__source": "story/13_daoshi.json"
+    },
+    {
+      "id": "daoshi_transition_period",
+      "location": "county_inn",
+      "text": "【转职过渡期·第 1 日】\n\n打坐念咒，腰酸腿麻。\n\n丹炉的火候、符箓的笔法，样样都得从头学。\n\n（过渡期：身份败露改为罚金驱逐、通缉升级；野外遭遇战不变。）",
+      "choices": [
+        {
+          "id": "endure",
+          "text": "熬过这四日",
+          "hint": "推进 4 日，结束过渡期",
+          "goto": "daoshi_transition_end"
+        }
+      ],
+      "__source": "story/13_daoshi.json"
+    },
+    {
+      "id": "daoshi_transition_end",
+      "location": "county_inn",
+      "onEnter": [
+        {
+          "op": "addVar",
+          "name": "day",
+          "amount": 4
+        },
+        {
+          "op": "endTransition"
+        },
+        {
+          "op": "journal",
+          "text": "四日过渡期结束，道士身份稳固。"
+        }
+      ],
+      "text": "第四日，你画出的符箓总算像个样子。\n\n过渡期结束，你是道门中人了。",
+      "next": "daoshi_career_life",
+      "__source": "story/13_daoshi.json"
+    },
+    {
+      "id": "daoshi_career_life",
+      "location": "county_inn",
+      "text": "【道士·日常】\n\n你随道长做了几场法事，乡里渐渐知道观里有位年轻的道人。\n\n这日县衙的人来请：府里缺个懂祭祀的，问你肯不肯还俗入仕，专管官家祭坛。",
+      "choices": [
+        {
+          "id": "defect",
+          "text": "应允：还俗入仕，掌官家祭坛",
+          "hint": "道士 → 官阶（二次转职），挂载【祭坛】遗产",
+          "showIf": {
+            "not": {
+              "tag": "tan_shu"
+            }
+          },
+          "goto": "daoshi_second_offer"
+        },
+        {
+          "id": "stay",
+          "text": "留在道观修行",
+          "hint": "留在道门，走下去",
+          "goto": "ending_daoshi_career"
+        }
+      ],
+      "__source": "story/13_daoshi.json"
+    },
+    {
+      "id": "daoshi_probe_hard",
+      "location": "county_inn",
+      "speaker": "daozhang",
+      "text": "道长叹了口气：「原来求的是财。也罢，道门也讲个缘分。」\n\n「想学可以——先拿二十钱香火钱，往后功课比别人重一倍。心不净，术难成。」",
+      "choices": [
+        {
+          "id": "pay",
+          "text": "交香火钱，认下更重的功课",
+          "hint": "【贪术】抬门槛：罚金 + 更严条件，仍可入职",
+          "effects": [
+            {
+              "op": "addTag",
+              "tag": "tan_shu",
+              "label": "贪术",
+              "note": "求方术只为牟利"
+            },
+            {
+              "op": "addVar",
+              "name": "gold",
+              "amount": -20
+            },
+            {
+              "op": "journal",
+              "text": "因贪图方术之利，缴纳香火钱才换得入门机会。"
+            }
+          ],
+          "goto": "daoshi_join_success"
+        },
+        {
+          "id": "giveup",
+          "text": "无利可图，转身走人",
+          "goto": "ending_daoshi_refused"
+        }
+      ],
+      "__source": "story/13_daoshi.json"
+    },
+    {
+      "id": "daoshi_second_offer",
+      "location": "county_inn",
+      "text": "【还俗入仕的引子】\n\n县衙的差事体面，俸禄也稳。\n\n可一旦还俗，观里的师父、同门，怕是要与你生分了。",
+      "choices": [
+        {
+          "id": "accept",
+          "text": "还俗，入仕掌祭坛",
+          "hint": "二次转职 → 旧职业道士留下【祭坛】遗产",
+          "goto": "daoshi_second_accept"
+        },
+        {
+          "id": "decline",
+          "text": "「容我再想想。」婉拒",
+          "hint": "软着陆：入口不永久关闭，下次门槛抬高、奖励减半",
+          "goto": "daoshi_second_decline"
+        }
+      ],
+      "__source": "story/13_daoshi.json"
+    },
+    {
+      "id": "daoshi_second_accept",
+      "location": "county_yamen",
+      "onEnter": [
+        {
+          "op": "addLegacy",
+          "id": "jitan",
+          "from": "daoshi",
+          "to": "guan",
+          "weight": 5
+        },
+        {
+          "op": "setCareer",
+          "career": "guan"
+        },
+        {
+          "op": "startTransition",
+          "from": "daoshi",
+          "to": "guan",
+          "days": 3
+        },
+        {
+          "op": "addMemory",
+          "char": "constable",
+          "type": "shangshi"
+        },
+        {
+          "op": "addRelation",
+          "char": "constable",
+          "familiarity": 5,
+          "friendliness": 15
+        },
+        {
+          "op": "addVar",
+          "name": "prestige",
+          "amount": 12
+        },
+        {
+          "op": "journal",
+          "text": "还俗入仕。旧日道术化作遗产【祭坛】，部队士气恢复更快。"
+        }
+      ],
+      "text": "你脱下道袍，换上官服。\n\n祭祷的本事丢不得——只是从今往后，它归了官家。",
+      "next": "daoshi_legacy_shown",
+      "__source": "story/13_daoshi.json"
+    },
+    {
+      "id": "daoshi_legacy_shown",
+      "location": "county_yamen",
+      "text": "【职业遗产·已生效】\n\n旧职业「道士」留下一道被动遗产——【祭坛】：不能炼丹，但部队士气恢复速度提升。\n\n（遗产最多同时保留 2 条；新遗产必留，最弱的旧遗产退役。）",
+      "branches": [
+        {
+          "if": {
+            "legacy": "jitan"
+          },
+          "goto": "ending_daoshi_defected"
+        }
+      ],
+      "next": "ending_daoshi_defected",
+      "__source": "story/13_daoshi.json"
+    },
+    {
+      "id": "daoshi_second_decline",
+      "location": "county_inn",
+      "onEnter": [
+        {
+          "op": "addMemory",
+          "char": "constable",
+          "type": "jujue_zhaolan"
+        },
+        {
+          "op": "setFlag",
+          "name": "daoshi_defect_declined"
+        },
+        {
+          "op": "journal",
+          "text": "婉拒了还俗的邀请。门没关死。"
+        }
+      ],
+      "text": "你摇头：「容我再想想。」\n\n来人拱手：「想好了，县衙寻我。」\n\n（婉拒软着陆：入口不永久关闭；下次门槛抬高、奖励减半。）",
+      "next": "ending_daoshi_career",
+      "__source": "story/13_daoshi.json"
+    },
+    {
+      "id": "daoshi_probe_failed",
+      "location": "county_inn",
+      "onEnter": [
+        {
+          "op": "addTag",
+          "tag": "xie_du",
+          "label": "亵道之人",
+          "note": "出言亵渎道场"
+        },
+        {
+          "op": "addMemory",
+          "char": "daozhang",
+          "type": "beixin"
+        },
+        {
+          "op": "addRelation",
+          "char": "daozhang",
+          "friendliness": -50
+        },
+        {
+          "op": "setFlag",
+          "name": "daozhang_hostile"
+        },
+        {
+          "op": "journal",
+          "text": "亵渎道场，被逐出观，与道门结下梁子。"
+        }
+      ],
+      "text": "你话一出口，道长手中拂尘一顿。\n\n「道不同，不相为谋。」他闭目，再不看你。观门在身后合上。\n\n（敌对关系已记录；清算待势力系统接入。）",
+      "next": "ending_daoshi_hostile",
+      "__source": "story/13_daoshi.json"
+    },
+    {
+      "id": "ending_daoshi_career",
+      "location": "county_inn",
+      "ending": {
+        "title": "支线·道观·修行",
+        "rank": "道门中人",
+        "text": "你留在道观，成了一名年轻的道人。\n\n青灯古卷，岁月清静——只是乱世要来了，这份清静能维持多久？\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+      },
+      "text": "修行之路，就此走下去。",
+      "__source": "story/13_daoshi.json"
+    },
+    {
+      "id": "ending_daoshi_defected",
+      "location": "county_yamen",
+      "ending": {
+        "title": "支线·道观·还俗",
+        "rank": "祭坛官",
+        "text": "你从道人成了官身，旧日道术化作【祭坛】，成了官家祭祀的依仗。\n\n只是观里的旧同门，未必乐见你还俗高升。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+      },
+      "text": "还俗之路，就此走下去。",
+      "__source": "story/13_daoshi.json"
+    },
+    {
+      "id": "ending_daoshi_refused",
+      "location": "county_inn",
+      "ending": {
+        "title": "支线·道观·辞道",
+        "rank": "清白人",
+        "text": "你无利不起早，也无意求道，转身下了山。\n\n试探没过，道长记了你一笔；至少你没装那副诚心。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+      },
+      "text": "这一页，翻过去了。",
+      "__source": "story/13_daoshi.json"
+    },
+    {
+      "id": "ending_daoshi_hostile",
+      "location": "county_inn",
+      "ending": {
+        "title": "支线·道观·结仇",
+        "rank": "亵道之人",
+        "text": "你亵渎道场，被逐出观门，与道门结下梁子。\n\n（敌对关系已记录，待势力关系系统接入后触发追杀与清算。）\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+      },
+      "text": "这一仇，结下了。",
+      "__source": "story/13_daoshi.json"
     }
-  ]
+  ],
+  "careers": [
+    {
+      "id": "guan",
+      "name": "官阶",
+      "desc": "入仕途、领官身。可征兵、传令，受官府律令约束。叛逃会招来海捕文书。",
+      "probe": "太守安排背黑锅的考验：主动担责则入仕；陈情不顶撞得【正直】标签、门槛抬高；当场揭发则结仇。",
+      "betrayal": "海捕文书：原势力城池守军主动攻击，无法正常入城。"
+    },
+    {
+      "id": "shanfei",
+      "name": "山匪",
+      "desc": "落草为寇，劫粮队、偷税商。来去自在，但与正道职业结盟的山寨会转为敌对。",
+      "probe": "劫掠官府押运粮队或偷税私商：愿意动手则通过；拒绝但不告发则失败冷却、好感下降；主动报官则与山寨敌对。",
+      "betrayal": "所有结盟山寨自动转为敌对，派出匪队搜寻袭击。"
+    },
+    {
+      "id": "shijia",
+      "name": "世家",
+      "desc": "依托宗族田庄，有资产与人望。转职时按阶位收回资产。",
+      "probe": "家主考校心性与门第担当，设多灰度分支。",
+      "betrayal": "派出精锐追杀。"
+    },
+    {
+      "id": "youxia",
+      "name": "游侠",
+      "desc": "凭武艺与信义行走江湖，重然诺、轻生死。",
+      "probe": "以一场仗义或守信之事相试，设多灰度分支。",
+      "betrayal": "江湖声名受损，旧日人脉离散。"
+    },
+    {
+      "id": "daoshi",
+      "name": "道士",
+      "desc": "师承道脉，通方术、炼丹、祭祷。叛出道脉会引来追索。",
+      "probe": "师尊以心性与悟性相试，设多灰度分支。",
+      "betrayal": "道脉派出精锐追杀。"
+    }
+  ],
+  "legacies": [
+    {
+      "id": "xingjun_buzhen",
+      "name": "行军布阵",
+      "from": "guan",
+      "to": "shanfei",
+      "weight": 6,
+      "desc": "官阶旧习，不能征兵，但山寨队伍移动速度 +10%。",
+      "trigger": "原职业为官阶且转入职山匪"
+    },
+    {
+      "id": "jitan",
+      "name": "祭坛",
+      "from": "daoshi",
+      "to": "guan",
+      "weight": 5,
+      "desc": "道脉旧术，不能炼丹，但部队士气恢复速度提升。",
+      "trigger": "原职业为道士且转入官阶"
+    },
+    {
+      "id": "jianghu_qingbao",
+      "name": "江湖情报",
+      "from": "youxia",
+      "to": "shijia",
+      "weight": 4,
+      "desc": "世家护卫训练加成，战斗力小幅提升，解锁江湖情报渠道。",
+      "trigger": "原职业为游侠且转入世家"
+    },
+    {
+      "id": "zongzu_yuwang",
+      "name": "宗族余望",
+      "from": "shijia",
+      "to": "youxia",
+      "weight": 7,
+      "desc": "世家旧望仍在，初入江湖时更易得人信任。",
+      "trigger": "原职业为世家且转入游侠"
+    },
+    {
+      "id": "caoke_jingyan",
+      "name": "草莽经验",
+      "from": "shanfei",
+      "to": "guan",
+      "weight": 3,
+      "desc": "草莽出身，识得江湖路数，缉盗时更有把握。",
+      "trigger": "原职业为山匪且转入官阶"
+    },
+    {
+      "id": "lingqi_xuanyong",
+      "name": "灵气残留",
+      "from": "daoshi",
+      "to": "youxia",
+      "weight": 2,
+      "desc": "曾近道门，身手略敏，但术法已荒废。",
+      "trigger": "原职业为道士且转入游侠"
+    }
+  ],
+  "memoryTypes": [
+    {
+      "id": "jiuming_zhi_en",
+      "name": "救命之恩",
+      "weight": "high",
+      "expireDays": 0,
+      "text": "曾救过我的命，这份恩情记一辈子。",
+      "desc": "恩情：永久"
+    },
+    {
+      "id": "shaqin_zhi_chou",
+      "name": "杀亲之仇",
+      "weight": "high",
+      "expireDays": 0,
+      "text": "你杀了我至亲，此仇不共戴天。",
+      "desc": "高权重仇恨：永久"
+    },
+    {
+      "id": "beixin",
+      "name": "背信",
+      "weight": "mid",
+      "expireDays": 90,
+      "text": "你曾背弃承诺，我记着，但日子久了会淡。",
+      "desc": "中权重：90 日后淡化"
+    },
+    {
+      "id": "jujue_zhaolan",
+      "name": "拒绝招揽",
+      "weight": "mid",
+      "expireDays": 60,
+      "text": "我曾请你来，你不肯。",
+      "desc": "中权重：60 日后淡化"
+    },
+    {
+      "id": "xiaoshang",
+      "name": "小过节",
+      "weight": "low",
+      "expireDays": 30,
+      "text": "有过些不痛快，但也快忘了。",
+      "desc": "低权重：30 日后淡化"
+    },
+    {
+      "id": "touming_zhi_yi",
+      "name": "投名之谊",
+      "weight": "mid",
+      "expireDays": 180,
+      "text": "一同劫过官粮、算过命的交情，短期内不会忘。",
+      "desc": "中权重：180 日后淡化（山匪入伙正向记忆）"
+    },
+    {
+      "id": "shangshi",
+      "name": "赏识",
+      "weight": "mid",
+      "expireDays": 120,
+      "text": "此人有些胆色，我记住了。",
+      "desc": "中权重：120 日后淡化（试探通过正向记忆）"
+    }
+  ],
+  "presentation": {
+    "note": "呈现层词表：题材相关的地名别名、音效/画面对应关系、街景招牌坐标。改内容不必改代码。",
+    "sceneAliases": {
+      "集坊医馆": "clinic",
+      "医馆": "clinic",
+      "乱葬岗": "graveyard",
+      "当夜": "street_market",
+      "涿县街市": "street_market",
+      "街市": "street_market",
+      "屋檐下": "street_market",
+      "次日清晨": "county_exit",
+      "涿县城门": "county_exit",
+      "城门": "county_exit",
+      "官道": "zhuo_road",
+      "涿县城外官道": "zhuo_road",
+      "张飞庄前酒肆": "tavern",
+      "酒肆": "tavern",
+      "涿县客栈": "county_inn",
+      "客栈": "county_inn",
+      "涿县青楼": "county_brothel",
+      "青楼": "county_brothel",
+      "涿县民房": "county_house",
+      "民房": "county_house",
+      "涿县内城": "county_inner",
+      "内城": "county_inner",
+      "桃园": "taoyuan",
+      "赌场": "county_casino",
+      "乞所": "county_shelter"
+    },
+    "sounds": {
+      "耳鸣": "tinnitus",
+      "意识苏醒": "awakening",
+      "马蹄声": "horseHooves",
+      "急促马蹄": "horseHoovesFast",
+      "烈马嘶鸣": "horseNeigh",
+      "马蹄重击": "horseImpact",
+      "人群惊呼": "crowdGasp",
+      "人马摔倒": "fallImpact",
+      "盔甲磕碰": "armorClank",
+      "泥土飞溅": "mudSplash",
+      "死寂": "silence",
+      "医馆": "clinicAmbience",
+      "街市": "marketAmbience",
+      "夜晚": "nightAmbience",
+      "风声": "wind",
+      "雨声": "rain",
+      "火把": "torch",
+      "敲门": "knock",
+      "推门": "doorOpen",
+      "关门": "doorClose",
+      "翻纸": "paper",
+      "印章": "stamp",
+      "落子": "click",
+      "选项": "choice",
+      "默认": "click"
+    },
+    "visuals": {
+      "纯黑缓慢淡入白光": {
+        "type": "fadeIn",
+        "from": "black",
+        "to": "white",
+        "duration": 1500
+      },
+      "场景现世": {
+        "type": "fadeIn",
+        "from": "black",
+        "duration": 1000
+      },
+      "淡出": {
+        "type": "fadeOut",
+        "duration": 800
+      },
+      "淡入": {
+        "type": "fadeIn",
+        "duration": 800
+      },
+      "震动": {
+        "type": "shake",
+        "intensity": 10,
+        "duration": 500
+      },
+      "剧烈震动": {
+        "type": "shake",
+        "intensity": 20,
+        "duration": 800
+      },
+      "闪白": {
+        "type": "flash",
+        "color": "white",
+        "duration": 200
+      },
+      "闪红": {
+        "type": "flash",
+        "color": "red",
+        "duration": 300
+      },
+      "闪黑": {
+        "type": "flash",
+        "color": "black",
+        "duration": 200
+      },
+      "模糊": {
+        "type": "blur",
+        "amount": 5,
+        "duration": 1000
+      },
+      "聚焦": {
+        "type": "focus",
+        "duration": 500
+      }
+    },
+    "entrances": {
+      "street_market": {
+        "wide": {
+          "go_brothel": [
+            215,
+            350
+          ],
+          "go_clinic": [
+            900,
+            620
+          ],
+          "go_shelter": [
+            150,
+            745
+          ],
+          "go_house": [
+            700,
+            400
+          ],
+          "go_inner": [
+            1150,
+            262
+          ],
+          "go_exit": [
+            1352,
+            240
+          ],
+          "go_inn": [
+            1700,
+            415
+          ],
+          "go_tavern": [
+            1560,
+            620
+          ],
+          "go_casino": [
+            1850,
+            530
+          ],
+          "go_bandit_camp": [
+            1520,
+            320
+          ],
+          "go_career_hub": [
+            420,
+            250
+          ]
+        },
+        "narrow": {
+          "go_inner": [
+            900,
+            275
+          ],
+          "go_exit": [
+            1165,
+            258
+          ],
+          "go_house": [
+            830,
+            400
+          ],
+          "go_brothel": [
+            740,
+            470
+          ],
+          "go_shelter": [
+            712,
+            618
+          ],
+          "go_clinic": [
+            880,
+            636
+          ],
+          "go_inn": [
+            1060,
+            480
+          ],
+          "go_tavern": [
+            1130,
+            575
+          ],
+          "go_casino": [
+            1195,
+            500
+          ],
+          "go_bandit_camp": [
+            1010,
+            225
+          ],
+          "go_career_hub": [
+            540,
+            300
+          ]
+        }
+      }
+    }
+  },
+  "worldmap": {
+    "formatVersion": "0.1",
+    "kind": "worldmap",
+    "generatedBy": "tools/gen-worldmap.mjs",
+    "source": "资料/03-设计草稿/三国地图/index.html",
+    "projection": {
+      "lon0": 101.5,
+      "lat0": 42.2,
+      "k": 65.88,
+      "cos": 0.832
+    },
+    "speed": {
+      "road": 9,
+      "trail": 6.5,
+      "water": 11.5,
+      "plank": 4.5
+    },
+    "victory": {
+      "province": "幽州",
+      "need": 6,
+      "cities": [
+        "zhuojun",
+        "ji",
+        "yuyang",
+        "shanggu",
+        "daijun",
+        "youbeiping",
+        "liaoxi",
+        "liaodong"
+      ]
+    },
+    "nodes": [
+      {
+        "id": "zhuojun",
+        "name": "涿郡",
+        "type": "city",
+        "province": "幽州",
+        "lon": 115.97,
+        "lat": 39.48,
+        "size": 2,
+        "desc": "刘备织席贩履、张飞卖酒屠猪之地。城后有庄园林木，桃园之约将在此成形。玩家坠落于城西官道。",
+        "home": true,
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "horse",
+            "stock": 30,
+            "demand": 25
+          },
+          {
+            "item": "fur",
+            "stock": 45,
+            "demand": 20
+          },
+          {
+            "item": "grain",
+            "stock": 70,
+            "demand": 90
+          }
+        ]
+      },
+      {
+        "id": "lousang",
+        "name": "楼桑村",
+        "type": "site",
+        "province": "幽州",
+        "lon": 116.03,
+        "lat": 39.26,
+        "size": 1,
+        "desc": "刘备故里。村中有大桑树，远望如车盖，乡人以为此家必出贵人。",
+        "hidden": false,
+        "dug": false,
+        "loot": {
+          "kind": "blessing",
+          "text": "桑下旧碑"
+        }
+      },
+      {
+        "id": "ji",
+        "name": "蓟",
+        "type": "city",
+        "province": "幽州",
+        "lon": 116.4,
+        "lat": 39.9,
+        "size": 3,
+        "desc": "幽州刺史治所。北接乌桓，东连辽东，是河北门户。官府募兵榜文亦从此处下发。",
+        "garrison": 70,
+        "owner": "han",
+        "products": [
+          {
+            "item": "horse",
+            "stock": 30,
+            "demand": 25
+          },
+          {
+            "item": "fur",
+            "stock": 45,
+            "demand": 20
+          },
+          {
+            "item": "grain",
+            "stock": 70,
+            "demand": 90
+          }
+        ]
+      },
+      {
+        "id": "yuyang",
+        "name": "渔阳",
+        "type": "city",
+        "province": "幽州",
+        "lon": 116.85,
+        "lat": 40.38,
+        "size": 1,
+        "desc": "北边郡县，民风骁勇，多骑射之士。骑射修习的北方起点。",
+        "garrison": 35,
+        "owner": "han",
+        "products": [
+          {
+            "item": "horse",
+            "stock": 30,
+            "demand": 25
+          },
+          {
+            "item": "fur",
+            "stock": 45,
+            "demand": 20
+          },
+          {
+            "item": "grain",
+            "stock": 70,
+            "demand": 90
+          }
+        ]
+      },
+      {
+        "id": "shanggu",
+        "name": "上谷",
+        "type": "city",
+        "province": "幽州",
+        "lon": 115.52,
+        "lat": 40.42,
+        "size": 1,
+        "desc": "边郡，与乌桓杂处。马市兴旺，也是走私铁器的小道。",
+        "garrison": 35,
+        "owner": "han",
+        "products": [
+          {
+            "item": "horse",
+            "stock": 30,
+            "demand": 25
+          },
+          {
+            "item": "fur",
+            "stock": 45,
+            "demand": 20
+          },
+          {
+            "item": "grain",
+            "stock": 70,
+            "demand": 90
+          }
+        ]
+      },
+      {
+        "id": "daijun",
+        "name": "代郡",
+        "type": "city",
+        "province": "幽州",
+        "lon": 114.59,
+        "lat": 39.84,
+        "size": 1,
+        "desc": "燕代故地，出良马与勇士。离塞外只隔一道边墙。",
+        "garrison": 35,
+        "owner": "han",
+        "products": [
+          {
+            "item": "horse",
+            "stock": 30,
+            "demand": 25
+          },
+          {
+            "item": "fur",
+            "stock": 45,
+            "demand": 20
+          },
+          {
+            "item": "grain",
+            "stock": 70,
+            "demand": 90
+          }
+        ]
+      },
+      {
+        "id": "youbeiping",
+        "name": "右北平",
+        "type": "city",
+        "province": "幽州",
+        "lon": 117.96,
+        "lat": 40.19,
+        "size": 1,
+        "desc": "李广旧治，边塞要地。城外即汉塞，塞外是乌桓牧地。",
+        "garrison": 35,
+        "owner": "han",
+        "products": [
+          {
+            "item": "horse",
+            "stock": 30,
+            "demand": 25
+          },
+          {
+            "item": "fur",
+            "stock": 45,
+            "demand": 20
+          },
+          {
+            "item": "grain",
+            "stock": 70,
+            "demand": 90
+          }
+        ]
+      },
+      {
+        "id": "liaoxi",
+        "name": "辽西",
+        "type": "city",
+        "province": "幽州",
+        "lon": 120.45,
+        "lat": 41.57,
+        "size": 1,
+        "desc": "乌桓所居，汉廷羁縻之地。公孙氏崛起前的缓冲带。",
+        "garrison": 35,
+        "owner": "han",
+        "products": [
+          {
+            "item": "horse",
+            "stock": 30,
+            "demand": 25
+          },
+          {
+            "item": "fur",
+            "stock": 45,
+            "demand": 20
+          },
+          {
+            "item": "grain",
+            "stock": 70,
+            "demand": 90
+          }
+        ]
+      },
+      {
+        "id": "liaodong",
+        "name": "辽东",
+        "type": "city",
+        "province": "幽州",
+        "lon": 123.17,
+        "lat": 41.27,
+        "size": 2,
+        "desc": "襄平城。远离中原纷争，是乱世里少见的安稳后方，也是流亡者的去处。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "horse",
+            "stock": 30,
+            "demand": 25
+          },
+          {
+            "item": "fur",
+            "stock": 45,
+            "demand": 20
+          },
+          {
+            "item": "grain",
+            "stock": 70,
+            "demand": 90
+          }
+        ]
+      },
+      {
+        "id": "ye",
+        "name": "邺城",
+        "type": "city",
+        "province": "冀州",
+        "lon": 114.62,
+        "lat": 36.32,
+        "size": 3,
+        "desc": "冀州治所，漳水之北。日后袁绍以此为霸府，曹操营为都城。城郭坚厚，仓廪充实。",
+        "garrison": 70,
+        "owner": "han",
+        "products": [
+          {
+            "item": "grain",
+            "stock": 150,
+            "demand": 60
+          },
+          {
+            "item": "cloth",
+            "stock": 90,
+            "demand": 50
+          },
+          {
+            "item": "iron",
+            "stock": 40,
+            "demand": 45
+          }
+        ]
+      },
+      {
+        "id": "handan",
+        "name": "邯郸",
+        "type": "city",
+        "province": "冀州",
+        "lon": 114.49,
+        "lat": 36.6,
+        "size": 1,
+        "desc": "赵都旧城，市井繁华不及往昔，然豪族仍在。",
+        "garrison": 35,
+        "owner": "han",
+        "products": [
+          {
+            "item": "grain",
+            "stock": 150,
+            "demand": 60
+          },
+          {
+            "item": "cloth",
+            "stock": 90,
+            "demand": 50
+          },
+          {
+            "item": "iron",
+            "stock": 40,
+            "demand": 45
+          }
+        ]
+      },
+      {
+        "id": "changshan",
+        "name": "常山",
+        "type": "city",
+        "province": "冀州",
+        "lon": 114.57,
+        "lat": 38.14,
+        "size": 1,
+        "desc": "真定古城，井陉之东。赵云故乡在常山真定。",
+        "garrison": 35,
+        "owner": "han",
+        "products": [
+          {
+            "item": "grain",
+            "stock": 150,
+            "demand": 60
+          },
+          {
+            "item": "cloth",
+            "stock": 90,
+            "demand": 50
+          },
+          {
+            "item": "iron",
+            "stock": 40,
+            "demand": 45
+          }
+        ]
+      },
+      {
+        "id": "zhongshan",
+        "name": "中山",
+        "type": "city",
+        "province": "冀州",
+        "lon": 114.99,
+        "lat": 38.51,
+        "size": 1,
+        "desc": "中山靖王之后散居于此。刘备常自称中山靖王苗裔，这条血脉在此可查。",
+        "garrison": 35,
+        "owner": "han",
+        "products": [
+          {
+            "item": "grain",
+            "stock": 150,
+            "demand": 60
+          },
+          {
+            "item": "cloth",
+            "stock": 90,
+            "demand": 50
+          },
+          {
+            "item": "iron",
+            "stock": 40,
+            "demand": 45
+          }
+        ]
+      },
+      {
+        "id": "hejian",
+        "name": "河间",
+        "type": "city",
+        "province": "冀州",
+        "lon": 116.13,
+        "lat": 38.28,
+        "size": 1,
+        "desc": "河间国故地，经学兴盛，多儒士。",
+        "garrison": 35,
+        "owner": "han",
+        "products": [
+          {
+            "item": "grain",
+            "stock": 150,
+            "demand": 60
+          },
+          {
+            "item": "cloth",
+            "stock": 90,
+            "demand": 50
+          },
+          {
+            "item": "iron",
+            "stock": 40,
+            "demand": 45
+          }
+        ]
+      },
+      {
+        "id": "bohai",
+        "name": "渤海",
+        "type": "city",
+        "province": "冀州",
+        "lon": 116.7,
+        "lat": 38.04,
+        "size": 2,
+        "desc": "南皮城，渤海郡治。袁绍一族起家于此，门生故吏遍布天下。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "grain",
+            "stock": 150,
+            "demand": 60
+          },
+          {
+            "item": "cloth",
+            "stock": 90,
+            "demand": 50
+          },
+          {
+            "item": "iron",
+            "stock": 40,
+            "demand": 45
+          }
+        ]
+      },
+      {
+        "id": "pingyuan",
+        "name": "平原",
+        "type": "city",
+        "province": "冀州",
+        "lon": 116.43,
+        "lat": 37.16,
+        "size": 2,
+        "desc": "刘备曾为平原令、平原相。城小民贫，却是黄巾往来要冲。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "grain",
+            "stock": 150,
+            "demand": 60
+          },
+          {
+            "item": "cloth",
+            "stock": 90,
+            "demand": 50
+          },
+          {
+            "item": "iron",
+            "stock": 40,
+            "demand": 45
+          }
+        ]
+      },
+      {
+        "id": "julu",
+        "name": "巨鹿",
+        "type": "city",
+        "province": "冀州",
+        "lon": 114.98,
+        "lat": 37.06,
+        "size": 1,
+        "desc": "张角起事之地。太平道的根在这里，乡间符水治病之风仍未绝。",
+        "garrison": 35,
+        "owner": "han",
+        "products": [
+          {
+            "item": "grain",
+            "stock": 150,
+            "demand": 60
+          },
+          {
+            "item": "cloth",
+            "stock": 90,
+            "demand": 50
+          },
+          {
+            "item": "iron",
+            "stock": 40,
+            "demand": 45
+          }
+        ]
+      },
+      {
+        "id": "guangzong",
+        "name": "广宗",
+        "type": "site",
+        "province": "冀州",
+        "lon": 115.27,
+        "lat": 36.98,
+        "size": 1,
+        "desc": "黄巾主战场。张角据城病殁，官军围之三月不下。战后尸骨遍野。",
+        "hidden": false,
+        "dug": false,
+        "loot": {
+          "kind": "formation",
+          "text": "太平要术残页"
+        }
+      },
+      {
+        "id": "jieqiao",
+        "name": "界桥",
+        "type": "site",
+        "province": "冀州",
+        "lon": 115.32,
+        "lat": 37.22,
+        "size": 1,
+        "desc": "袁绍与公孙瓒决战于此。白马义从折于此地，河北归属自此定。",
+        "hidden": false,
+        "dug": false,
+        "loot": {
+          "kind": "formation",
+          "text": "白马阵图"
+        }
+      },
+      {
+        "id": "heishan",
+        "name": "黑山营",
+        "type": "fort",
+        "province": "冀州",
+        "lon": 114.2,
+        "lat": 36.55,
+        "size": 1,
+        "desc": "张燕黑山军巢穴，众至百万，依山为寨，官军不能制。可剿、可盟、可占。",
+        "threat": 2,
+        "recruits": 60,
+        "payback": 0,
+        "special": {
+          "var": "prestige",
+          "gte": 60,
+          "text": "张燕黑山军众至百万，须先有足够名声"
+        }
+      },
+      {
+        "id": "jinyang",
+        "name": "晋阳",
+        "type": "city",
+        "province": "并州",
+        "lon": 112.55,
+        "lat": 37.87,
+        "size": 2,
+        "desc": "并州治所，表里山河。北御胡骑，东扼井陉，素为用武之地。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "horse",
+            "stock": 40,
+            "demand": 20
+          },
+          {
+            "item": "iron",
+            "stock": 50,
+            "demand": 30
+          },
+          {
+            "item": "grain",
+            "stock": 50,
+            "demand": 70
+          }
+        ]
+      },
+      {
+        "id": "baibo",
+        "name": "白波谷",
+        "type": "fort",
+        "province": "并州",
+        "lon": 111.44,
+        "lat": 35.88,
+        "size": 1,
+        "desc": "白波黄巾据谷为寨，众十余万，劫掠河东、太原之间。",
+        "threat": 2,
+        "recruits": 60,
+        "payback": 0,
+        "special": {
+          "var": "prestige",
+          "gte": 45,
+          "text": "白波谷据险自重，须先有声望"
+        }
+      },
+      {
+        "id": "linzi",
+        "name": "临淄",
+        "type": "city",
+        "province": "青州",
+        "lon": 118.31,
+        "lat": 36.86,
+        "size": 2,
+        "desc": "青州治所，齐故都。工商繁盛，织造、冶铁、鱼盐之利甲于东方。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "salt",
+            "stock": 120,
+            "demand": 40
+          },
+          {
+            "item": "cloth",
+            "stock": 110,
+            "demand": 45
+          },
+          {
+            "item": "grain",
+            "stock": 80,
+            "demand": 70
+          }
+        ]
+      },
+      {
+        "id": "beihai",
+        "name": "北海",
+        "type": "city",
+        "province": "青州",
+        "lon": 119.1,
+        "lat": 36.7,
+        "size": 2,
+        "desc": "孔融为北海相，兴学校、举贤才。城中有讲经之堂。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "salt",
+            "stock": 120,
+            "demand": 40
+          },
+          {
+            "item": "cloth",
+            "stock": 110,
+            "demand": 45
+          },
+          {
+            "item": "grain",
+            "stock": 80,
+            "demand": 70
+          }
+        ]
+      },
+      {
+        "id": "puyang",
+        "name": "濮阳",
+        "type": "city",
+        "province": "兖州",
+        "lon": 115.03,
+        "lat": 35.76,
+        "size": 2,
+        "desc": "东郡治所，曹操为兖州牧后据此。大河横其北，为南北往来之枢。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "grain",
+            "stock": 130,
+            "demand": 60
+          },
+          {
+            "item": "cloth",
+            "stock": 70,
+            "demand": 55
+          },
+          {
+            "item": "salt",
+            "stock": 60,
+            "demand": 50
+          }
+        ]
+      },
+      {
+        "id": "chenliu",
+        "name": "陈留",
+        "type": "city",
+        "province": "兖州",
+        "lon": 114.4,
+        "lat": 34.75,
+        "size": 2,
+        "desc": "曹操散家财、合义兵起事之地。城中多豪杰，孝廉卫兹曾助其资财。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "grain",
+            "stock": 130,
+            "demand": 60
+          },
+          {
+            "item": "cloth",
+            "stock": 70,
+            "demand": 55
+          },
+          {
+            "item": "salt",
+            "stock": 60,
+            "demand": 50
+          }
+        ]
+      },
+      {
+        "id": "guandu",
+        "name": "官渡",
+        "type": "site",
+        "province": "兖州",
+        "lon": 114.05,
+        "lat": 34.72,
+        "size": 1,
+        "desc": "鸿沟水畔的渡口，日后曹操以少破众之地。此刻只是一片荒滩与土垒。",
+        "hidden": false,
+        "dug": false,
+        "loot": {
+          "kind": "logistics",
+          "text": "鸿沟漕运图"
+        }
+      },
+      {
+        "id": "xiapi",
+        "name": "下邳",
+        "type": "city",
+        "province": "徐州",
+        "lon": 117.96,
+        "lat": 34.32,
+        "size": 3,
+        "desc": "徐州重镇，泗水之滨。陶谦、刘备、吕布相继据之，城高池深，围之难下。",
+        "garrison": 70,
+        "owner": "han",
+        "products": [
+          {
+            "item": "grain",
+            "stock": 120,
+            "demand": 55
+          },
+          {
+            "item": "cloth",
+            "stock": 85,
+            "demand": 50
+          },
+          {
+            "item": "salt",
+            "stock": 70,
+            "demand": 45
+          }
+        ]
+      },
+      {
+        "id": "pengcheng",
+        "name": "彭城",
+        "type": "city",
+        "province": "徐州",
+        "lon": 117.18,
+        "lat": 34.26,
+        "size": 2,
+        "desc": "徐州州治。四战之地，无险可守，得之易，守之难。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "grain",
+            "stock": 120,
+            "demand": 55
+          },
+          {
+            "item": "cloth",
+            "stock": 85,
+            "demand": 50
+          },
+          {
+            "item": "salt",
+            "stock": 70,
+            "demand": 45
+          }
+        ]
+      },
+      {
+        "id": "mifu",
+        "name": "糜氏府邸",
+        "type": "manor",
+        "province": "徐州",
+        "lon": 118.75,
+        "lat": 34.45,
+        "size": 1,
+        "desc": "东海糜氏，祖产殷富，僮客万人，资产巨亿。糜竺、糜芳兄弟以资财助刘备。",
+        "support": 0,
+        "products": [
+          {
+            "item": "grain",
+            "stock": 48,
+            "demand": 22
+          },
+          {
+            "item": "cloth",
+            "stock": 34,
+            "demand": 20
+          }
+        ]
+      },
+      {
+        "id": "zhuge",
+        "name": "诸葛氏府邸",
+        "type": "manor",
+        "province": "徐州",
+        "lon": 118.3,
+        "lat": 35.12,
+        "size": 1,
+        "desc": "琅琊阳都诸葛氏。父诸葛珪早卒，兄弟寄食于叔。族中藏书甚富，子弟皆有名望。",
+        "support": 0,
+        "products": [
+          {
+            "item": "grain",
+            "stock": 48,
+            "demand": 22
+          },
+          {
+            "item": "cloth",
+            "stock": 34,
+            "demand": 20
+          }
+        ]
+      },
+      {
+        "id": "xu",
+        "name": "许",
+        "type": "city",
+        "province": "豫州",
+        "lon": 113.85,
+        "lat": 34.03,
+        "size": 3,
+        "desc": "颍川之野的小县。此刻平淡无奇，数年后献帝东迁，这里会成为许都。",
+        "garrison": 70,
+        "owner": "han",
+        "products": [
+          {
+            "item": "grain",
+            "stock": 140,
+            "demand": 65
+          },
+          {
+            "item": "cloth",
+            "stock": 80,
+            "demand": 50
+          },
+          {
+            "item": "iron",
+            "stock": 45,
+            "demand": 40
+          }
+        ]
+      },
+      {
+        "id": "runan",
+        "name": "汝南",
+        "type": "city",
+        "province": "豫州",
+        "lon": 114.5,
+        "lat": 32.99,
+        "size": 2,
+        "desc": "汝南袁氏四世三公，门生故吏遍天下。郡中士人极盛，月旦评之风由此起。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "grain",
+            "stock": 140,
+            "demand": 65
+          },
+          {
+            "item": "cloth",
+            "stock": 80,
+            "demand": 50
+          },
+          {
+            "item": "iron",
+            "stock": 45,
+            "demand": 40
+          }
+        ]
+      },
+      {
+        "id": "xunfu",
+        "name": "荀氏府邸",
+        "type": "manor",
+        "province": "豫州",
+        "lon": 113.18,
+        "lat": 34.34,
+        "size": 1,
+        "desc": "颍阴荀氏，累世经学。荀氏八龙之后，家藏典籍甚富，子弟多俊才。",
+        "support": 0,
+        "products": [
+          {
+            "item": "grain",
+            "stock": 56,
+            "demand": 26
+          },
+          {
+            "item": "cloth",
+            "stock": 32,
+            "demand": 20
+          }
+        ]
+      },
+      {
+        "id": "yuanshi",
+        "name": "袁氏府邸",
+        "type": "manor",
+        "province": "豫州",
+        "lon": 114.98,
+        "lat": 32.72,
+        "size": 1,
+        "desc": "汝南袁氏，四世四公，门生故吏遍布州郡。府中宾客盈门，一纸家书可动一郡之兵。",
+        "support": 0,
+        "products": [
+          {
+            "item": "grain",
+            "stock": 56,
+            "demand": 26
+          },
+          {
+            "item": "cloth",
+            "stock": 32,
+            "demand": 20
+          }
+        ]
+      },
+      {
+        "id": "luoyang",
+        "name": "洛阳",
+        "type": "city",
+        "province": "司隶",
+        "lon": 112.45,
+        "lat": 34.62,
+        "size": 3,
+        "desc": "京师。南宫北宫、太学、灵台、市肆，天下财货所聚。此刻尚是盛世余晖，六年后董卓一炬，尽为焦土。",
+        "garrison": 70,
+        "owner": "han",
+        "products": [
+          {
+            "item": "silk",
+            "stock": 60,
+            "demand": 80
+          },
+          {
+            "item": "grain",
+            "stock": 100,
+            "demand": 110
+          },
+          {
+            "item": "iron",
+            "stock": 55,
+            "demand": 50
+          }
+        ]
+      },
+      {
+        "id": "changan",
+        "name": "长安",
+        "type": "city",
+        "province": "司隶",
+        "lon": 108.94,
+        "lat": 34.34,
+        "size": 3,
+        "desc": "西京。未央、长乐二宫残存，关中沃野千里，潼关之西自成一域。",
+        "garrison": 70,
+        "owner": "han",
+        "products": [
+          {
+            "item": "silk",
+            "stock": 60,
+            "demand": 80
+          },
+          {
+            "item": "grain",
+            "stock": 100,
+            "demand": 110
+          },
+          {
+            "item": "iron",
+            "stock": 55,
+            "demand": 50
+          }
+        ]
+      },
+      {
+        "id": "xiangyang",
+        "name": "襄阳",
+        "type": "city",
+        "province": "荆州",
+        "lon": 112.14,
+        "lat": 32.04,
+        "size": 2,
+        "desc": "汉水之南，南船北马交汇。刘表据此，开立学官，博求儒术，一时为天下士人渊薮。城对岸即樊城。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "grain",
+            "stock": 160,
+            "demand": 55
+          },
+          {
+            "item": "wood",
+            "stock": 90,
+            "demand": 35
+          },
+          {
+            "item": "silk",
+            "stock": 50,
+            "demand": 60
+          }
+        ]
+      },
+      {
+        "id": "wan",
+        "name": "宛",
+        "type": "city",
+        "province": "荆州",
+        "lon": 112.53,
+        "lat": 33,
+        "size": 2,
+        "desc": "南阳郡治。光武帝故乡，帝乡多近臣，宗族豪强势力庞大。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "grain",
+            "stock": 160,
+            "demand": 55
+          },
+          {
+            "item": "wood",
+            "stock": 90,
+            "demand": 35
+          },
+          {
+            "item": "silk",
+            "stock": 50,
+            "demand": 60
+          }
+        ]
+      },
+      {
+        "id": "jiangling",
+        "name": "江陵",
+        "type": "city",
+        "province": "荆州",
+        "lon": 112.19,
+        "lat": 30.35,
+        "size": 2,
+        "desc": "南郡治所，长江中游的咽喉。得江陵者得荆州之半，粮秣器械皆聚于此。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "grain",
+            "stock": 160,
+            "demand": 55
+          },
+          {
+            "item": "wood",
+            "stock": 90,
+            "demand": 35
+          },
+          {
+            "item": "silk",
+            "stock": 50,
+            "demand": 60
+          }
+        ]
+      },
+      {
+        "id": "jiangxia",
+        "name": "江夏",
+        "type": "city",
+        "province": "荆州",
+        "lon": 114.6,
+        "lat": 30.4,
+        "size": 2,
+        "desc": "黄祖据此，扼江汉之会。下游即柴桑，上游即夏口，水战之地。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "grain",
+            "stock": 160,
+            "demand": 55
+          },
+          {
+            "item": "wood",
+            "stock": 90,
+            "demand": 35
+          },
+          {
+            "item": "silk",
+            "stock": 50,
+            "demand": 60
+          }
+        ]
+      },
+      {
+        "id": "changsha",
+        "name": "长沙",
+        "type": "city",
+        "province": "荆州",
+        "lon": 112.98,
+        "lat": 28.2,
+        "size": 2,
+        "desc": "长沙郡。孙坚曾为长沙太守，讨区星、平零桂，威名自此而起。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "grain",
+            "stock": 160,
+            "demand": 55
+          },
+          {
+            "item": "wood",
+            "stock": 90,
+            "demand": 35
+          },
+          {
+            "item": "silk",
+            "stock": 50,
+            "demand": 60
+          }
+        ]
+      },
+      {
+        "id": "longzhong",
+        "name": "隆中",
+        "type": "site",
+        "province": "荆州",
+        "lon": 111.85,
+        "lat": 31.88,
+        "size": 1,
+        "desc": "襄阳城西二十里，山不高而秀，水不深而清。有个躬耕的年轻人，自比管仲、乐毅。",
+        "hidden": true,
+        "unlockIf": {
+          "var": "prestige",
+          "gte": 40
+        },
+        "dug": false,
+        "loot": {
+          "kind": "formation",
+          "text": "隆中兵略"
+        }
+      },
+      {
+        "id": "chibi",
+        "name": "赤壁",
+        "type": "site",
+        "province": "荆州",
+        "lon": 113.9,
+        "lat": 29.72,
+        "size": 1,
+        "desc": "长江南岸的赭色石崖。此刻只是一处江边矶头，日后一场大火将在此烧尽八十万舟。",
+        "hidden": true,
+        "unlockIf": {
+          "var": "prestige",
+          "gte": 50
+        },
+        "dug": false,
+        "loot": {
+          "kind": "formation",
+          "text": "火攻残卷"
+        }
+      },
+      {
+        "id": "changban",
+        "name": "长坂",
+        "type": "site",
+        "province": "荆州",
+        "lon": 111.85,
+        "lat": 30.9,
+        "size": 1,
+        "desc": "当阳城外的长坂坡。丘陵起伏，林木蔽道，是伏兵与断后的好地形。",
+        "hidden": true,
+        "unlockIf": {
+          "var": "prestige",
+          "gte": 30
+        },
+        "dug": false,
+        "loot": {
+          "kind": "horse",
+          "text": "的卢马种"
+        }
+      },
+      {
+        "id": "shouchun",
+        "name": "寿春",
+        "type": "city",
+        "province": "扬州",
+        "lon": 116.79,
+        "lat": 32.58,
+        "size": 2,
+        "desc": "淮南重镇，袁术日后在此称帝。城郭坚固，粮道四通，淮上第一要冲。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "salt",
+            "stock": 140,
+            "demand": 45
+          },
+          {
+            "item": "silk",
+            "stock": 70,
+            "demand": 65
+          },
+          {
+            "item": "grain",
+            "stock": 130,
+            "demand": 50
+          }
+        ]
+      },
+      {
+        "id": "jianye",
+        "name": "建业",
+        "type": "city",
+        "province": "扬州",
+        "lon": 118.78,
+        "lat": 32.06,
+        "size": 2,
+        "desc": "秣陵。钟山龙盘，石头虎踞，诸葛亮日后评此为帝王之宅。此刻只是江边小县。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "salt",
+            "stock": 140,
+            "demand": 45
+          },
+          {
+            "item": "silk",
+            "stock": 70,
+            "demand": 65
+          },
+          {
+            "item": "grain",
+            "stock": 130,
+            "demand": 50
+          }
+        ]
+      },
+      {
+        "id": "wu",
+        "name": "吴城",
+        "type": "city",
+        "province": "扬州",
+        "lon": 120.62,
+        "lat": 31.3,
+        "size": 2,
+        "desc": "吴郡，春秋吴国故都。水网纵横，丝织、造船、贩盐之利冠于东南。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "salt",
+            "stock": 140,
+            "demand": 45
+          },
+          {
+            "item": "silk",
+            "stock": 70,
+            "demand": 65
+          },
+          {
+            "item": "grain",
+            "stock": 130,
+            "demand": 50
+          }
+        ]
+      },
+      {
+        "id": "kuaiji",
+        "name": "会稽",
+        "type": "city",
+        "province": "扬州",
+        "lon": 120.58,
+        "lat": 30,
+        "size": 2,
+        "desc": "会稽郡，山阴城。王朗据之，境内多山越，赋税难征。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "salt",
+            "stock": 140,
+            "demand": 45
+          },
+          {
+            "item": "silk",
+            "stock": 70,
+            "demand": 65
+          },
+          {
+            "item": "grain",
+            "stock": 130,
+            "demand": 50
+          }
+        ]
+      },
+      {
+        "id": "yuzhang",
+        "name": "豫章",
+        "type": "city",
+        "province": "扬州",
+        "lon": 115.89,
+        "lat": 28.68,
+        "size": 2,
+        "desc": "豫章郡，南昌城。地广人稀，宗族林立，所谓\"豫章故郡\"即此。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "salt",
+            "stock": 140,
+            "demand": 45
+          },
+          {
+            "item": "silk",
+            "stock": 70,
+            "demand": 65
+          },
+          {
+            "item": "grain",
+            "stock": 130,
+            "demand": 50
+          }
+        ]
+      },
+      {
+        "id": "chaohu",
+        "name": "巢湖水寨",
+        "type": "fort",
+        "province": "扬州",
+        "lon": 117.55,
+        "lat": 31.55,
+        "size": 1,
+        "desc": "巢湖中的水寨，湖汊交错，芦苇连天。水贼、溃兵、走私盐贩皆以此为巢。",
+        "threat": 2,
+        "recruits": 60,
+        "payback": 0,
+        "special": {
+          "var": "gold",
+          "gte": 200,
+          "text": "巢湖水寨倚水为生，须以厚利动之"
+        }
+      },
+      {
+        "id": "chengdu",
+        "name": "成都",
+        "type": "city",
+        "province": "益州",
+        "lon": 104.07,
+        "lat": 30.67,
+        "size": 3,
+        "desc": "益州治所，天府之国。沃野千里，水旱从人，不知饥馑。织锦、盐铁、漆器甲于天下。",
+        "garrison": 70,
+        "owner": "han",
+        "products": [
+          {
+            "item": "silk",
+            "stock": 90,
+            "demand": 70
+          },
+          {
+            "item": "iron",
+            "stock": 60,
+            "demand": 45
+          },
+          {
+            "item": "grain",
+            "stock": 120,
+            "demand": 50
+          }
+        ]
+      },
+      {
+        "id": "hanzhong",
+        "name": "汉中",
+        "type": "city",
+        "province": "益州",
+        "lon": 107.03,
+        "lat": 33.07,
+        "size": 2,
+        "desc": "南郑城，四塞之地。张鲁以五斗米道治此，政教合一，民夷便乐之。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "silk",
+            "stock": 90,
+            "demand": 70
+          },
+          {
+            "item": "iron",
+            "stock": 60,
+            "demand": 45
+          },
+          {
+            "item": "grain",
+            "stock": 120,
+            "demand": 50
+          }
+        ]
+      },
+      {
+        "id": "jiangzhou",
+        "name": "江州",
+        "type": "city",
+        "province": "益州",
+        "lon": 106.55,
+        "lat": 29.56,
+        "size": 2,
+        "desc": "巴郡治所，嘉陵江入长江处。山城层叠，码头林立，蜀中货物东出必经。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "silk",
+            "stock": 90,
+            "demand": 70
+          },
+          {
+            "item": "iron",
+            "stock": 60,
+            "demand": 45
+          },
+          {
+            "item": "grain",
+            "stock": 120,
+            "demand": 50
+          }
+        ]
+      },
+      {
+        "id": "wuwei",
+        "name": "武威",
+        "type": "city",
+        "province": "凉州",
+        "lon": 102.63,
+        "lat": 37.93,
+        "size": 2,
+        "desc": "凉州刺史治所，姑臧城。丝路商队在此歇脚，胡汉杂处，马驼成群。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "horse",
+            "stock": 70,
+            "demand": 30
+          },
+          {
+            "item": "fur",
+            "stock": 60,
+            "demand": 25
+          },
+          {
+            "item": "iron",
+            "stock": 40,
+            "demand": 35
+          }
+        ]
+      },
+      {
+        "id": "jincheng",
+        "name": "金城",
+        "type": "city",
+        "province": "凉州",
+        "lon": 103.78,
+        "lat": 36.06,
+        "size": 2,
+        "desc": "金城郡，黄河穿城而过。边章、韩遂日后在此举兵，凉州之乱由是而起。",
+        "garrison": 50,
+        "owner": "han",
+        "products": [
+          {
+            "item": "horse",
+            "stock": 70,
+            "demand": 30
+          },
+          {
+            "item": "fur",
+            "stock": 60,
+            "demand": 25
+          },
+          {
+            "item": "iron",
+            "stock": 40,
+            "demand": 35
+          }
+        ]
+      },
+      {
+        "id": "jieting",
+        "name": "街亭",
+        "type": "site",
+        "province": "凉州",
+        "lon": 105.85,
+        "lat": 35.03,
+        "size": 1,
+        "desc": "陇山道上的小亭，两旁山势夹峙，道口开阔。守之则陇右安，弃之则关中危。",
+        "hidden": true,
+        "unlockIf": {
+          "var": "prestige",
+          "gte": 45
+        },
+        "dug": false,
+        "loot": {
+          "kind": "iron",
+          "text": "陇右铁矿石"
+        }
+      }
+    ],
+    "roads": [
+      {
+        "a": "zhuojun",
+        "b": "ji",
+        "road": "road",
+        "li": 120
+      },
+      {
+        "a": "zhuojun",
+        "b": "lousang",
+        "road": "trail",
+        "li": 50
+      },
+      {
+        "a": "zhuojun",
+        "b": "shanggu",
+        "road": "trail",
+        "li": 220
+      },
+      {
+        "a": "zhuojun",
+        "b": "zhongshan",
+        "road": "road",
+        "li": 270
+      },
+      {
+        "a": "zhuojun",
+        "b": "hejian",
+        "road": "trail",
+        "li": 270
+      },
+      {
+        "a": "ji",
+        "b": "yuyang",
+        "road": "road",
+        "li": 130
+      },
+      {
+        "a": "ji",
+        "b": "youbeiping",
+        "road": "road",
+        "li": 270
+      },
+      {
+        "a": "youbeiping",
+        "b": "liaoxi",
+        "road": "trail",
+        "li": 520
+      },
+      {
+        "a": "liaoxi",
+        "b": "liaodong",
+        "road": "trail",
+        "li": 460
+      },
+      {
+        "a": "shanggu",
+        "b": "daijun",
+        "road": "trail",
+        "li": 200
+      },
+      {
+        "a": "hejian",
+        "b": "bohai",
+        "road": "trail",
+        "li": 110
+      },
+      {
+        "a": "zhongshan",
+        "b": "changshan",
+        "road": "road",
+        "li": 110
+      },
+      {
+        "a": "zhongshan",
+        "b": "hejian",
+        "road": "trail",
+        "li": 210
+      },
+      {
+        "a": "changshan",
+        "b": "jinyang",
+        "road": "road",
+        "li": 360
+      },
+      {
+        "a": "changshan",
+        "b": "handan",
+        "road": "road",
+        "li": 340
+      },
+      {
+        "a": "handan",
+        "b": "ye",
+        "road": "road",
+        "li": 70
+      },
+      {
+        "a": "ye",
+        "b": "julu",
+        "road": "road",
+        "li": 180
+      },
+      {
+        "a": "ye",
+        "b": "pingyuan",
+        "road": "road",
+        "li": 370
+      },
+      {
+        "a": "julu",
+        "b": "guangzong",
+        "road": "trail",
+        "li": 50
+      },
+      {
+        "a": "julu",
+        "b": "jieqiao",
+        "road": "trail",
+        "li": 70
+      },
+      {
+        "a": "jieqiao",
+        "b": "pingyuan",
+        "road": "trail",
+        "li": 200
+      },
+      {
+        "a": "pingyuan",
+        "b": "bohai",
+        "road": "road",
+        "li": 200
+      },
+      {
+        "a": "pingyuan",
+        "b": "puyang",
+        "road": "road",
+        "li": 400
+      },
+      {
+        "a": "pingyuan",
+        "b": "linzi",
+        "road": "road",
+        "li": 340
+      },
+      {
+        "a": "heishan",
+        "b": "ye",
+        "road": "trail",
+        "li": 90
+      },
+      {
+        "a": "heishan",
+        "b": "julu",
+        "road": "trail",
+        "li": 180
+      },
+      {
+        "a": "jinyang",
+        "b": "handan",
+        "road": "road",
+        "li": 440
+      },
+      {
+        "a": "jinyang",
+        "b": "baibo",
+        "road": "trail",
+        "li": 480
+      },
+      {
+        "a": "baibo",
+        "b": "luoyang",
+        "road": "trail",
+        "li": 330
+      },
+      {
+        "a": "linzi",
+        "b": "beihai",
+        "road": "road",
+        "li": 150
+      },
+      {
+        "a": "pingyuan",
+        "b": "xiapi",
+        "road": "trail",
+        "li": 690
+      },
+      {
+        "a": "puyang",
+        "b": "chenliu",
+        "road": "road",
+        "li": 250
+      },
+      {
+        "a": "puyang",
+        "b": "pengcheng",
+        "road": "trail",
+        "li": 510
+      },
+      {
+        "a": "chenliu",
+        "b": "luoyang",
+        "road": "road",
+        "li": 360
+      },
+      {
+        "a": "chenliu",
+        "b": "xu",
+        "road": "road",
+        "li": 190
+      },
+      {
+        "a": "chenliu",
+        "b": "guandu",
+        "road": "trail",
+        "li": 60
+      },
+      {
+        "a": "chenliu",
+        "b": "pengcheng",
+        "road": "trail",
+        "li": 520
+      },
+      {
+        "a": "guandu",
+        "b": "xu",
+        "road": "trail",
+        "li": 160
+      },
+      {
+        "a": "guandu",
+        "b": "luoyang",
+        "road": "trail",
+        "li": 290
+      },
+      {
+        "a": "chenliu",
+        "b": "ye",
+        "road": "trail",
+        "li": 350
+      },
+      {
+        "a": "pengcheng",
+        "b": "xiapi",
+        "road": "road",
+        "li": 140
+      },
+      {
+        "a": "jianye",
+        "b": "xiapi",
+        "road": "water",
+        "li": 530
+      },
+      {
+        "a": "xiapi",
+        "b": "mifu",
+        "road": "trail",
+        "li": 150
+      },
+      {
+        "a": "pengcheng",
+        "b": "xu",
+        "road": "road",
+        "li": 620
+      },
+      {
+        "a": "xu",
+        "b": "runan",
+        "road": "road",
+        "li": 260
+      },
+      {
+        "a": "xu",
+        "b": "luoyang",
+        "road": "road",
+        "li": 290
+      },
+      {
+        "a": "xu",
+        "b": "wan",
+        "road": "trail",
+        "li": 340
+      },
+      {
+        "a": "xu",
+        "b": "xunfu",
+        "road": "trail",
+        "li": 140
+      },
+      {
+        "a": "xunfu",
+        "b": "luoyang",
+        "road": "trail",
+        "li": 150
+      },
+      {
+        "a": "runan",
+        "b": "shouchun",
+        "road": "road",
+        "li": 440
+      },
+      {
+        "a": "pengcheng",
+        "b": "runan",
+        "road": "trail",
+        "li": 570
+      },
+      {
+        "a": "luoyang",
+        "b": "changan",
+        "road": "road",
+        "li": 650
+      },
+      {
+        "a": "changan",
+        "b": "jincheng",
+        "road": "road",
+        "li": 1010
+      },
+      {
+        "a": "changan",
+        "b": "hanzhong",
+        "road": "plank",
+        "li": 450
+      },
+      {
+        "a": "wan",
+        "b": "xiangyang",
+        "road": "road",
+        "li": 230
+      },
+      {
+        "a": "wan",
+        "b": "luoyang",
+        "road": "trail",
+        "li": 360
+      },
+      {
+        "a": "xiangyang",
+        "b": "jiangling",
+        "road": "road",
+        "li": 380
+      },
+      {
+        "a": "xiangyang",
+        "b": "longzhong",
+        "road": "trail",
+        "li": 70
+      },
+      {
+        "a": "jiangling",
+        "b": "changban",
+        "road": "trail",
+        "li": 140
+      },
+      {
+        "a": "changsha",
+        "b": "jiangling",
+        "road": "water",
+        "li": 500
+      },
+      {
+        "a": "jiangling",
+        "b": "jiangxia",
+        "road": "water",
+        "li": 460
+      },
+      {
+        "a": "jiangling",
+        "b": "chibi",
+        "road": "water",
+        "li": 360
+      },
+      {
+        "a": "chibi",
+        "b": "jiangxia",
+        "road": "water",
+        "li": 200
+      },
+      {
+        "a": "jiangxia",
+        "b": "yuzhang",
+        "road": "water",
+        "li": 460
+      },
+      {
+        "a": "changsha",
+        "b": "yuzhang",
+        "road": "trail",
+        "li": 580
+      },
+      {
+        "a": "shouchun",
+        "b": "xiapi",
+        "road": "road",
+        "li": 440
+      },
+      {
+        "a": "shouchun",
+        "b": "jianye",
+        "road": "road",
+        "li": 390
+      },
+      {
+        "a": "shouchun",
+        "b": "yuzhang",
+        "road": "water",
+        "li": 880
+      },
+      {
+        "a": "jianye",
+        "b": "wu",
+        "road": "road",
+        "li": 390
+      },
+      {
+        "a": "wu",
+        "b": "kuaiji",
+        "road": "road",
+        "li": 290
+      },
+      {
+        "a": "chaohu",
+        "b": "shouchun",
+        "road": "water",
+        "li": 270
+      },
+      {
+        "a": "chaohu",
+        "b": "jianye",
+        "road": "water",
+        "li": 260
+      },
+      {
+        "a": "hanzhong",
+        "b": "chengdu",
+        "road": "trail",
+        "li": 770
+      },
+      {
+        "a": "chengdu",
+        "b": "jiangzhou",
+        "road": "road",
+        "li": 540
+      },
+      {
+        "a": "jiangzhou",
+        "b": "hanzhong",
+        "road": "trail",
+        "li": 790
+      },
+      {
+        "a": "jiangzhou",
+        "b": "jiangling",
+        "road": "water",
+        "li": 1100
+      },
+      {
+        "a": "jincheng",
+        "b": "hanzhong",
+        "road": "plank",
+        "li": 890
+      },
+      {
+        "a": "jincheng",
+        "b": "jieting",
+        "road": "trail",
+        "li": 440
+      },
+      {
+        "a": "jieting",
+        "b": "changan",
+        "road": "trail",
+        "li": 590
+      },
+      {
+        "a": "jincheng",
+        "b": "wuwei",
+        "road": "road",
+        "li": 460
+      },
+      {
+        "a": "zhuge",
+        "b": "xiapi",
+        "road": "trail",
+        "li": 190
+      },
+      {
+        "a": "yuanshi",
+        "b": "runan",
+        "road": "trail",
+        "li": 110
+      }
+    ]
+  }
 };

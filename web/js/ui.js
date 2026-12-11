@@ -26,8 +26,8 @@
     beat: false,
     typing: false,
     typewriter: null,
-    pending: null,
     choiceButtons: [],
+    entrancePlan: null, // 招牌计划 {signs: Map<id,el>, missing: [id]}
     lastLocation: null,
     lastDay: null,
     ending: null,
@@ -39,10 +39,13 @@
     speed: 'normal',
     preview: false, // URL 调试深链启动：只读/写独立内存存档，绝不碰正式槽位
     _swallowAdvance: false,
-    _writeDegraded: false, // 正式档写入失败、仅内存保存时常驻提示
+    _saveState: 'ok', // ok | memory | none —— 与角标一一对应
+    _writeDegraded: false, // 正式档写入未落盘时常驻提示
     _memoryReason: '',
     // 在场人物系统
     presentEntries: [], // 当前渲染的在场项（SG.presentList 结果）
+    presentSig: '', // 卡片条内容签名：没变就不重建
+    presentFrame: 0, // 同一帧合并刷新的 rAF 句柄
     presentFor: null, // 人物菜单/送礼/详情当前服务的在场项
     detailReturnEntry: null, // 详情是人物菜单的下一级，关闭时据此回退（规格 §3.2/§4.4）
   };
@@ -117,136 +120,82 @@
 
   // ---------- 存档状态常驻提示 ----------
 
-  /** 角标常驻，不用一次性 toast：只要写档未落盘就一直提醒玩家。 */
+  /**
+   * 角标常驻，不用一次性 toast：只要写档没落盘就一直提醒玩家。
+   * 三种状态必须一眼分得清：
+   *   正式存档可写          → 不亮角标
+   *   仅本页保存（有内存副本）→ 「仅本页保存，关闭页面后丢失」
+   *   没有保存（连内存都没有）→ 「未保存」
+   */
   function syncSaveBadges() {
     if (E.previewBadge) E.previewBadge.hidden = !app.preview;
-    if (E.storageBadge) {
-      E.storageBadge.hidden = !app._writeDegraded;
-      if (app._memoryReason) E.storageBadge.textContent = `仅内存保存，关闭页面后丢失（${app._memoryReason}）`;
+    if (!E.storageBadge) return;
+    const state = app._saveState; // ok | memory | none
+    E.storageBadge.hidden = !state || state === 'ok' || app.preview;
+    if (state === 'none') {
+      E.storageBadge.textContent = `未保存（${app._memoryReason || '存档失败'}）`;
+      E.storageBadge.dataset.state = 'none';
+    } else if (state === 'memory') {
+      E.storageBadge.textContent = `仅本页保存，关闭页面后丢失（${app._memoryReason || '本机存储写入失败'}）`;
+      E.storageBadge.dataset.state = 'memory';
     }
   }
 
+  /** 仅本页：数据在内存副本里，刷新即失。 */
   function markMemoryOnly(reason) {
+    app._saveState = 'memory';
     app._writeDegraded = true;
     app._memoryReason = reason || '本机存储写入失败';
     syncSaveBadges();
   }
 
+  /** 没有保存：连内存副本都没留下，玩家必须知道这次白写了。 */
+  function markNoSave(reason) {
+    app._saveState = 'none';
+    app._writeDegraded = true;
+    app._memoryReason = reason || '存档失败';
+    syncSaveBadges();
+  }
+
   function clearMemoryOnly() {
+    app._saveState = 'ok';
     app._writeDegraded = false;
     app._memoryReason = '';
     syncSaveBadges();
   }
 
+  /**
+   * 统一的写档结果处理：所有存盘路径（自动档 / 手动档）都走这里，
+   * 免得一处说“已保存”、另一处其实只落到内存。
+   */
+  function reportSaveResult(res, label) {
+    if (!res || !res.ok) {
+      markNoSave((res && res.error) || '存档失败');
+      toast(`${label}没有保存：${(res && res.error) || '未知错误'}`, true);
+      return 'none';
+    }
+    if (res.persisted) {
+      if (!app.preview) clearMemoryOnly();
+      return 'ok';
+    }
+    if (res.storedInMemory) {
+      if (!app.preview) markMemoryOnly(res.error);
+      return 'memory';
+    }
+    markNoSave(res.error || '存档失败');
+    return 'none';
+  }
+
   function setPreviewMode(on) {
     app.preview = !!on;
     SG.SaveStore.setPreviewMode(app.preview);
-    if (app.preview) app.pending = null; // 预览启动等价于换局，旧事务作废
     syncSaveBadges();
   }
 
   // ---------- 打字机 ----------
-
-  class Typewriter {
-    constructor({ container, text, speed, instant, onDone }) {
-      this.container = container;
-      this.onDone = onDone;
-      this.done = false;
-      this.raf = 0;
-      this.acc = 0;
-      this.last = 0;
-      this.paras = [];
-      this.pi = 0;
-      this.total = 0;
-      const cps = { slow: 26, normal: 42, fast: 72 }[speed] || 42;
-      this.baseDelay = 1000 / cps;
-      this.build(text);
-      if (this.total === 0) {
-        this.done = true;
-        if (onDone) onDone();
-        return;
-      }
-      if (instant) {
-        this.finish();
-        return;
-      }
-      this.last = performance.now();
-      this.raf = requestAnimationFrame(this.tick);
-    }
-
-    build(text) {
-      this.container.innerHTML = '';
-      this.paras = [];
-      this.total = 0;
-      const lines = String(text == null ? '' : text).split('\n');
-      for (const raw of lines) {
-        if (!raw.trim()) {
-          const blank = document.createElement('p');
-          blank.className = 'blank-line';
-          this.container.appendChild(blank);
-          continue;
-        }
-        const p = document.createElement('p');
-        if (raw.trim().startsWith('【')) p.className = 'stage-line';
-        this.container.appendChild(p);
-        this.paras.push({ el: p, text: raw, shown: 0 });
-        this.total += raw.length;
-      }
-    }
-
-    current() {
-      return this.paras[this.pi] || null;
-    }
-
-    delayFor(ch) {
-      let ms = this.baseDelay;
-      if (ch && '。！？…'.includes(ch)) ms += 170;
-      else if (ch && '，；：、'.includes(ch)) ms += 65;
-      return ms;
-    }
-
-    reveal() {
-      const p = this.current();
-      if (!p) {
-        this.finish();
-        return;
-      }
-      p.shown += 1;
-      p.el.textContent = p.text.slice(0, p.shown);
-      if (p.shown >= p.text.length) {
-        this.pi += 1;
-        this.acc += 45;
-        if (this.pi >= this.paras.length) this.finish();
-      }
-    }
-
-    tick = (ts) => {
-      if (this.done) return;
-      const dt = Math.min(90, ts - this.last);
-      this.last = ts;
-      this.acc += dt;
-      let guard = 0;
-      while (!this.done && this.acc >= this.delayFor(this.current() ? this.current().text[this.current().shown] : '') && guard < 90) {
-        this.acc -= this.delayFor(this.current() ? this.current().text[this.current().shown] : '');
-        this.reveal();
-        guard += 1;
-      }
-      if (!this.done) this.raf = requestAnimationFrame(this.tick);
-    };
-
-    finish() {
-      if (this.done) return;
-      this.done = true;
-      cancelAnimationFrame(this.raf);
-      for (const p of this.paras) p.el.textContent = p.text;
-      if (this.onDone) this.onDone();
-    }
-
-    stop() {
-      this.done = true;
-      cancelAnimationFrame(this.raf);
-    }
-  }
+  // 实现搬到了 stage.js：打字机、定时器、残留遮罩都由演出层统一收口，
+  // 这里只留一个引用，界面不再自己管动画生命周期。
+  const Typewriter = SG.Stage.Typewriter;
 
   // ---------- 当前卡片 ----------
   // 三种卡：对话（右下角、带框）/ 内心独白（居中、无框无底色）/ 旁白（居中、带框）。
@@ -323,6 +272,7 @@
     if (E.thoughtActions) E.thoughtActions.innerHTML = '';
     if (E.narrationActions) E.narrationActions.innerHTML = '';
     app.choiceButtons = [];
+    app.entrancePlan = null;
   }
 
   // ---------- 街景招牌（地点入口叠在建筑上） ----------
@@ -349,10 +299,12 @@
 
   /**
    * 节点声明了 entrances 就用招牌当入口，否则收起招牌层。
+   * 没有坐标的入口不会消失：记在 app.entrancePlan.missing 里，由 renderActions 画成普通按钮。
    * @returns {boolean} 是否已切成招牌模式
    */
   function syncEntrances(node) {
     const ent = SG.Entrances;
+    app.entrancePlan = null;
     if (!ent) return false;
     const choices = node ? visibleChoices(node) : [];
     if (!node || !ent.has(node.entrances) || !choices.length) {
@@ -363,7 +315,7 @@
       const enabled = app.engine ? app.engine.isEnabled(c) : true;
       return { id: c.id || '', choice: c, label: signLabelOf(c), hint: signHintOf(c, enabled), enabled };
     });
-    ent.show(node.entrances, items, (item) => {
+    const res = ent.show(node.entrances, items, (item) => {
       if (!item.enabled) {
         toast(item.hint || '此处眼下还去不得', true);
         return;
@@ -371,6 +323,8 @@
       app.audio.choice();
       app.engine.choose(item.choice);
     });
+    if (!res || !res.signs.size) return false;
+    app.entrancePlan = res;
     return true;
   }
 
@@ -409,7 +363,8 @@
     const list = (character && character.portraits) || [];
     let p = variant ? list.find((x) => x.id === variant) : null;
     if (!p) p = list.find((x) => x.default) || list[0];
-    return p ? 'assets/' + encodeURI(p.image) : null;
+    if (!p) return null;
+    return SG.Assets ? SG.Assets.portraitPath(encodeURI(p.image)) : 'assets/' + encodeURI(p.image);
   }
 
   function makeMedallion(char, color) {
@@ -456,19 +411,21 @@
     E.portraitSlot.innerHTML = '';
 
     if (url) {
-      const img = document.createElement('img');
-      img.src = url;
+      // 慢图先用文字圆章顶着：立绘首次用到才请求，图到了且说话人没换再替换。
+      const medal = makeMedallion(medalChar, color);
+      E.portraitSlot.appendChild(medal);
+      const img = new Image();
       img.alt = '';
       img.decoding = 'async';
-      img.addEventListener(
-        'error',
-        () => {
-          E.portraitSlot.innerHTML = '';
-          E.portraitSlot.appendChild(makeMedallion(medalChar, color));
-        },
-        { once: true }
-      );
-      E.portraitSlot.appendChild(img);
+      img.onload = () => {
+        if (E.portraitSlot.dataset.key !== key) return; // 说话人已换，旧图不许顶上
+        E.portraitSlot.innerHTML = '';
+        E.portraitSlot.appendChild(img);
+      };
+      img.onerror = () => {
+        /* 留圆章 */
+      };
+      img.src = url;
     } else {
       E.portraitSlot.appendChild(makeMedallion(medalChar, color));
     }
@@ -499,29 +456,48 @@
     }
   }
 
-  /** 求当前在场列表并重绘卡片条（每次渲染 / 状态变化都会调用）。 */
+  /**
+   * 求当前在场列表并重绘卡片条。
+   * 两道闸：同一帧内的多次请求合并成一次 DOM 重建；内容签名没变就一个节点都不动。
+   * （一次翻页会连着来 presentChanged + stateChanged + nodeEntered，不合并就是三遍。）
+   */
   function renderPresentStrip() {
     if (!app.engine || !app.pack) {
       app.presentEntries = [];
+      app.presentSig = '';
+      app.presentStrip.innerHTML = '';
       syncPresentStrip();
       return;
     }
     const entries = SG.presentList(app.pack, app.engine.state);
     app.presentEntries = entries;
-    const el = E.presentStrip;
-    if (!el) return;
+    const sig = entries.map((e) => `${e.char}|${e.label || ''}|${e.portrait || ''}`).join(',');
+    syncPresentStrip();
+    if (sig === app.presentSig) return; // 内容没变：不重建
+    app.presentSig = sig;
+
     if (!entries.length) {
-      el.innerHTML = '';
-      syncPresentStrip();
+      if (app.presentFrame) cancelAnimationFrame(app.presentFrame);
+      app.presentFrame = 0;
+      E.presentStrip.innerHTML = '';
       return;
     }
+    if (app.presentFrame) cancelAnimationFrame(app.presentFrame);
+    app.presentFrame = requestAnimationFrame(() => {
+      app.presentFrame = 0;
+      paintPresentStrip(entries);
+      syncPresentStrip();
+    });
+  }
+
+  /** 真正重建卡片条 DOM（只由 renderPresentStrip 调度，一帧最多一次）。 */
+  function paintPresentStrip(entries) {
+    const el = E.presentStrip;
+    if (!el) return;
     const frag = document.createDocumentFragment();
-    for (const entry of entries) {
-      frag.appendChild(makePresentCard(entry));
-    }
+    for (const entry of entries) frag.appendChild(makePresentCard(entry));
     el.innerHTML = '';
     el.appendChild(frag);
-    syncPresentStrip();
   }
 
   function makePresentCard(entry) {
@@ -541,19 +517,20 @@
     face.className = 'present-card__face';
     const url = char ? resolvePortrait(char, entry.portrait) : null;
     if (url) {
-      const img = document.createElement('img');
-      img.src = url;
+      // 卡片条只有几十像素，先用圆章顶上，图到了再换，避免人物条整排空着等图。
+      face.appendChild(makeMedallion(medalChar, color));
+      const img = new Image();
       img.alt = '';
       img.decoding = 'async';
-      img.addEventListener(
-        'error',
-        () => {
-          face.innerHTML = '';
-          face.appendChild(makeMedallion(medalChar, color));
-        },
-        { once: true }
-      );
-      face.appendChild(img);
+      img.onload = () => {
+        if (!face.isConnected) return; // 卡片条已重绘，旧元素作废
+        face.innerHTML = '';
+        face.appendChild(img);
+      };
+      img.onerror = () => {
+        /* 留圆章 */
+      };
+      img.src = url;
     } else {
       face.appendChild(makeMedallion(medalChar, color));
     }
@@ -769,8 +746,8 @@
     let seq = ++app.nodeSeq;
     setGameChrome(true);
     app.node = node;
-    // 不在这里清 app.pending：挑战结果等待提交时，旧演出的收尾节点不得把它误清。
-    // 换局 / 读档 / 提交 / 回标题等明确路径已各自清理。
+    // 待结算的挑战事务由引擎持有（app.engine.pendingChallenge），界面不再自存一份，
+    // 免得演出收尾与读档各清一次、状态对不上。
     app.ending = node.ending || app.ending;
     app.mode = 'game';
 
@@ -791,6 +768,7 @@
       }
     }
     app.lastDay = app.engine.gameDay;
+    prefetchNextScene(node);
 
     // 先解析演出：去掉标记后正文可能整段为空，这类节点不该留下空白卡片
     const parsed = SG.EffectParser.parseEffects(app.engine.render(node.text || ''));
@@ -846,15 +824,18 @@
 
   /**
    * 执行一节点的演出；失败只告警，不阻塞剧情。
-   * EffectParser 内部是 setTimeout / rAF，没有取消接口；调用方必须用 nodeSeq 守卫丢弃过期续段。
+   * 取消与否交给演出层：Stage.play 记下当下纪元，reset() 之后剩下的音效和画面自动停。
    */
   function runEffects(effects) {
-    if (!effects || !effects.length) return Promise.resolve();
-    return SG.EffectParser.executeEffects(effects, {
+    if (!effects || !effects.length) return Promise.resolve(true);
+    return SG.Stage.play(effects, {
       audio: app.audio,
       scenes: SG.Scenes,
       engine: app.engine,
-    }).catch((err) => console.warn('[Effect] 执行失败', err));
+    }).catch((err) => {
+      console.warn('[Effect] 执行失败', err);
+      return true;
+    });
   }
 
   /** 纯演出节点：三张卡片都收起。 */
@@ -973,9 +954,20 @@
 
     const visible = (node.choices || []).filter((c) => app.engine.isVisible(c));
     if (visible.length) {
-      // 招牌模式：按钮在画上，这里只把数字键 1–9 的映射接好
-      if (entrancesActive()) {
-        app.choiceButtons = SG.Entrances.buttons();
+      const plan = app.entrancePlan;
+      if (plan && plan.signs && plan.signs.size) {
+        // 招牌 + 缺坐标的回退按钮：顺序一律按内容里的选项顺序，
+        // 数字键 1..n 与屏幕上看得见的入口逐个对应（不多不少）。
+        app.choiceButtons = [];
+        visible.forEach((choice) => {
+          const el = plan.signs.get(choice.id || '');
+          if (el) {
+            app.choiceButtons.push(el);
+            return;
+          }
+          const btn = makeChoiceButton(choice, app.choiceButtons.length);
+          box.appendChild(btn);
+        });
         setHint(tapText('点街上的招牌 · 数字键亦可', '轻点招牌进店'));
         setNext(false);
         // 正文打完卡片才到最终高度，这时再钉一次招牌，免得压在字上
@@ -1044,7 +1036,19 @@
     return btn;
   }
 
+  /** 当前节点上待结算的挑战事务：唯一来源是引擎（读档恢复的也在里面）。 */
+  function pendingTxn() {
+    const p = app.engine && app.engine.pendingChallenge;
+    return p && app.node && p.nodeId === app.node.id ? p : null;
+  }
+
   function renderChallenge(ch, box) {
+    const pending = pendingTxn();
+    if (pending) {
+      // 已答未结算（例如读档回来）：只给“继续结算”，选项不再出现，重答这条路是关死的。
+      renderPendingChallenge(ch, pending, box);
+      return;
+    }
     const wrap = document.createElement('div');
     wrap.className = 'challenge';
 
@@ -1093,24 +1097,77 @@
     box.appendChild(wrap);
   }
 
+  /**
+   * 已答未结算：把“已经答过”摊开给玩家看，只留一个继续按钮。
+   * 读档、切场景、刷新之后都走这里，所以不存在“重选一次再领奖”。
+   */
+  function renderPendingChallenge(ch, pending, box) {
+    const wrap = document.createElement('div');
+    wrap.className = 'challenge challenge--pending';
+    const head = document.createElement('div');
+    head.className = 'challenge__head';
+    if (ch.title) {
+      const title = document.createElement('div');
+      title.className = 'challenge__title';
+      title.textContent = ch.title;
+      head.appendChild(title);
+    }
+    const note = document.createElement('div');
+    note.className = 'challenge__prompt';
+    note.textContent = `本题已作答（${pending.correct ? '答对' : '答错'}），结果待结算：不能重选，点「继续」结算奖励。`;
+    head.appendChild(note);
+    wrap.appendChild(head);
+
+    const list = document.createElement('div');
+    list.className = 'challenge__options';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'choice choice--pending';
+    btn.style.setProperty('--i', '0');
+    const num = document.createElement('span');
+    num.className = 'choice__num';
+    num.textContent = '→';
+    const text = document.createElement('span');
+    text.className = 'choice__text';
+    text.textContent = '继续（结算这题的结果）';
+    const body = document.createElement('span');
+    body.className = 'choice__body';
+    body.appendChild(text);
+    btn.appendChild(num);
+    btn.appendChild(body);
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      app.audio.choice();
+      if (!app.engine.commitChallenge(pending.token)) toast('挑战结算失败，状态未变，请再试一次', true);
+    });
+    app.choiceButtons.push(btn);
+    list.appendChild(btn);
+    wrap.appendChild(list);
+    box.appendChild(wrap);
+  }
+
   async function answerChallenge(index) {
     const ch = app.node && app.node.challenge;
     if (!ch) return;
+    if (pendingTxn()) return; // 已经答过，等结算
+    const outcomePreview = index === Number(ch.answer) ? ch.success : ch.failure;
+    const hasText = !!(outcomePreview && outcomePreview.text);
     app.audio.choice();
-    // 此时引擎只登记待提交事务：不发奖、不跳节点、不写档。
-    const result = app.engine.answerChallenge(index, { deferGoto: true });
+    // 引擎只登记待提交事务：不发奖、不跳节点。有结果文字时把“已答”写进状态，
+    // 这样这一页存了档、刷新回来也是同一个结果页，而不是重新出现选项。
+    const result = app.engine.answerChallenge(index, { deferGoto: true, persist: hasText });
     if (!result) return;
     const outcome = result.outcome;
     if (!outcome || !result.token) return;
 
-    // 没有结果文字：点击选项即视为“继续”，立刻原子提交。
-    if (!outcome.text) {
-      app.pending = null;
-      app.engine.commitChallenge(result.token);
+    // 没有结果文字：点击选项即视为“继续”，立刻原子提交（结算后统一走一次自动存档）。
+    if (!hasText) {
+      if (!app.engine.commitChallenge(result.token)) toast('挑战结算失败，状态未变，请再试一次', true);
       return;
     }
 
-    app.pending = { token: result.token, goto: outcome.goto };
+    // 唯一一次自动存档：把“已答未结算”落进自动档（结算时会再存一次终态）。
+    autosaveNow(); // 已答未结算：立刻落盘，刷新回来仍是结果页
     clearActions();
     const el = activeText();
     el.innerHTML = '';
@@ -1176,10 +1233,10 @@
       finishTyping();
       return;
     }
-    if (app.pending) {
-      const token = app.pending.token;
-      app.pending = null;
-      if (!app.engine.commitChallenge(token)) toast('该挑战结果已失效，请重新答题', true);
+    // 待结算的挑战由引擎持有（读档恢复的也在），界面只负责把“继续”交回去。
+    const pending = app.engine && app.engine.pendingChallenge;
+    if (pending && app.node && pending.nodeId === app.node.id) {
+      if (!app.engine.commitChallenge(pending.token)) toast('挑战结算失败，状态未变，请再试一次', true);
       return;
     }
     const node = app.node;
@@ -1227,22 +1284,25 @@
     requestAnimationFrame(syncEndingFade);
     setTimeout(syncEndingFade, 150);
     app.audio.stamp();
-    autosave();
+    autosaveNow(); // 结局落款：立刻落盘
   }
 
-  /** 换局/读档/回标题时清掉演出状态，避免上一次的“纯演出自动前进”把新局拖走。 */
+  /** 换局/读档/回标题/换场景时清掉演出状态，避免上一幕的自动前进与音效把新局拖走。 */
   function resetNodeFlow() {
     app.nodeSeq++;
     app.beat = false;
     app.typing = false;
     if (app.typewriter) app.typewriter.stop();
     app.typewriter = null;
+    // 演出层一次清干净：定时器、残留遮罩、在途效果（含延迟音效）
+    SG.Stage.reset();
+    // 背景那边同样作废在途图片请求，旧图不许覆盖新场景
+    if (SG.Scenes) SG.Scenes.cancel();
   }
 
   function startNewGame(name, gender) {
     // 若由调试深链进入，预览开关必须已在 handleQuery 中设置；这里兜底同步给 SaveStore。
     SG.SaveStore.setPreviewMode(app.preview);
-    app.pending = null;
     const pc = app.pack.playerCreation || {};
     const finalName = (name || '').trim() || pc.defaultName || '无名客';
     app.playerName = finalName;
@@ -1250,6 +1310,7 @@
     const state = SG.newState(app.pack, app.playerName, app.gender);
     app.engine = new SG.StoryEngine(app.pack, state);
     bindEngine(app.engine);
+    session.begin(app.pack, app.engine);
     hideOverlay('title-screen');
     hideOverlay('creation-screen');
     hideOverlay('ending-screen');
@@ -1266,9 +1327,8 @@
     autosave();
   }
 
-  function loadState(data) {
+  function loadState(data, info) {
     const state = data.state;
-    app.pending = null; // 读档即作废任何未提交挑战
     // 先失效旧局的所有在途演出，再改状态 / 换引擎，避免旧续段把读档后的画面拖走。
     resetNodeFlow();
     // 老档若缺少 state.day，用镜像值做一次性迁移；之后界面只读 state.day。
@@ -1281,6 +1341,7 @@
     app.gender = state.vars['player.gender'] || 'male';
     app.engine = new SG.StoryEngine(app.pack, state);
     bindEngine(app.engine);
+    session.begin(app.pack, app.engine);
     hideOverlay('title-screen');
     hideOverlay('creation-screen');
     hideOverlay('ending-screen');
@@ -1298,6 +1359,8 @@
       return;
     }
     autosave();
+    if (data.__migrated) toast(`旧版存档已迁移：${data.__migrated.from} → ${data.__migrated.to}`, false);
+    if (info && info.volatile) toast('这份存档只在本页内存里（未写入本机）', true);
     toast('已读档', false);
   }
 
@@ -1342,20 +1405,35 @@
     return app.engine ? app.engine.sceneSummary : '';
   }
 
+  /**
+   * 存档调度：写档时机、合并与结果判读都在这里，界面只负责把结果说给玩家听。
+   * 一次有效提交只自动存档一次——同一轮里连着的多个事件会被 Session 合并。
+   */
+  const session = new SG.Session({
+    summarize: () => currentSummary(),
+    onResult: (res) => {
+      if (app.preview) return; // 预览态的结果由预览文案统一说明
+      if (!res || !res.ok) {
+        markNoSave((res && res.error) || '自动存档失败');
+        return;
+      }
+      if (res.persisted) clearMemoryOnly();
+      else if (res.storedInMemory) markMemoryOnly(res.error);
+      else markNoSave(res.error || '自动存档失败');
+    },
+  });
+
   function autosave() {
     if (!app.engine) return;
-    // 挑战结果待提交：状态尚未结算，写档会把“已答未领奖”固化，刷新后可重复领奖。
-    if (app.pending) return;
-    try {
-      const res = SG.SaveStore.write(app.pack, 'auto', app.engine.state, currentSummary());
-      if (!res || !res.ok || res.persisted === false) {
-        if (!app.preview) markMemoryOnly((res && res.error) || '本机存储写入失败');
-      } else if (!app.preview) {
-        clearMemoryOnly();
-      }
-    } catch (err) {
-      if (!app.preview) markMemoryOnly((err && err.message) || '本机存储写入失败');
-    }
+    // 待结算的挑战由引擎随状态一起保存（pendingChallenge），不再跳过写档；
+    // 读回后也只可能继续结算一次，不会重选或重复发奖。
+    session.save('auto');
+  }
+
+  /** 必须立刻落盘的时刻：已答未结算、结局落款。 */
+  function autosaveNow() {
+    if (!app.engine) return;
+    session.saveNow('auto');
   }
 
   // ---------- 标题 / 创建 ----------
@@ -1375,8 +1453,10 @@
     }
     if (app.preview) {
       E.titleNote.textContent = '预览模式 · 仅内存保存 · 不影响正式存档；「继续上次」只读取正式存档。';
-    } else if (!SG.SaveStore.available) {
-      E.titleNote.textContent = '当前浏览器禁用了本地存储；本次游玩可用，但关掉页面后存档会丢失。';
+    } else if (!SG.SaveStore.readable) {
+      E.titleNote.textContent = '当前浏览器禁用了本地存储（读写都不行）；本次游玩可用，但关掉页面后存档会丢失。';
+    } else if (!SG.SaveStore.writable) {
+      E.titleNote.textContent = '本机存储只读：旧档还能读，「继续上次」可用，但新进度只会存在内存里，关掉页面就丢。';
     } else {
       E.titleNote.textContent = titleNoteDefault;
     }
@@ -1432,9 +1512,11 @@
         app.engine.mainNodeId = null;
       }
       document.body.classList.remove('is-visiting');
-      // 待提交挑战尚未结算：跳过自动存档，回标题后旧事务随引擎一起丢弃，绝不发奖。
-      if (app.engine && !app.pending) autosave();
-      app.pending = null;
+      // 待结算挑战已随状态保存（pendingChallenge），回标题前照常写一次自动档：
+      // 重新读回来仍停在结果页，能且只能结算一次。
+      if (app.engine) autosaveNow();
+      // 会话交还：先 flush 再解绑，避免排队中的写档落空
+      session.end();
       app.engine = null;
       app.node = null;
       app.ending = null;
@@ -1458,8 +1540,8 @@
       refreshTitle();
     };
     if (app.engine) {
-      const msg = app.pending
-        ? '返回标题？挑战结果尚未确认，本次答题不会发奖，也不会写入自动存档。'
+      const msg = pendingTxn()
+        ? '返回标题？这题已答、还没领奖：待结算状态会随自动存档保留，读回来只能继续结算，不能重答。'
         : app.preview
           ? '返回标题？预览进度只保存在内存中，不会写入正式存档。'
           : '返回标题？当前进度会写入自动存档。';
@@ -1506,6 +1588,10 @@
         toast(on ? '音效已开启' : '音效已关闭', false);
         break;
       }
+      case 'worldmap':
+        toggleMenu(false);
+        openWorldMap();
+        break;
       case 'title':
         toggleMenu(false);
         returnToTitle();
@@ -1688,8 +1774,10 @@
       return;
     }
     app.modalMode = mode;
-    // 正式档写入失败时，槽位里的数据其实只在内存里；弹窗必须如实说明。
-    const degraded = !!app._writeDegraded && !app.preview;
+    const caps = SG.SaveStore.capabilities();
+    // 写不进去 ≠ 读不出来：这里分别说明，别把“只读”说成“没有存档”。
+    const degraded = caps.readable && !caps.writable && !app.preview;
+    const unreadable = !caps.readable && !app.preview;
     const list = SG.SaveStore.listMetas(app.pack);
     const rows = list
       .map((meta) => {
@@ -1702,6 +1790,8 @@
         if (has) {
           summary = meta.label || '（无摘要）';
           sub = `${fmtTime(meta.savedAt)} · 第${meta.day == null ? '?' : meta.day}日 · ${meta.chapter || '未命名章节'} · v${meta.packVersion || '?'}`;
+          if (meta.volatile) sub = `仅本页内存副本（未写入本机） · ${sub}`;
+          if (meta.migrated) sub = `已从 v${meta.migrated.from} 迁移 · ${sub}`;
         } else if (meta.status === 'corrupt') {
           summary = '损坏档位（禁止读取）';
           sub = meta.error || '存档数据无法解析';
@@ -1715,15 +1805,16 @@
           summary = '空档位';
           sub = isAuto ? '每次翻页自动写入' : '尚无记录';
         }
-        if (degraded) sub = `仅内存临时槽（未写入本机，关闭页面后丢失） · ${sub}`;
+        if (degraded && has) sub = `仅本页可写（本机只读，读得到旧档） · ${sub}`;
         const actions = [];
         if (mode === 'load') {
           actions.push(`<button class="btn btn--small" data-act="load" data-slot="${escapeHtml(slot)}" ${has ? '' : 'disabled'}>读取</button>`);
         } else if (!isAuto) {
-          actions.push(`<button class="btn btn--small btn--primary" data-act="save" data-slot="${escapeHtml(slot)}">${degraded ? (has ? '临时覆盖' : '临时存档') : (has ? '覆盖' : '存档')}</button>`);
+          const label = unreadable ? '临时存档' : degraded ? (has ? '临时覆盖' : '临时存档') : (has ? '覆盖' : '存档');
+          actions.push(`<button class="btn btn--small btn--primary" data-act="save" data-slot="${escapeHtml(slot)}">${label}</button>`);
         }
         if (has && !isAuto) {
-          actions.push(`<button class="btn btn--small btn--ghost btn--danger" data-act="delete" data-slot="${escapeHtml(slot)}">${degraded ? '清除内存档' : '删除'}</button>`);
+          actions.push(`<button class="btn btn--small btn--ghost btn--danger" data-act="delete" data-slot="${escapeHtml(slot)}">${degraded || unreadable ? '清除内存档' : '删除'}</button>`);
         }
         return `<div class="slot${isAuto ? ' slot--auto' : ''}">
           <div class="slot__no">${escapeHtml(name)}</div>
@@ -1736,28 +1827,36 @@
       })
       .join('');
 
-    const degradedIntro = '本机存储不可用：当前档位只保存在内存中，未写入本机，关闭页面后即丢失；请勿依赖这些槽位长期保存。';
+    const degradedIntro = '本机存储不可写（但旧档仍能读）：本次存档只保存在内存中，未写入本机，关闭页面后即丢失；请勿依赖这些槽位长期保存。';
+    const unreadableIntro = '本机存储完全不可用（读写都被拒绝）：只能在本页内存里游玩，关闭页面后一切丢失。';
     const baseIntro =
       mode === 'save'
-        ? degraded
-          ? degradedIntro
-          : '自动存档会在每次翻页时写入。手动存档共四个位置，保存在这台电脑的浏览器里。'
-        : degraded
-          ? `选择一个存档读取。读取会替换当前进度，未保存的进度不会保留。版本不兼容或损坏的档位一律禁止读取。${degradedIntro}`
-          : '选择一个存档读取。读取会替换当前进度，未保存的进度不会保留。版本不兼容或损坏的档位一律禁止读取。';
+        ? unreadable
+          ? unreadableIntro
+          : degraded
+            ? degradedIntro
+            : '自动存档会在每次翻页时写入。手动存档不限个数，可点「另存新档」多存几份，保存在这台电脑的浏览器里。'
+        : unreadable
+          ? `本机存储读不出来，没有可读取的存档。${unreadableIntro}`
+          : degraded
+            ? `选择一个存档读取。读取会替换当前进度，未保存的进度不会保留。版本不兼容或损坏的档位一律禁止读取。${degradedIntro}`
+            : '选择一个存档读取。读取会替换当前进度，未保存的进度不会保留。版本不兼容或损坏的档位一律禁止读取。';
     const intro = [
       app.preview ? '预览模式：下面的槽位只保存在内存中，不会写入正式存档。' : '',
-      app.pending ? '挑战结果尚未提交：此时不能手动存档，请先点击继续完成结算。' : '',
+      pendingTxn() ? '这题已答、还没领奖：待结算状态会随档保存，读回来只能继续结算，不能重答。' : '',
       baseIntro,
     ].filter(Boolean).join(' ');
     const footHint = app.preview
       ? '预览档只在本页内存中，关闭页面即丢失；正式存档未被触碰。'
-      : degraded
-        ? '仅内存保存，未写入本机，关闭页面后丢失；请用「导出当前存档」长期保存。'
-        : '存档只在本机浏览器内。清理浏览器数据会一并清除；换设备请用「导出 / 导入」。';
+      : unreadable
+        ? '读写都不可用：只能用「导出当前存档」把进度带走。'
+        : degraded
+          ? '仅本页可写，未写入本机，关闭页面后丢失；请用「导出当前存档」长期保存。'
+          : '存档只在本机浏览器内。清理浏览器数据会一并清除；换设备请用「导出 / 导入」。';
     const foot = `<div class="save-foot">
       <button class="btn btn--small" data-act="export">导出当前存档</button>
       <button class="btn btn--small" data-act="import">导入存档文件</button>
+      ${mode === 'save' ? '<button class="btn btn--small btn--primary" data-act="save-new">另存新档</button>' : ''}
       <span class="save-foot__hint">${footHint}</span>
     </div>`;
     openModal(mode === 'save' ? '存档' : '读档', `<p class="modal-intro">${escapeHtml(intro)}</p>${rows}${foot}`, 'modal--save');
@@ -1768,27 +1867,26 @@
   }
 
   function onSlotAction(action, slot) {
+    if (action === 'save-new') {
+      const next = SG.SaveStore.nextSlotId ? SG.SaveStore.nextSlotId(app.pack) : '1';
+      const res = SG.SaveStore.write(app.pack, next, app.engine.state, currentSummary());
+      const outcome = reportSaveResult(res, '存档' + (SLOT_NAMES[next] || next));
+      if (app.preview) toast('预览模式：已保存到内存，不影响正式存档', false);
+      else if (outcome === 'ok') toast('已另存为「存档' + (SLOT_NAMES[next] || next) + '」', false);
+      else if (outcome === 'memory') toast('仅存入本页内存：' + res.error, true);
+      app.audio.stamp();
+      openSaveModal('save');
+      return;
+    }
     if (action === 'save') {
-      if (app.pending) {
-        toast('挑战结果尚未提交，不能存档；请先点击「继续」完成结算', true);
-        return;
-      }
+      // 已答未结算也允许存：引擎把待结算状态一并写进档里，读回来只能继续结算。
       const existing = SG.SaveStore.meta(app.pack, slot);
       const doSave = () => {
         const res = SG.SaveStore.write(app.pack, slot, app.engine.state, currentSummary());
-        if (!res || !res.ok) {
-          toast((res && res.error) || '存档失败，请重试', true);
-          return;
-        }
-        if (res.persisted === false && !app.preview) {
-          markMemoryOnly(res.error);
-          toast(`未能写入本机：${res.error}。本次只保留在内存中`, true);
-        } else if (app.preview) {
-          toast('预览模式：已保存到内存，不影响正式存档', false);
-        } else {
-          clearMemoryOnly();
-          toast(`已存档到「存档${SLOT_NAMES[slot] || slot}」`, false);
-        }
+        const outcome = reportSaveResult(res, `存档${SLOT_NAMES[slot] || slot}`);
+        if (app.preview) toast('预览模式：已保存到内存，不影响正式存档', false);
+        else if (outcome === 'ok') toast(`已存档到「存档${SLOT_NAMES[slot] || slot}」`, false);
+        else if (outcome === 'memory') toast(`仅存入本页内存：${res.error}`, true);
         app.audio.stamp();
         openSaveModal('save');
       };
@@ -1809,7 +1907,7 @@
         return;
       }
       askConfirm(`读取「${slot === 'auto' ? '自动存档' : `存档${SLOT_NAMES[slot] || slot}`}」？当前进度会被替换。`, '读取').then((ok) => {
-        if (ok) loadState(got.data);
+        if (ok) loadState(got.data, got);
       });
       return;
     }
@@ -1817,7 +1915,7 @@
     if (action === 'delete') {
       askConfirm(`删除「存档${SLOT_NAMES[slot] || slot}」？此操作不可撤销。`, '删除').then((ok) => {
         if (!ok) return;
-        SG.SaveStore.remove(slot);
+        SG.SaveStore.remove(app.pack, slot);
         toast('存档已删除', false);
         openSaveModal(app.modalMode);
       });
@@ -1859,7 +1957,7 @@
           return;
         }
         askConfirm('读取这份外部存档？当前进度会被替换。', '读取').then((ok) => {
-          if (ok) loadState(got.data);
+          if (ok) loadState(got.data, got);
         });
       });
       input.click();
@@ -2014,7 +2112,7 @@
         return;
       }
       app.audio.click();
-      loadState(got.data);
+      loadState(got.data, got);
     });
 
     // 创建
@@ -2045,6 +2143,9 @@
       app.audio.click();
       openSaveModal('load');
     });
+    if (E.endingWorldmap) E.endingWorldmap.addEventListener('click', () => { app.audio.click(); openWorldMap(); });
+    const mapCloseBtn = document.getElementById('map-close');
+    if (mapCloseBtn) mapCloseBtn.addEventListener('click', () => { app.audio.click(); closeWorldMap(); });
     E.endingTitleBtn.addEventListener('click', () => {
       app.audio.click();
       returnToTitle();
@@ -2119,6 +2220,7 @@
       if (app.mode === 'ending') syncEndingFade();
     });
     E.endingRestart = document.getElementById('ending-restart');
+    E.endingWorldmap = document.getElementById('ending-worldmap');
     E.endingLoad = document.getElementById('ending-load');
     E.endingTitleBtn = document.getElementById('ending-title-btn');
 
@@ -2128,13 +2230,17 @@
     E.confirmCancel = document.getElementById('confirm-cancel');
   }
 
-  function preloadPortraits() {
-    for (const character of app.pack.characters.values()) {
-      for (const p of character.portraits || []) {
-        const img = new Image();
-        img.src = 'assets/' + encodeURI(p.image);
-      }
-    }
+  /**
+   * 空闲时预取“下一幕”的背景（只取当前视口那一档）。
+   * 立绘不再整库预载：12 张立绘 ≈ 22 MiB，冷启动根本不该花在这上面；
+   * 谁先上场谁才请求，慢的话先用文字圆章顶着。
+   */
+  function prefetchNextScene(node) {
+    if (!node || !SG.Scenes || !SG.Scenes.prefetch) return;
+    const nextId = node.next;
+    const next = nextId ? app.pack.nodes.get(nextId) : null;
+    const loc = next && next.location;
+    if (loc && loc !== app.lastLocation) SG.Scenes.prefetch(loc);
   }
 
   function exposeDebug() {
@@ -2175,7 +2281,8 @@
       },
       /** 调试：查看 / 提交当前待结算挑战（验证原子提交）。 */
       pendingToken() {
-        return app.pending ? app.pending.token : null;
+        const p = pendingTxn();
+        return p ? p.token : null;
       },
       commitChallenge(token) {
         return app.engine ? app.engine.commitChallenge(token) : false;
@@ -2251,6 +2358,51 @@
     }
   }
 
+
+  function ensureAutosaveTimer() {
+    if (app._autoSaveTimer) return;
+    app._autoSaveTimer = setInterval(() => {
+      if (app.engine && app.mode !== 'title') session.saveNow('auto');
+    }, 600000);
+  }
+
+  function worldMapResult(result) {
+    if (!result) return;
+    const title = result.title || '';
+    const lines = (result.lines || []).filter(Boolean);
+    const body = (title ? title + '\n' : '') + lines.join('\n');
+    if (body) toast(body, !!result.dead);
+    if (result.dead) app.mode = 'ending';
+    autosave();
+  }
+
+  function openWorldMap() {
+    if (!app.engine || !SG.WorldMapLoader) { toast('目前还没有可打开的天下', true); return; }
+    hideOverlay('ending-screen');
+    ensureAutosaveTimer();
+    app.mode = 'map';
+    setGameChrome(false);
+    SG.WorldMapLoader.open({
+      state: app.engine.state,
+      pack: app.pack,
+      engine: app.engine,
+      onResult: worldMapResult,
+    }).then((wm) => {
+      if (!wm) { toast('天下舆图没有加载出来', true); if (app.mode === 'map') app.mode = app.ending ? 'ending' : 'game'; return; }
+      if (SG.WorldMapView) SG.WorldMapView.open({ wm, pack: app.pack, engine: app.engine, onResult: worldMapResult });
+    }).catch(() => { toast('天下舆图没有加载出来', true); if (app.mode === 'map') app.mode = app.ending ? 'ending' : 'game'; });
+  }
+
+  function closeWorldMap() {
+    if (SG.WorldMapView) SG.WorldMapView.close();
+    if (SG.WorldMapLoader) SG.WorldMapLoader.close();
+    const el = document.getElementById('worldmap');
+    if (el) el.hidden = true;
+    if (app._autoSaveTimer) { clearInterval(app._autoSaveTimer); app._autoSaveTimer = null; }
+    app.mode = app.ending ? 'ending' : 'game';
+    if (app.mode === 'ending') showOverlay('ending-screen'); else setGameChrome(true);
+  }
+
   function boot() {
     cacheEls();
     const packs = root.SG_CONTENT_PACKS || {};
@@ -2266,6 +2418,9 @@
     app.pack = SG.buildPack(raw);
     applyTheme(raw.manifest && raw.manifest.theme);
     SG.Scenes.configure(app.pack);
+    // 呈现词表（场景别名 / 音效 / 画面 / 招牌坐标）跟着内容包走
+    if (SG.EffectParser && SG.EffectParser.configure) SG.EffectParser.configure(app.pack);
+    if (SG.Entrances && SG.Entrances.configure) SG.Entrances.configure(app.pack);
     app.audio = new SG.AudioEngine();
     // 扩展音效引擎：添加剧情专用音效方法
     if (SG.EffectParser && SG.EffectParser.extendAudioEngine) {
@@ -2275,7 +2430,6 @@
 
     SG.Scenes.init(E.sceneRoot);
     SG.Scenes.show('taoyuan');
-    preloadPortraits();
     bindEvents();
     refreshTitle();
     exposeDebug();

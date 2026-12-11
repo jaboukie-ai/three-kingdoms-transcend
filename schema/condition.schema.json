@@ -12,7 +12,13 @@
     { "$ref": "#/$defs/var" },
     { "$ref": "#/$defs/skill" },
     { "$ref": "#/$defs/item" },
-    { "$ref": "#/$defs/rel" }
+    { "$ref": "#/$defs/rel" },
+    { "$ref": "#/$defs/career" },
+    { "$ref": "#/$defs/tag" },
+    { "$ref": "#/$defs/legacy" },
+    { "$ref": "#/$defs/transition" },
+    { "$ref": "#/$defs/disguise" },
+    { "$ref": "#/$defs/memory" }
   ],
   "$defs": {
     "id": {
@@ -150,6 +156,66 @@
         "ne": { "$ref": "#/$defs/compareValue" }
       },
       "oneOf": [{ "$ref": "#/$defs/anyCompare" }]
+    },
+    "career": {
+      "description": "当前职业比较；缺省用字符串相等，可带一个比较键；'' 表示无职业",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["career"],
+      "properties": {
+        "career": { "type": "string" },
+        "gte": { "$ref": "#/$defs/compareValue" },
+        "gt": { "$ref": "#/$defs/compareValue" },
+        "lte": { "$ref": "#/$defs/compareValue" },
+        "lt": { "$ref": "#/$defs/compareValue" },
+        "eq": { "$ref": "#/$defs/compareValue" },
+        "ne": { "$ref": "#/$defs/compareValue" }
+      }
+    },
+    "tag": {
+      "description": "是否拥有行为标签",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tag"],
+      "properties": { "tag": { "$ref": "#/$defs/id" } }
+    },
+    "legacy": {
+      "description": "是否拥有某条生效遗产",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["legacy"],
+      "properties": { "legacy": { "$ref": "#/$defs/id" } }
+    },
+    "transition": {
+      "description": "是否处于转职过渡期（true 在期内，false 不在）",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["transition"],
+      "properties": { "transition": { "type": "boolean" } }
+    },
+    "disguise": {
+      "description": "当前伪装标签；true 判有、false 判无、字符串判具体标签",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["disguise"],
+      "properties": { "disguise": { "type": ["string", "boolean"] } }
+    },
+    "memory": {
+      "description": "NPC 是否有某记忆：char 必填，type 可选",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["memory"],
+      "properties": {
+        "memory": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["char"],
+          "properties": {
+            "char": { "$ref": "#/$defs/id" },
+            "type": { "$ref": "#/$defs/id" }
+          }
+        }
+      }
     }
   }
 }

@@ -186,6 +186,31 @@ const skills = loadList(files.skills);
 const items = loadList(files.items);
 const locations = loadList(files.locations);
 
+// ---------- NPC / 身份系统三张可选表（V2.1）----------
+// 老内容包不含这些键时视为空数组，行为不变；新表按 npc-tables.schema.json 校验。
+const loadOptionalList = (rel) => (rel && exists(path.join(packDir, rel)) ? readJson(path.join(packDir, rel)) : []);
+const careers = loadOptionalList(files.careers);
+const legacies = loadOptionalList(files.legacies);
+const memoryTypes = loadOptionalList(files.memoryTypes);
+
+// ---------- 呈现层词表：场景别名 / 音效 / 画面 / 招牌坐标 ----------
+// 这些是题材相关的东西，属于内容不属于代码；缺文件时运行时用内置默认。
+const presentationPath = path.join(packDir, 'presentation.json');
+const presentation = exists(presentationPath) ? readJson(presentationPath) : null;
+if (presentation) {
+  const layouts = presentation.entrances || {};
+  for (const [layoutId, layout] of Object.entries(layouts)) {
+    for (const table of ['wide', 'narrow']) {
+      if (!layout[table]) continue;
+      for (const [choiceId, pos] of Object.entries(layout[table])) {
+        if (!Array.isArray(pos) || pos.length !== 2 || !pos.every((n) => typeof n === 'number')) {
+          fail(`presentation.entrances.${layoutId}.${table}.${choiceId} 必须是 [x, y] 两个数字`);
+        }
+      }
+    }
+  }
+}
+
 function checkTableRows(rows, rel) {
   if (!Array.isArray(rows)) return; // 顶层数组类型由后续引用校验报错
   rows.forEach((row, i) => schemaCheck(`${rel}[${i}]`, row, 'tables.schema.json'));
@@ -195,11 +220,31 @@ checkTableRows(skills, files.skills);
 checkTableRows(items, files.items);
 checkTableRows(locations, files.locations);
 
-// ---------- 场景背景图：检查并复制到 web/assets/backgrounds/ ----------
-// 三端规格（desktop/tablet/phone）由 tools/prepare-web-backgrounds.py 生成，
-// 这里只做存在性检查与复制，避免覆盖已裁剪好的素材（与立绘同一做法）。
+// NPC 系统三张可选表：统一走 npc-tables.schema.json。
+const npcTableRows = [
+  [careers, files.careers, '职业表'],
+  [legacies, files.legacies, '遗产表'],
+  [memoryTypes, files.memoryTypes, '记忆类型表'],
+];
+for (const [rows, rel, label] of npcTableRows) {
+  if (!rel) continue;
+  if (!Array.isArray(rows)) {
+    issues.push(`${label} ${rel} 顶层必须是数组`);
+    continue;
+  }
+  rows.forEach((row, i) => schemaCheck(`${rel}[${i}]`, row, 'npc-tables.schema.json'));
+}
+// 遗产的 from/to 必须指向已声明的职业（空串表示不限，允许）。
+const careerIds = new Set(careers.map((c) => c.id));
+for (const lg of legacies) {
+  if (lg.from && !careerIds.has(lg.from)) issues.push(`遗产 ${lg.id} 的 from "${lg.from}" 不是已声明职业`);
+  if (lg.to && !careerIds.has(lg.to)) issues.push(`遗产 ${lg.id} 的 to "${lg.to}" 不是已声明职业`);
+}
 
-const VARIANTS = ['background.png', 'desktop.png', 'tablet.png', 'phone.png'];
+// ---------- 场景背景图：检查三端规格是否就位 ----------
+// 三端规格由 tools/prepare-web-backgrounds.py 直接写进 web/assets/backgrounds/<id>/，
+// 这里只核对存在性，不再从内容包复制（内容包只留整幅 background.png 作源图）。
+const VARIANTS = ['desktop.png', 'tablet.png', 'phone.png'];
 const backgroundFiles = [];
 for (const loc of locations) {
   if (!loc.backgroundImage) continue;
@@ -216,26 +261,102 @@ fs.mkdirSync(bgWebRoot, { recursive: true });
 
 let prepared = 0;
 for (const bg of backgroundFiles) {
-  const srcDir = path.dirname(bg.src);
   const dstDir = path.join(bgWebRoot, bg.id);
-  fs.mkdirSync(dstDir, { recursive: true });
-
-  // 原图只在没有裁剪版时兜底复制，不覆盖 python 生成的三端规格
-  let copied = 0;
-  for (const name of VARIANTS) {
-    const variantSrc = path.join(srcDir, name);
-    if (!exists(variantSrc)) continue;
-    fs.copyFileSync(variantSrc, path.join(dstDir, name));
-    copied++;
+  const missing = VARIANTS.filter((name) => !exists(path.join(dstDir, name)));
+  if (missing.length) {
+    console.warn(`[build-web-content] ${bg.id}: 缺 ${missing.join('/')}，先运行 python tools/prepare-web-backgrounds.py`);
+    continue;
   }
-  if (!exists(path.join(dstDir, 'desktop.png'))) {
-    console.warn(`[build-web-content] ${bg.id}: 缺三端裁剪版，先运行 python tools/prepare-web-backgrounds.py（当前仅用原图 object-fit 显示）`);
-  } else prepared++;
-  if (copied === 0) console.warn(`[build-web-content] ${bg.id}: 没有可复制的图片文件`);
+  prepared++;
 }
 
-console.log(`[build-web-content] 背景图 ${backgroundFiles.length} 张 -> web/assets/backgrounds/（三端规格齐全 ${prepared} 张）`);
+console.log(`[build-web-content] 背景图 ${backgroundFiles.length} 张（三端规格齐全 ${prepared} 张）-> web/assets/backgrounds/`);
+
+// ---------- 压缩版：PNG 源图保留，另出一份 WebP 给网页用 ----------
+// 页面冷启动原本要下 30 MiB 图片；WebP 之后同一套画面约 1/10 体积。
+// 缺 Pillow 的机器不阻断构建，整体退回 PNG（manifest.assets.imageFormat 决定运行时取哪种）。
+let compressed = { ok: false, reason: '' };
+try {
+  const { spawnSync } = await import('node:child_process');
+  const py = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+  const res = spawnSync(py, [path.join(root, 'tools', 'compress-web-assets.py')], { encoding: 'utf8' });
+  if (res.status === 0) {
+    compressed = { ok: true, reason: '' };
+    for (const line of String(res.stdout || '').split('\n')) if (line.trim()) console.log(line.replace(/^\s*/, '  '));
+  } else {
+    compressed = { ok: false, reason: (res.stderr || res.stdout || '').trim().split('\n').pop() || '压缩脚本失败' };
+  }
+} catch (err) {
+  compressed = { ok: false, reason: (err && err.message) || '无法调用 python' };
+}
+if (!compressed.ok) {
+  console.warn(`[build-web-content] 跳过 WebP 压缩（${compressed.reason}）：网页将直接使用 PNG 源图`);
+}
+
+/** 每个背景目录都有三档 WebP、每张立绘都有 WebP，才对全站启用 WebP。 */
+function detectImageFormat() {
+  if (!compressed.ok) return 'png';
+  for (const bg of backgroundFiles) {
+    for (const name of VARIANTS) {
+      if (!exists(path.join(bgWebRoot, bg.id, name.replace(/\.png$/, '.webp')))) return 'png';
+    }
+  }
+  for (const p of portraitFiles) {
+    if (!exists(path.join(webDir, 'assets', p.rel.replace(/\.png$/i, '.webp')))) return 'png';
+  }
+  return 'webp';
+}
+
 const storyFiles = Array.isArray(files.story) ? files.story : [files.story];
+// ---------- 大地图数据（可选）：content/sanguo/worldmap.json ----------
+// 由 tools/gen-worldmap.mjs 从设计原型归并生成；缺失时网页只有序章，不报错。
+let worldmap = null;
+const worldmapPath = path.join(packDir, 'worldmap.json');
+if (exists(worldmapPath)) {
+  worldmap = readJson(worldmapPath);
+  if (worldmap.kind !== 'worldmap') fail('worldmap.json 的 kind 必须是 "worldmap"');
+  if (!Array.isArray(worldmap.nodes) || !worldmap.nodes.length) fail('worldmap.json 缺少 nodes');
+  if (!Array.isArray(worldmap.roads)) fail('worldmap.json 缺少 roads');
+
+  const mapIds = new Set();
+  for (const n of worldmap.nodes) {
+    if (!n.id || typeof n.id !== 'string') issues.push('大地图据点缺少 id');
+    else if (mapIds.has(n.id)) issues.push(`大地图据点 id 重复：${n.id}`);
+    else mapIds.add(n.id);
+    if (!n.name) issues.push(`大地图据点 ${n.id} 缺少 name`);
+    if (!['city', 'manor', 'fort', 'site'].includes(n.type)) {
+      issues.push(`大地图据点 ${n.id} 的类型非法：${n.type}`);
+    }
+    if (typeof n.lon !== 'number' || typeof n.lat !== 'number') {
+      issues.push(`大地图据点 ${n.id} 缺少经纬度`);
+    }
+    // 经纬度必须落在原型的投影范围内，否则会画出图外
+    if (n.lon < 100 || n.lon > 126 || n.lat < 26 || n.lat > 44) {
+      issues.push(`大地图据点 ${n.id} 的经纬度超出范围：${n.lon},${n.lat}`);
+    }
+  }
+  for (const r of worldmap.roads) {
+    if (!mapIds.has(r.a) || !mapIds.has(r.b)) {
+      issues.push(`大地图道路指向不存在的据点：${r.a} -> ${r.b}`);
+    }
+    if (!['road', 'trail', 'water', 'plank'].includes(r.road)) {
+      issues.push(`大地图道路 ${r.a}-${r.b} 的路况非法：${r.road}`);
+    }
+    if (!(typeof r.li === 'number' && r.li > 0)) {
+      issues.push(`大地图道路 ${r.a}-${r.b} 的里程非法：${r.li}`);
+    }
+  }
+  // 胜负条件里的城必须真的存在且是城
+  const vic = worldmap.victory;
+  if (vic && Array.isArray(vic.cities)) {
+    for (const id of vic.cities) {
+      const n = worldmap.nodes.find((x) => x.id === id);
+      if (!n) issues.push(`胜负条件指向不存在的据点：${id}`);
+      else if (n.type !== 'city') issues.push(`胜负条件里的 ${id} 不是城`);
+    }
+  }
+}
+
 const story = [];
 for (const rel of storyFiles) {
   const nodes = loadList(rel);
@@ -617,7 +738,16 @@ if (warnings.length) {
 // ---------- 写数据 ----------
 
 fs.mkdirSync(path.join(webDir, 'data'), { recursive: true });
+// 运行时按这个开关决定取 .webp 还是 .png，避免每张图先失败一次再回退。
+const imageFormat = detectImageFormat();
+manifest.assets = { imageFormat };
+console.log(`[build-web-content] 网页图片格式：${imageFormat}${imageFormat === 'webp' ? '（压缩版；PNG 源图保留在 web/assets 里）' : '（PNG 源图）'}`);
 const pack = { manifest, characters, skills, items, locations, story };
+if (careers.length) pack.careers = careers;
+if (legacies.length) pack.legacies = legacies;
+if (memoryTypes.length) pack.memoryTypes = memoryTypes;
+if (presentation) pack.presentation = presentation;
+if (worldmap) pack.worldmap = worldmap;
 const banner = `/* 由 tools/build-web-content.mjs 自动生成，请勿手改。\n * 源目录：content/sanguo\n * 生成时间：${new Date().toISOString()}\n */\n`;
 const out = `${banner}window.SG_CONTENT_PACKS = window.SG_CONTENT_PACKS || {};\nwindow.SG_CONTENT_PACKS.sanguo = ${JSON.stringify(pack, null, 2)};\n`;
 fs.writeFileSync(path.join(webDir, 'data', 'sanguo.js'), out, 'utf8');
@@ -626,6 +756,13 @@ fs.writeFileSync(path.join(webDir, 'data', 'sanguo.js'), out, 'utf8');
 const bytes = Buffer.byteLength(out, 'utf8');
 console.log(`[build-web-content] 内容包 ${manifest.id} v${manifest.version}`);
 console.log(`  剧情节点 ${story.length} 个，角色 ${characters.length} 个，技能 ${skills.length} 个，物品 ${items.length} 个，地点 ${locations.length} 个`);
+if (careers.length || legacies.length || memoryTypes.length) {
+  console.log(`  NPC 系统：职业 ${careers.length} 个，遗产 ${legacies.length} 条，记忆类型 ${memoryTypes.length} 种`);
+}
+if (worldmap) {
+  const t = worldmap.nodes.reduce((m, n) => ((m[n.type] = (m[n.type] || 0) + 1), m), {});
+  console.log(`  大地图 ${worldmap.nodes.length} 个据点（城 ${t.city || 0} / 庄 ${t.manor || 0} / 寨 ${t.fort || 0} / 名胜 ${t.site || 0}），道路 ${worldmap.roads.length} 条`);
+}
 console.log(`  立绘引用 ${portraitFiles.length} 张（透明底由 python tools/prepare-web-portraits.py 生成）`);
 console.log(`  数据 -> web/data/sanguo.js（${(bytes / 1024).toFixed(1)} KB）`);
 if (legacyThoughtTags.length) {

@@ -1,0 +1,2037 @@
+{
+  "formatVersion": "0.1",
+  "kind": "worldmap",
+  "generatedBy": "tools/gen-worldmap.mjs",
+  "source": "资料/03-设计草稿/三国地图/index.html",
+  "projection": {
+    "lon0": 101.5,
+    "lat0": 42.2,
+    "k": 65.88,
+    "cos": 0.832
+  },
+  "speed": {
+    "road": 9,
+    "trail": 6.5,
+    "water": 11.5,
+    "plank": 4.5
+  },
+  "victory": {
+    "province": "幽州",
+    "need": 6,
+    "cities": [
+      "zhuojun",
+      "ji",
+      "yuyang",
+      "shanggu",
+      "daijun",
+      "youbeiping",
+      "liaoxi",
+      "liaodong"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "zhuojun",
+      "name": "涿郡",
+      "type": "city",
+      "province": "幽州",
+      "lon": 115.97,
+      "lat": 39.48,
+      "size": 2,
+      "desc": "刘备织席贩履、张飞卖酒屠猪之地。城后有庄园林木，桃园之约将在此成形。玩家坠落于城西官道。",
+      "home": true,
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "horse",
+          "stock": 30,
+          "demand": 25
+        },
+        {
+          "item": "fur",
+          "stock": 45,
+          "demand": 20
+        },
+        {
+          "item": "grain",
+          "stock": 70,
+          "demand": 90
+        }
+      ]
+    },
+    {
+      "id": "lousang",
+      "name": "楼桑村",
+      "type": "site",
+      "province": "幽州",
+      "lon": 116.03,
+      "lat": 39.26,
+      "size": 1,
+      "desc": "刘备故里。村中有大桑树，远望如车盖，乡人以为此家必出贵人。",
+      "hidden": false,
+      "dug": false,
+      "loot": {
+        "kind": "blessing",
+        "text": "桑下旧碑"
+      }
+    },
+    {
+      "id": "ji",
+      "name": "蓟",
+      "type": "city",
+      "province": "幽州",
+      "lon": 116.4,
+      "lat": 39.9,
+      "size": 3,
+      "desc": "幽州刺史治所。北接乌桓，东连辽东，是河北门户。官府募兵榜文亦从此处下发。",
+      "garrison": 70,
+      "owner": "han",
+      "products": [
+        {
+          "item": "horse",
+          "stock": 30,
+          "demand": 25
+        },
+        {
+          "item": "fur",
+          "stock": 45,
+          "demand": 20
+        },
+        {
+          "item": "grain",
+          "stock": 70,
+          "demand": 90
+        }
+      ]
+    },
+    {
+      "id": "yuyang",
+      "name": "渔阳",
+      "type": "city",
+      "province": "幽州",
+      "lon": 116.85,
+      "lat": 40.38,
+      "size": 1,
+      "desc": "北边郡县，民风骁勇，多骑射之士。骑射修习的北方起点。",
+      "garrison": 35,
+      "owner": "han",
+      "products": [
+        {
+          "item": "horse",
+          "stock": 30,
+          "demand": 25
+        },
+        {
+          "item": "fur",
+          "stock": 45,
+          "demand": 20
+        },
+        {
+          "item": "grain",
+          "stock": 70,
+          "demand": 90
+        }
+      ]
+    },
+    {
+      "id": "shanggu",
+      "name": "上谷",
+      "type": "city",
+      "province": "幽州",
+      "lon": 115.52,
+      "lat": 40.42,
+      "size": 1,
+      "desc": "边郡，与乌桓杂处。马市兴旺，也是走私铁器的小道。",
+      "garrison": 35,
+      "owner": "han",
+      "products": [
+        {
+          "item": "horse",
+          "stock": 30,
+          "demand": 25
+        },
+        {
+          "item": "fur",
+          "stock": 45,
+          "demand": 20
+        },
+        {
+          "item": "grain",
+          "stock": 70,
+          "demand": 90
+        }
+      ]
+    },
+    {
+      "id": "daijun",
+      "name": "代郡",
+      "type": "city",
+      "province": "幽州",
+      "lon": 114.59,
+      "lat": 39.84,
+      "size": 1,
+      "desc": "燕代故地，出良马与勇士。离塞外只隔一道边墙。",
+      "garrison": 35,
+      "owner": "han",
+      "products": [
+        {
+          "item": "horse",
+          "stock": 30,
+          "demand": 25
+        },
+        {
+          "item": "fur",
+          "stock": 45,
+          "demand": 20
+        },
+        {
+          "item": "grain",
+          "stock": 70,
+          "demand": 90
+        }
+      ]
+    },
+    {
+      "id": "youbeiping",
+      "name": "右北平",
+      "type": "city",
+      "province": "幽州",
+      "lon": 117.96,
+      "lat": 40.19,
+      "size": 1,
+      "desc": "李广旧治，边塞要地。城外即汉塞，塞外是乌桓牧地。",
+      "garrison": 35,
+      "owner": "han",
+      "products": [
+        {
+          "item": "horse",
+          "stock": 30,
+          "demand": 25
+        },
+        {
+          "item": "fur",
+          "stock": 45,
+          "demand": 20
+        },
+        {
+          "item": "grain",
+          "stock": 70,
+          "demand": 90
+        }
+      ]
+    },
+    {
+      "id": "liaoxi",
+      "name": "辽西",
+      "type": "city",
+      "province": "幽州",
+      "lon": 120.45,
+      "lat": 41.57,
+      "size": 1,
+      "desc": "乌桓所居，汉廷羁縻之地。公孙氏崛起前的缓冲带。",
+      "garrison": 35,
+      "owner": "han",
+      "products": [
+        {
+          "item": "horse",
+          "stock": 30,
+          "demand": 25
+        },
+        {
+          "item": "fur",
+          "stock": 45,
+          "demand": 20
+        },
+        {
+          "item": "grain",
+          "stock": 70,
+          "demand": 90
+        }
+      ]
+    },
+    {
+      "id": "liaodong",
+      "name": "辽东",
+      "type": "city",
+      "province": "幽州",
+      "lon": 123.17,
+      "lat": 41.27,
+      "size": 2,
+      "desc": "襄平城。远离中原纷争，是乱世里少见的安稳后方，也是流亡者的去处。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "horse",
+          "stock": 30,
+          "demand": 25
+        },
+        {
+          "item": "fur",
+          "stock": 45,
+          "demand": 20
+        },
+        {
+          "item": "grain",
+          "stock": 70,
+          "demand": 90
+        }
+      ]
+    },
+    {
+      "id": "ye",
+      "name": "邺城",
+      "type": "city",
+      "province": "冀州",
+      "lon": 114.62,
+      "lat": 36.32,
+      "size": 3,
+      "desc": "冀州治所，漳水之北。日后袁绍以此为霸府，曹操营为都城。城郭坚厚，仓廪充实。",
+      "garrison": 70,
+      "owner": "han",
+      "products": [
+        {
+          "item": "grain",
+          "stock": 150,
+          "demand": 60
+        },
+        {
+          "item": "cloth",
+          "stock": 90,
+          "demand": 50
+        },
+        {
+          "item": "iron",
+          "stock": 40,
+          "demand": 45
+        }
+      ]
+    },
+    {
+      "id": "handan",
+      "name": "邯郸",
+      "type": "city",
+      "province": "冀州",
+      "lon": 114.49,
+      "lat": 36.6,
+      "size": 1,
+      "desc": "赵都旧城，市井繁华不及往昔，然豪族仍在。",
+      "garrison": 35,
+      "owner": "han",
+      "products": [
+        {
+          "item": "grain",
+          "stock": 150,
+          "demand": 60
+        },
+        {
+          "item": "cloth",
+          "stock": 90,
+          "demand": 50
+        },
+        {
+          "item": "iron",
+          "stock": 40,
+          "demand": 45
+        }
+      ]
+    },
+    {
+      "id": "changshan",
+      "name": "常山",
+      "type": "city",
+      "province": "冀州",
+      "lon": 114.57,
+      "lat": 38.14,
+      "size": 1,
+      "desc": "真定古城，井陉之东。赵云故乡在常山真定。",
+      "garrison": 35,
+      "owner": "han",
+      "products": [
+        {
+          "item": "grain",
+          "stock": 150,
+          "demand": 60
+        },
+        {
+          "item": "cloth",
+          "stock": 90,
+          "demand": 50
+        },
+        {
+          "item": "iron",
+          "stock": 40,
+          "demand": 45
+        }
+      ]
+    },
+    {
+      "id": "zhongshan",
+      "name": "中山",
+      "type": "city",
+      "province": "冀州",
+      "lon": 114.99,
+      "lat": 38.51,
+      "size": 1,
+      "desc": "中山靖王之后散居于此。刘备常自称中山靖王苗裔，这条血脉在此可查。",
+      "garrison": 35,
+      "owner": "han",
+      "products": [
+        {
+          "item": "grain",
+          "stock": 150,
+          "demand": 60
+        },
+        {
+          "item": "cloth",
+          "stock": 90,
+          "demand": 50
+        },
+        {
+          "item": "iron",
+          "stock": 40,
+          "demand": 45
+        }
+      ]
+    },
+    {
+      "id": "hejian",
+      "name": "河间",
+      "type": "city",
+      "province": "冀州",
+      "lon": 116.13,
+      "lat": 38.28,
+      "size": 1,
+      "desc": "河间国故地，经学兴盛，多儒士。",
+      "garrison": 35,
+      "owner": "han",
+      "products": [
+        {
+          "item": "grain",
+          "stock": 150,
+          "demand": 60
+        },
+        {
+          "item": "cloth",
+          "stock": 90,
+          "demand": 50
+        },
+        {
+          "item": "iron",
+          "stock": 40,
+          "demand": 45
+        }
+      ]
+    },
+    {
+      "id": "bohai",
+      "name": "渤海",
+      "type": "city",
+      "province": "冀州",
+      "lon": 116.7,
+      "lat": 38.04,
+      "size": 2,
+      "desc": "南皮城，渤海郡治。袁绍一族起家于此，门生故吏遍布天下。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "grain",
+          "stock": 150,
+          "demand": 60
+        },
+        {
+          "item": "cloth",
+          "stock": 90,
+          "demand": 50
+        },
+        {
+          "item": "iron",
+          "stock": 40,
+          "demand": 45
+        }
+      ]
+    },
+    {
+      "id": "pingyuan",
+      "name": "平原",
+      "type": "city",
+      "province": "冀州",
+      "lon": 116.43,
+      "lat": 37.16,
+      "size": 2,
+      "desc": "刘备曾为平原令、平原相。城小民贫，却是黄巾往来要冲。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "grain",
+          "stock": 150,
+          "demand": 60
+        },
+        {
+          "item": "cloth",
+          "stock": 90,
+          "demand": 50
+        },
+        {
+          "item": "iron",
+          "stock": 40,
+          "demand": 45
+        }
+      ]
+    },
+    {
+      "id": "julu",
+      "name": "巨鹿",
+      "type": "city",
+      "province": "冀州",
+      "lon": 114.98,
+      "lat": 37.06,
+      "size": 1,
+      "desc": "张角起事之地。太平道的根在这里，乡间符水治病之风仍未绝。",
+      "garrison": 35,
+      "owner": "han",
+      "products": [
+        {
+          "item": "grain",
+          "stock": 150,
+          "demand": 60
+        },
+        {
+          "item": "cloth",
+          "stock": 90,
+          "demand": 50
+        },
+        {
+          "item": "iron",
+          "stock": 40,
+          "demand": 45
+        }
+      ]
+    },
+    {
+      "id": "guangzong",
+      "name": "广宗",
+      "type": "site",
+      "province": "冀州",
+      "lon": 115.27,
+      "lat": 36.98,
+      "size": 1,
+      "desc": "黄巾主战场。张角据城病殁，官军围之三月不下。战后尸骨遍野。",
+      "hidden": false,
+      "dug": false,
+      "loot": {
+        "kind": "formation",
+        "text": "太平要术残页"
+      }
+    },
+    {
+      "id": "jieqiao",
+      "name": "界桥",
+      "type": "site",
+      "province": "冀州",
+      "lon": 115.32,
+      "lat": 37.22,
+      "size": 1,
+      "desc": "袁绍与公孙瓒决战于此。白马义从折于此地，河北归属自此定。",
+      "hidden": false,
+      "dug": false,
+      "loot": {
+        "kind": "formation",
+        "text": "白马阵图"
+      }
+    },
+    {
+      "id": "heishan",
+      "name": "黑山营",
+      "type": "fort",
+      "province": "冀州",
+      "lon": 114.2,
+      "lat": 36.55,
+      "size": 1,
+      "desc": "张燕黑山军巢穴，众至百万，依山为寨，官军不能制。可剿、可盟、可占。",
+      "threat": 2,
+      "recruits": 60,
+      "payback": 0,
+      "special": {
+        "var": "prestige",
+        "gte": 60,
+        "text": "张燕黑山军众至百万，须先有足够名声"
+      }
+    },
+    {
+      "id": "jinyang",
+      "name": "晋阳",
+      "type": "city",
+      "province": "并州",
+      "lon": 112.55,
+      "lat": 37.87,
+      "size": 2,
+      "desc": "并州治所，表里山河。北御胡骑，东扼井陉，素为用武之地。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "horse",
+          "stock": 40,
+          "demand": 20
+        },
+        {
+          "item": "iron",
+          "stock": 50,
+          "demand": 30
+        },
+        {
+          "item": "grain",
+          "stock": 50,
+          "demand": 70
+        }
+      ]
+    },
+    {
+      "id": "baibo",
+      "name": "白波谷",
+      "type": "fort",
+      "province": "并州",
+      "lon": 111.44,
+      "lat": 35.88,
+      "size": 1,
+      "desc": "白波黄巾据谷为寨，众十余万，劫掠河东、太原之间。",
+      "threat": 2,
+      "recruits": 60,
+      "payback": 0,
+      "special": {
+        "var": "prestige",
+        "gte": 45,
+        "text": "白波谷据险自重，须先有声望"
+      }
+    },
+    {
+      "id": "linzi",
+      "name": "临淄",
+      "type": "city",
+      "province": "青州",
+      "lon": 118.31,
+      "lat": 36.86,
+      "size": 2,
+      "desc": "青州治所，齐故都。工商繁盛，织造、冶铁、鱼盐之利甲于东方。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "salt",
+          "stock": 120,
+          "demand": 40
+        },
+        {
+          "item": "cloth",
+          "stock": 110,
+          "demand": 45
+        },
+        {
+          "item": "grain",
+          "stock": 80,
+          "demand": 70
+        }
+      ]
+    },
+    {
+      "id": "beihai",
+      "name": "北海",
+      "type": "city",
+      "province": "青州",
+      "lon": 119.1,
+      "lat": 36.7,
+      "size": 2,
+      "desc": "孔融为北海相，兴学校、举贤才。城中有讲经之堂。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "salt",
+          "stock": 120,
+          "demand": 40
+        },
+        {
+          "item": "cloth",
+          "stock": 110,
+          "demand": 45
+        },
+        {
+          "item": "grain",
+          "stock": 80,
+          "demand": 70
+        }
+      ]
+    },
+    {
+      "id": "puyang",
+      "name": "濮阳",
+      "type": "city",
+      "province": "兖州",
+      "lon": 115.03,
+      "lat": 35.76,
+      "size": 2,
+      "desc": "东郡治所，曹操为兖州牧后据此。大河横其北，为南北往来之枢。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "grain",
+          "stock": 130,
+          "demand": 60
+        },
+        {
+          "item": "cloth",
+          "stock": 70,
+          "demand": 55
+        },
+        {
+          "item": "salt",
+          "stock": 60,
+          "demand": 50
+        }
+      ]
+    },
+    {
+      "id": "chenliu",
+      "name": "陈留",
+      "type": "city",
+      "province": "兖州",
+      "lon": 114.4,
+      "lat": 34.75,
+      "size": 2,
+      "desc": "曹操散家财、合义兵起事之地。城中多豪杰，孝廉卫兹曾助其资财。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "grain",
+          "stock": 130,
+          "demand": 60
+        },
+        {
+          "item": "cloth",
+          "stock": 70,
+          "demand": 55
+        },
+        {
+          "item": "salt",
+          "stock": 60,
+          "demand": 50
+        }
+      ]
+    },
+    {
+      "id": "guandu",
+      "name": "官渡",
+      "type": "site",
+      "province": "兖州",
+      "lon": 114.05,
+      "lat": 34.72,
+      "size": 1,
+      "desc": "鸿沟水畔的渡口，日后曹操以少破众之地。此刻只是一片荒滩与土垒。",
+      "hidden": false,
+      "dug": false,
+      "loot": {
+        "kind": "logistics",
+        "text": "鸿沟漕运图"
+      }
+    },
+    {
+      "id": "xiapi",
+      "name": "下邳",
+      "type": "city",
+      "province": "徐州",
+      "lon": 117.96,
+      "lat": 34.32,
+      "size": 3,
+      "desc": "徐州重镇，泗水之滨。陶谦、刘备、吕布相继据之，城高池深，围之难下。",
+      "garrison": 70,
+      "owner": "han",
+      "products": [
+        {
+          "item": "grain",
+          "stock": 120,
+          "demand": 55
+        },
+        {
+          "item": "cloth",
+          "stock": 85,
+          "demand": 50
+        },
+        {
+          "item": "salt",
+          "stock": 70,
+          "demand": 45
+        }
+      ]
+    },
+    {
+      "id": "pengcheng",
+      "name": "彭城",
+      "type": "city",
+      "province": "徐州",
+      "lon": 117.18,
+      "lat": 34.26,
+      "size": 2,
+      "desc": "徐州州治。四战之地，无险可守，得之易，守之难。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "grain",
+          "stock": 120,
+          "demand": 55
+        },
+        {
+          "item": "cloth",
+          "stock": 85,
+          "demand": 50
+        },
+        {
+          "item": "salt",
+          "stock": 70,
+          "demand": 45
+        }
+      ]
+    },
+    {
+      "id": "mifu",
+      "name": "糜氏府邸",
+      "type": "manor",
+      "province": "徐州",
+      "lon": 118.75,
+      "lat": 34.45,
+      "size": 1,
+      "desc": "东海糜氏，祖产殷富，僮客万人，资产巨亿。糜竺、糜芳兄弟以资财助刘备。",
+      "support": 0,
+      "products": [
+        {
+          "item": "grain",
+          "stock": 48,
+          "demand": 22
+        },
+        {
+          "item": "cloth",
+          "stock": 34,
+          "demand": 20
+        }
+      ]
+    },
+    {
+      "id": "zhuge",
+      "name": "诸葛氏府邸",
+      "type": "manor",
+      "province": "徐州",
+      "lon": 118.3,
+      "lat": 35.12,
+      "size": 1,
+      "desc": "琅琊阳都诸葛氏。父诸葛珪早卒，兄弟寄食于叔。族中藏书甚富，子弟皆有名望。",
+      "support": 0,
+      "products": [
+        {
+          "item": "grain",
+          "stock": 48,
+          "demand": 22
+        },
+        {
+          "item": "cloth",
+          "stock": 34,
+          "demand": 20
+        }
+      ]
+    },
+    {
+      "id": "xu",
+      "name": "许",
+      "type": "city",
+      "province": "豫州",
+      "lon": 113.85,
+      "lat": 34.03,
+      "size": 3,
+      "desc": "颍川之野的小县。此刻平淡无奇，数年后献帝东迁，这里会成为许都。",
+      "garrison": 70,
+      "owner": "han",
+      "products": [
+        {
+          "item": "grain",
+          "stock": 140,
+          "demand": 65
+        },
+        {
+          "item": "cloth",
+          "stock": 80,
+          "demand": 50
+        },
+        {
+          "item": "iron",
+          "stock": 45,
+          "demand": 40
+        }
+      ]
+    },
+    {
+      "id": "runan",
+      "name": "汝南",
+      "type": "city",
+      "province": "豫州",
+      "lon": 114.5,
+      "lat": 32.99,
+      "size": 2,
+      "desc": "汝南袁氏四世三公，门生故吏遍天下。郡中士人极盛，月旦评之风由此起。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "grain",
+          "stock": 140,
+          "demand": 65
+        },
+        {
+          "item": "cloth",
+          "stock": 80,
+          "demand": 50
+        },
+        {
+          "item": "iron",
+          "stock": 45,
+          "demand": 40
+        }
+      ]
+    },
+    {
+      "id": "xunfu",
+      "name": "荀氏府邸",
+      "type": "manor",
+      "province": "豫州",
+      "lon": 113.18,
+      "lat": 34.34,
+      "size": 1,
+      "desc": "颍阴荀氏，累世经学。荀氏八龙之后，家藏典籍甚富，子弟多俊才。",
+      "support": 0,
+      "products": [
+        {
+          "item": "grain",
+          "stock": 56,
+          "demand": 26
+        },
+        {
+          "item": "cloth",
+          "stock": 32,
+          "demand": 20
+        }
+      ]
+    },
+    {
+      "id": "yuanshi",
+      "name": "袁氏府邸",
+      "type": "manor",
+      "province": "豫州",
+      "lon": 114.98,
+      "lat": 32.72,
+      "size": 1,
+      "desc": "汝南袁氏，四世四公，门生故吏遍布州郡。府中宾客盈门，一纸家书可动一郡之兵。",
+      "support": 0,
+      "products": [
+        {
+          "item": "grain",
+          "stock": 56,
+          "demand": 26
+        },
+        {
+          "item": "cloth",
+          "stock": 32,
+          "demand": 20
+        }
+      ]
+    },
+    {
+      "id": "luoyang",
+      "name": "洛阳",
+      "type": "city",
+      "province": "司隶",
+      "lon": 112.45,
+      "lat": 34.62,
+      "size": 3,
+      "desc": "京师。南宫北宫、太学、灵台、市肆，天下财货所聚。此刻尚是盛世余晖，六年后董卓一炬，尽为焦土。",
+      "garrison": 70,
+      "owner": "han",
+      "products": [
+        {
+          "item": "silk",
+          "stock": 60,
+          "demand": 80
+        },
+        {
+          "item": "grain",
+          "stock": 100,
+          "demand": 110
+        },
+        {
+          "item": "iron",
+          "stock": 55,
+          "demand": 50
+        }
+      ]
+    },
+    {
+      "id": "changan",
+      "name": "长安",
+      "type": "city",
+      "province": "司隶",
+      "lon": 108.94,
+      "lat": 34.34,
+      "size": 3,
+      "desc": "西京。未央、长乐二宫残存，关中沃野千里，潼关之西自成一域。",
+      "garrison": 70,
+      "owner": "han",
+      "products": [
+        {
+          "item": "silk",
+          "stock": 60,
+          "demand": 80
+        },
+        {
+          "item": "grain",
+          "stock": 100,
+          "demand": 110
+        },
+        {
+          "item": "iron",
+          "stock": 55,
+          "demand": 50
+        }
+      ]
+    },
+    {
+      "id": "xiangyang",
+      "name": "襄阳",
+      "type": "city",
+      "province": "荆州",
+      "lon": 112.14,
+      "lat": 32.04,
+      "size": 2,
+      "desc": "汉水之南，南船北马交汇。刘表据此，开立学官，博求儒术，一时为天下士人渊薮。城对岸即樊城。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "grain",
+          "stock": 160,
+          "demand": 55
+        },
+        {
+          "item": "wood",
+          "stock": 90,
+          "demand": 35
+        },
+        {
+          "item": "silk",
+          "stock": 50,
+          "demand": 60
+        }
+      ]
+    },
+    {
+      "id": "wan",
+      "name": "宛",
+      "type": "city",
+      "province": "荆州",
+      "lon": 112.53,
+      "lat": 33,
+      "size": 2,
+      "desc": "南阳郡治。光武帝故乡，帝乡多近臣，宗族豪强势力庞大。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "grain",
+          "stock": 160,
+          "demand": 55
+        },
+        {
+          "item": "wood",
+          "stock": 90,
+          "demand": 35
+        },
+        {
+          "item": "silk",
+          "stock": 50,
+          "demand": 60
+        }
+      ]
+    },
+    {
+      "id": "jiangling",
+      "name": "江陵",
+      "type": "city",
+      "province": "荆州",
+      "lon": 112.19,
+      "lat": 30.35,
+      "size": 2,
+      "desc": "南郡治所，长江中游的咽喉。得江陵者得荆州之半，粮秣器械皆聚于此。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "grain",
+          "stock": 160,
+          "demand": 55
+        },
+        {
+          "item": "wood",
+          "stock": 90,
+          "demand": 35
+        },
+        {
+          "item": "silk",
+          "stock": 50,
+          "demand": 60
+        }
+      ]
+    },
+    {
+      "id": "jiangxia",
+      "name": "江夏",
+      "type": "city",
+      "province": "荆州",
+      "lon": 114.6,
+      "lat": 30.4,
+      "size": 2,
+      "desc": "黄祖据此，扼江汉之会。下游即柴桑，上游即夏口，水战之地。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "grain",
+          "stock": 160,
+          "demand": 55
+        },
+        {
+          "item": "wood",
+          "stock": 90,
+          "demand": 35
+        },
+        {
+          "item": "silk",
+          "stock": 50,
+          "demand": 60
+        }
+      ]
+    },
+    {
+      "id": "changsha",
+      "name": "长沙",
+      "type": "city",
+      "province": "荆州",
+      "lon": 112.98,
+      "lat": 28.2,
+      "size": 2,
+      "desc": "长沙郡。孙坚曾为长沙太守，讨区星、平零桂，威名自此而起。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "grain",
+          "stock": 160,
+          "demand": 55
+        },
+        {
+          "item": "wood",
+          "stock": 90,
+          "demand": 35
+        },
+        {
+          "item": "silk",
+          "stock": 50,
+          "demand": 60
+        }
+      ]
+    },
+    {
+      "id": "longzhong",
+      "name": "隆中",
+      "type": "site",
+      "province": "荆州",
+      "lon": 111.85,
+      "lat": 31.88,
+      "size": 1,
+      "desc": "襄阳城西二十里，山不高而秀，水不深而清。有个躬耕的年轻人，自比管仲、乐毅。",
+      "hidden": true,
+      "unlockIf": {
+        "var": "prestige",
+        "gte": 40
+      },
+      "dug": false,
+      "loot": {
+        "kind": "formation",
+        "text": "隆中兵略"
+      }
+    },
+    {
+      "id": "chibi",
+      "name": "赤壁",
+      "type": "site",
+      "province": "荆州",
+      "lon": 113.9,
+      "lat": 29.72,
+      "size": 1,
+      "desc": "长江南岸的赭色石崖。此刻只是一处江边矶头，日后一场大火将在此烧尽八十万舟。",
+      "hidden": true,
+      "unlockIf": {
+        "var": "prestige",
+        "gte": 50
+      },
+      "dug": false,
+      "loot": {
+        "kind": "formation",
+        "text": "火攻残卷"
+      }
+    },
+    {
+      "id": "changban",
+      "name": "长坂",
+      "type": "site",
+      "province": "荆州",
+      "lon": 111.85,
+      "lat": 30.9,
+      "size": 1,
+      "desc": "当阳城外的长坂坡。丘陵起伏，林木蔽道，是伏兵与断后的好地形。",
+      "hidden": true,
+      "unlockIf": {
+        "var": "prestige",
+        "gte": 30
+      },
+      "dug": false,
+      "loot": {
+        "kind": "horse",
+        "text": "的卢马种"
+      }
+    },
+    {
+      "id": "shouchun",
+      "name": "寿春",
+      "type": "city",
+      "province": "扬州",
+      "lon": 116.79,
+      "lat": 32.58,
+      "size": 2,
+      "desc": "淮南重镇，袁术日后在此称帝。城郭坚固，粮道四通，淮上第一要冲。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "salt",
+          "stock": 140,
+          "demand": 45
+        },
+        {
+          "item": "silk",
+          "stock": 70,
+          "demand": 65
+        },
+        {
+          "item": "grain",
+          "stock": 130,
+          "demand": 50
+        }
+      ]
+    },
+    {
+      "id": "jianye",
+      "name": "建业",
+      "type": "city",
+      "province": "扬州",
+      "lon": 118.78,
+      "lat": 32.06,
+      "size": 2,
+      "desc": "秣陵。钟山龙盘，石头虎踞，诸葛亮日后评此为帝王之宅。此刻只是江边小县。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "salt",
+          "stock": 140,
+          "demand": 45
+        },
+        {
+          "item": "silk",
+          "stock": 70,
+          "demand": 65
+        },
+        {
+          "item": "grain",
+          "stock": 130,
+          "demand": 50
+        }
+      ]
+    },
+    {
+      "id": "wu",
+      "name": "吴城",
+      "type": "city",
+      "province": "扬州",
+      "lon": 120.62,
+      "lat": 31.3,
+      "size": 2,
+      "desc": "吴郡，春秋吴国故都。水网纵横，丝织、造船、贩盐之利冠于东南。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "salt",
+          "stock": 140,
+          "demand": 45
+        },
+        {
+          "item": "silk",
+          "stock": 70,
+          "demand": 65
+        },
+        {
+          "item": "grain",
+          "stock": 130,
+          "demand": 50
+        }
+      ]
+    },
+    {
+      "id": "kuaiji",
+      "name": "会稽",
+      "type": "city",
+      "province": "扬州",
+      "lon": 120.58,
+      "lat": 30,
+      "size": 2,
+      "desc": "会稽郡，山阴城。王朗据之，境内多山越，赋税难征。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "salt",
+          "stock": 140,
+          "demand": 45
+        },
+        {
+          "item": "silk",
+          "stock": 70,
+          "demand": 65
+        },
+        {
+          "item": "grain",
+          "stock": 130,
+          "demand": 50
+        }
+      ]
+    },
+    {
+      "id": "yuzhang",
+      "name": "豫章",
+      "type": "city",
+      "province": "扬州",
+      "lon": 115.89,
+      "lat": 28.68,
+      "size": 2,
+      "desc": "豫章郡，南昌城。地广人稀，宗族林立，所谓\"豫章故郡\"即此。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "salt",
+          "stock": 140,
+          "demand": 45
+        },
+        {
+          "item": "silk",
+          "stock": 70,
+          "demand": 65
+        },
+        {
+          "item": "grain",
+          "stock": 130,
+          "demand": 50
+        }
+      ]
+    },
+    {
+      "id": "chaohu",
+      "name": "巢湖水寨",
+      "type": "fort",
+      "province": "扬州",
+      "lon": 117.55,
+      "lat": 31.55,
+      "size": 1,
+      "desc": "巢湖中的水寨，湖汊交错，芦苇连天。水贼、溃兵、走私盐贩皆以此为巢。",
+      "threat": 2,
+      "recruits": 60,
+      "payback": 0,
+      "special": {
+        "var": "gold",
+        "gte": 200,
+        "text": "巢湖水寨倚水为生，须以厚利动之"
+      }
+    },
+    {
+      "id": "chengdu",
+      "name": "成都",
+      "type": "city",
+      "province": "益州",
+      "lon": 104.07,
+      "lat": 30.67,
+      "size": 3,
+      "desc": "益州治所，天府之国。沃野千里，水旱从人，不知饥馑。织锦、盐铁、漆器甲于天下。",
+      "garrison": 70,
+      "owner": "han",
+      "products": [
+        {
+          "item": "silk",
+          "stock": 90,
+          "demand": 70
+        },
+        {
+          "item": "iron",
+          "stock": 60,
+          "demand": 45
+        },
+        {
+          "item": "grain",
+          "stock": 120,
+          "demand": 50
+        }
+      ]
+    },
+    {
+      "id": "hanzhong",
+      "name": "汉中",
+      "type": "city",
+      "province": "益州",
+      "lon": 107.03,
+      "lat": 33.07,
+      "size": 2,
+      "desc": "南郑城，四塞之地。张鲁以五斗米道治此，政教合一，民夷便乐之。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "silk",
+          "stock": 90,
+          "demand": 70
+        },
+        {
+          "item": "iron",
+          "stock": 60,
+          "demand": 45
+        },
+        {
+          "item": "grain",
+          "stock": 120,
+          "demand": 50
+        }
+      ]
+    },
+    {
+      "id": "jiangzhou",
+      "name": "江州",
+      "type": "city",
+      "province": "益州",
+      "lon": 106.55,
+      "lat": 29.56,
+      "size": 2,
+      "desc": "巴郡治所，嘉陵江入长江处。山城层叠，码头林立，蜀中货物东出必经。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "silk",
+          "stock": 90,
+          "demand": 70
+        },
+        {
+          "item": "iron",
+          "stock": 60,
+          "demand": 45
+        },
+        {
+          "item": "grain",
+          "stock": 120,
+          "demand": 50
+        }
+      ]
+    },
+    {
+      "id": "wuwei",
+      "name": "武威",
+      "type": "city",
+      "province": "凉州",
+      "lon": 102.63,
+      "lat": 37.93,
+      "size": 2,
+      "desc": "凉州刺史治所，姑臧城。丝路商队在此歇脚，胡汉杂处，马驼成群。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "horse",
+          "stock": 70,
+          "demand": 30
+        },
+        {
+          "item": "fur",
+          "stock": 60,
+          "demand": 25
+        },
+        {
+          "item": "iron",
+          "stock": 40,
+          "demand": 35
+        }
+      ]
+    },
+    {
+      "id": "jincheng",
+      "name": "金城",
+      "type": "city",
+      "province": "凉州",
+      "lon": 103.78,
+      "lat": 36.06,
+      "size": 2,
+      "desc": "金城郡，黄河穿城而过。边章、韩遂日后在此举兵，凉州之乱由是而起。",
+      "garrison": 50,
+      "owner": "han",
+      "products": [
+        {
+          "item": "horse",
+          "stock": 70,
+          "demand": 30
+        },
+        {
+          "item": "fur",
+          "stock": 60,
+          "demand": 25
+        },
+        {
+          "item": "iron",
+          "stock": 40,
+          "demand": 35
+        }
+      ]
+    },
+    {
+      "id": "jieting",
+      "name": "街亭",
+      "type": "site",
+      "province": "凉州",
+      "lon": 105.85,
+      "lat": 35.03,
+      "size": 1,
+      "desc": "陇山道上的小亭，两旁山势夹峙，道口开阔。守之则陇右安，弃之则关中危。",
+      "hidden": true,
+      "unlockIf": {
+        "var": "prestige",
+        "gte": 45
+      },
+      "dug": false,
+      "loot": {
+        "kind": "iron",
+        "text": "陇右铁矿石"
+      }
+    }
+  ],
+  "roads": [
+    {
+      "a": "zhuojun",
+      "b": "ji",
+      "road": "road",
+      "li": 120
+    },
+    {
+      "a": "zhuojun",
+      "b": "lousang",
+      "road": "trail",
+      "li": 50
+    },
+    {
+      "a": "zhuojun",
+      "b": "shanggu",
+      "road": "trail",
+      "li": 220
+    },
+    {
+      "a": "zhuojun",
+      "b": "zhongshan",
+      "road": "road",
+      "li": 270
+    },
+    {
+      "a": "zhuojun",
+      "b": "hejian",
+      "road": "trail",
+      "li": 270
+    },
+    {
+      "a": "ji",
+      "b": "yuyang",
+      "road": "road",
+      "li": 130
+    },
+    {
+      "a": "ji",
+      "b": "youbeiping",
+      "road": "road",
+      "li": 270
+    },
+    {
+      "a": "youbeiping",
+      "b": "liaoxi",
+      "road": "trail",
+      "li": 520
+    },
+    {
+      "a": "liaoxi",
+      "b": "liaodong",
+      "road": "trail",
+      "li": 460
+    },
+    {
+      "a": "shanggu",
+      "b": "daijun",
+      "road": "trail",
+      "li": 200
+    },
+    {
+      "a": "hejian",
+      "b": "bohai",
+      "road": "trail",
+      "li": 110
+    },
+    {
+      "a": "zhongshan",
+      "b": "changshan",
+      "road": "road",
+      "li": 110
+    },
+    {
+      "a": "zhongshan",
+      "b": "hejian",
+      "road": "trail",
+      "li": 210
+    },
+    {
+      "a": "changshan",
+      "b": "jinyang",
+      "road": "road",
+      "li": 360
+    },
+    {
+      "a": "changshan",
+      "b": "handan",
+      "road": "road",
+      "li": 340
+    },
+    {
+      "a": "handan",
+      "b": "ye",
+      "road": "road",
+      "li": 70
+    },
+    {
+      "a": "ye",
+      "b": "julu",
+      "road": "road",
+      "li": 180
+    },
+    {
+      "a": "ye",
+      "b": "pingyuan",
+      "road": "road",
+      "li": 370
+    },
+    {
+      "a": "julu",
+      "b": "guangzong",
+      "road": "trail",
+      "li": 50
+    },
+    {
+      "a": "julu",
+      "b": "jieqiao",
+      "road": "trail",
+      "li": 70
+    },
+    {
+      "a": "jieqiao",
+      "b": "pingyuan",
+      "road": "trail",
+      "li": 200
+    },
+    {
+      "a": "pingyuan",
+      "b": "bohai",
+      "road": "road",
+      "li": 200
+    },
+    {
+      "a": "pingyuan",
+      "b": "puyang",
+      "road": "road",
+      "li": 400
+    },
+    {
+      "a": "pingyuan",
+      "b": "linzi",
+      "road": "road",
+      "li": 340
+    },
+    {
+      "a": "heishan",
+      "b": "ye",
+      "road": "trail",
+      "li": 90
+    },
+    {
+      "a": "heishan",
+      "b": "julu",
+      "road": "trail",
+      "li": 180
+    },
+    {
+      "a": "jinyang",
+      "b": "handan",
+      "road": "road",
+      "li": 440
+    },
+    {
+      "a": "jinyang",
+      "b": "baibo",
+      "road": "trail",
+      "li": 480
+    },
+    {
+      "a": "baibo",
+      "b": "luoyang",
+      "road": "trail",
+      "li": 330
+    },
+    {
+      "a": "linzi",
+      "b": "beihai",
+      "road": "road",
+      "li": 150
+    },
+    {
+      "a": "pingyuan",
+      "b": "xiapi",
+      "road": "trail",
+      "li": 690
+    },
+    {
+      "a": "puyang",
+      "b": "chenliu",
+      "road": "road",
+      "li": 250
+    },
+    {
+      "a": "puyang",
+      "b": "pengcheng",
+      "road": "trail",
+      "li": 510
+    },
+    {
+      "a": "chenliu",
+      "b": "luoyang",
+      "road": "road",
+      "li": 360
+    },
+    {
+      "a": "chenliu",
+      "b": "xu",
+      "road": "road",
+      "li": 190
+    },
+    {
+      "a": "chenliu",
+      "b": "guandu",
+      "road": "trail",
+      "li": 60
+    },
+    {
+      "a": "chenliu",
+      "b": "pengcheng",
+      "road": "trail",
+      "li": 520
+    },
+    {
+      "a": "guandu",
+      "b": "xu",
+      "road": "trail",
+      "li": 160
+    },
+    {
+      "a": "guandu",
+      "b": "luoyang",
+      "road": "trail",
+      "li": 290
+    },
+    {
+      "a": "chenliu",
+      "b": "ye",
+      "road": "trail",
+      "li": 350
+    },
+    {
+      "a": "pengcheng",
+      "b": "xiapi",
+      "road": "road",
+      "li": 140
+    },
+    {
+      "a": "jianye",
+      "b": "xiapi",
+      "road": "water",
+      "li": 530
+    },
+    {
+      "a": "xiapi",
+      "b": "mifu",
+      "road": "trail",
+      "li": 150
+    },
+    {
+      "a": "pengcheng",
+      "b": "xu",
+      "road": "road",
+      "li": 620
+    },
+    {
+      "a": "xu",
+      "b": "runan",
+      "road": "road",
+      "li": 260
+    },
+    {
+      "a": "xu",
+      "b": "luoyang",
+      "road": "road",
+      "li": 290
+    },
+    {
+      "a": "xu",
+      "b": "wan",
+      "road": "trail",
+      "li": 340
+    },
+    {
+      "a": "xu",
+      "b": "xunfu",
+      "road": "trail",
+      "li": 140
+    },
+    {
+      "a": "xunfu",
+      "b": "luoyang",
+      "road": "trail",
+      "li": 150
+    },
+    {
+      "a": "runan",
+      "b": "shouchun",
+      "road": "road",
+      "li": 440
+    },
+    {
+      "a": "pengcheng",
+      "b": "runan",
+      "road": "trail",
+      "li": 570
+    },
+    {
+      "a": "luoyang",
+      "b": "changan",
+      "road": "road",
+      "li": 650
+    },
+    {
+      "a": "changan",
+      "b": "jincheng",
+      "road": "road",
+      "li": 1010
+    },
+    {
+      "a": "changan",
+      "b": "hanzhong",
+      "road": "plank",
+      "li": 450
+    },
+    {
+      "a": "wan",
+      "b": "xiangyang",
+      "road": "road",
+      "li": 230
+    },
+    {
+      "a": "wan",
+      "b": "luoyang",
+      "road": "trail",
+      "li": 360
+    },
+    {
+      "a": "xiangyang",
+      "b": "jiangling",
+      "road": "road",
+      "li": 380
+    },
+    {
+      "a": "xiangyang",
+      "b": "longzhong",
+      "road": "trail",
+      "li": 70
+    },
+    {
+      "a": "jiangling",
+      "b": "changban",
+      "road": "trail",
+      "li": 140
+    },
+    {
+      "a": "changsha",
+      "b": "jiangling",
+      "road": "water",
+      "li": 500
+    },
+    {
+      "a": "jiangling",
+      "b": "jiangxia",
+      "road": "water",
+      "li": 460
+    },
+    {
+      "a": "jiangling",
+      "b": "chibi",
+      "road": "water",
+      "li": 360
+    },
+    {
+      "a": "chibi",
+      "b": "jiangxia",
+      "road": "water",
+      "li": 200
+    },
+    {
+      "a": "jiangxia",
+      "b": "yuzhang",
+      "road": "water",
+      "li": 460
+    },
+    {
+      "a": "changsha",
+      "b": "yuzhang",
+      "road": "trail",
+      "li": 580
+    },
+    {
+      "a": "shouchun",
+      "b": "xiapi",
+      "road": "road",
+      "li": 440
+    },
+    {
+      "a": "shouchun",
+      "b": "jianye",
+      "road": "road",
+      "li": 390
+    },
+    {
+      "a": "shouchun",
+      "b": "yuzhang",
+      "road": "water",
+      "li": 880
+    },
+    {
+      "a": "jianye",
+      "b": "wu",
+      "road": "road",
+      "li": 390
+    },
+    {
+      "a": "wu",
+      "b": "kuaiji",
+      "road": "road",
+      "li": 290
+    },
+    {
+      "a": "chaohu",
+      "b": "shouchun",
+      "road": "water",
+      "li": 270
+    },
+    {
+      "a": "chaohu",
+      "b": "jianye",
+      "road": "water",
+      "li": 260
+    },
+    {
+      "a": "hanzhong",
+      "b": "chengdu",
+      "road": "trail",
+      "li": 770
+    },
+    {
+      "a": "chengdu",
+      "b": "jiangzhou",
+      "road": "road",
+      "li": 540
+    },
+    {
+      "a": "jiangzhou",
+      "b": "hanzhong",
+      "road": "trail",
+      "li": 790
+    },
+    {
+      "a": "jiangzhou",
+      "b": "jiangling",
+      "road": "water",
+      "li": 1100
+    },
+    {
+      "a": "jincheng",
+      "b": "hanzhong",
+      "road": "plank",
+      "li": 890
+    },
+    {
+      "a": "jincheng",
+      "b": "jieting",
+      "road": "trail",
+      "li": 440
+    },
+    {
+      "a": "jieting",
+      "b": "changan",
+      "road": "trail",
+      "li": 590
+    },
+    {
+      "a": "jincheng",
+      "b": "wuwei",
+      "road": "road",
+      "li": 460
+    },
+    {
+      "a": "zhuge",
+      "b": "xiapi",
+      "road": "trail",
+      "li": 190
+    },
+    {
+      "a": "yuanshi",
+      "b": "runan",
+      "road": "trail",
+      "li": 110
+    }
+  ]
+}

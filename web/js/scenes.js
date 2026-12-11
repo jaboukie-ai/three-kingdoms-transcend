@@ -1,15 +1,13 @@
 /* ==========================================================================
- * 场景美术：支持两种模式
- * 1. 背景图模式（优先）：从 web/assets/backgrounds/<locationId>/background.png 加载
- *    - 基准大图 1920x1080，通过 CSS object-fit: cover 自适应三端
- *    - 电脑横屏 1920x1080、平板横屏 1366x768、手机竖屏 1080x1920
- * 2. SVG 程序化生成模式（回退）：原有的 SVG 水墨剪影方案
+ * 场景美术：照片底 + 程序化替代画
+ * 1. 照片底（优先）：assets/backgrounds/<dir>/<phone|tablet|desktop>.<webp|png>
+ *    - 三端裁切规格与街景招牌共用 assets.js 的同一份配置；
+ *    - 一次只取当前视口适用的那一档，别的尺寸缺不缺不影响本幕。
+ * 2. SVG 程序化替代画：立等可用的底，图片没到（或没有图）时就是它。
  * ========================================================================== */
 (function (root) {
   'use strict';
   const SG = (root.SG = root.SG || {});
-  // 地点 ID -> 背景图目录名，由内容包 locations[].backgroundImage 注入。
-  const backgroundDirs = new Map();
 
   function mulberry32(seed) {
     let a = seed >>> 0;
@@ -478,19 +476,8 @@
     },
   };
 
-  // 背景图基础路径（由 build-web-content.mjs 复制而来）
-  const BG_BASE = 'assets/backgrounds/';
-
-  function hasBackgroundImage(locationId) {
-    // 运行时检查：尝试 fetch HEAD 或直接尝试加载 img
-    // 这里用简单的约定：如果 locations.json 里有 backgroundImage，就认为有图
-    // 实际加载由 show() 里的 onerror 回退处理
-    return true; // 乐观假设有图，onerror 时回退 SVG
-  }
-
-  function bgImageUrl(locationId) {
-    return `${BG_BASE}${locationId}/background.png`;
-  }
+  // ---------- 画片装配 ----------
+  // 背景命名与三端裁切规格都在 assets.js（与街景招牌共用同一份配置）。
 
   function artFor(locationId) {
     const spec = SCENES[locationId] || SCENES.zhuo_road;
@@ -532,100 +519,134 @@
     specFor: artFor,
     /** 注入内容包：locations[].backgroundImage 决定背景图目录，缺省回退到地点 ID。 */
     configure(pack) {
-      backgroundDirs.clear();
-      for (const loc of (pack && pack.locations && pack.locations.values()) || []) {
-        if (loc && loc.id && loc.backgroundImage) backgroundDirs.set(loc.id, String(loc.backgroundImage));
-      }
-      // configure 后下一幕必须重新探测，不能沿用旧的 currentId。
+      if (SG.Assets) SG.Assets.configure(pack);
+      // configure 后下一幕必须重新判定，不能沿用旧的 currentId。
       this.currentId = null;
     },
     init(container) {
       this.container = container;
       this.currentId = null;
       this.layer = null;
+      this.gen = 0;
+      this.variant = null;
+      this._timers = new Set();
+      this._boundResize = false;
+      if (!this._boundResize) {
+        this._boundResize = true;
+        let raf = 0;
+        const onResize = () => {
+          if (raf) return;
+          raf = requestAnimationFrame(() => {
+            raf = 0;
+            this.refreshVariant();
+          });
+        };
+        window.addEventListener('resize', onResize);
+        window.addEventListener('orientationchange', onResize);
+      }
     },
-    /** 切换场景；优先加载背景图，失败回退 SVG。 */
+    /** 记账的定时器：切场景 / 读档 / 回标题时能一次清干净。 */
+    later(fn, ms) {
+      const t = setTimeout(() => {
+        this._timers.delete(t);
+        fn();
+      }, ms);
+      this._timers.add(t);
+      return t;
+    },
+    /**
+     * 作废所有在途图片请求与延时清理：
+     * 旧请求晚到不得覆盖新场景，旧场景的淡出也不能踩到新层。
+     */
+    cancel() {
+      this.gen += 1;
+      for (const t of this._timers) clearTimeout(t);
+      this._timers.clear();
+      return this.gen;
+    },
+    /** 视口档位变了（旋转 / 改窗口）：只有真换档才重取，同档不打扰。 */
+    refreshVariant() {
+      if (!this.currentId || !this.layer) return false;
+      const next = SG.Assets ? SG.Assets.currentVariant().name : null;
+      if (!next || next === this.variant) return false;
+      this.show(this.currentId, { force: true });
+      return true;
+    },
+    /**
+     * 切换场景。
+     * 只请求当前视口适用的那一档背景；先立替代画（程序化 SVG），
+     * 图到了、而且这一层还是当前场景，才换上照片底。
+     */
     show(locationId, opts) {
       if (!this.container) return;
       const spec = artFor(locationId);
-      if (this.currentId === locationId && this.layer) return spec;
+      const force = !!(opts && opts.force);
+      if (this.currentId === locationId && this.layer && !force) return spec;
 
+      const token = this.cancel(); // 旧场景的在途请求到此作废
       const layer = document.createElement('div');
       layer.className = 'scene-layer';
       layer.style.setProperty('--sky-top', spec.sky[0]);
       layer.style.setProperty('--sky-bottom', spec.sky[1]);
 
-      // 先探测三端实际会用的全部变体：任一缺图就整体回退 SVG，
-      // 避免只有桌面图时手机端 <source> 指向失败的 phone.png。
-      const bgName = backgroundDirs.get(locationId) || locationId;
-      const bgDir = `${BG_BASE}${bgName}/`;
-      const variants = ['phone', 'tablet', 'desktop'].map((name) => `${bgDir}${name}.png`);
       const particlesHtml = `<div class="scene-particles">${makeParticles(spec.particles)}</div>`;
-
-      const pictureHtml =
-        `<picture class="scene-picture">` +
-        `<source media="(max-aspect-ratio: 4/5)" srcset="${bgDir}phone.png">` +
-        `<source media="(max-width: 1024px)" srcset="${bgDir}tablet.png">` +
-        `<img class="scene-bg-image" src="${bgDir}desktop.png" alt="" aria-hidden="true" focusable="false">` +
-        `</picture>`;
-
-      const showSvg = () => {
+      const paintSvg = () => {
+        if (token !== this.gen) return;
         layer.innerHTML = `${buildSvg(spec)}${particlesHtml}`;
+        layer.classList.remove('has-photo');
       };
-      // 探测期间先铺 SVG，既不留空白，也保证缺图时天然就是回退结果。
-      showSvg();
-
-      let remaining = variants.length;
-      let failed = false;
-      let settled = false;
-      let timer = 0;
-
-      const showPicture = () => {
-        if (settled || failed || remaining > 0) return;
-        settled = true;
-        clearTimeout(timer);
-        layer.innerHTML = `${pictureHtml}${particlesHtml}`;
+      const paintPhoto = (img) => {
+        if (token !== this.gen) return; // 晚到的旧图：丢弃
+        const wrap = document.createElement('div');
+        wrap.className = 'scene-picture';
+        img.className = 'scene-bg-image';
+        img.alt = '';
+        img.setAttribute('aria-hidden', 'true');
+        wrap.appendChild(img);
+        layer.innerHTML = '';
+        layer.appendChild(wrap);
+        layer.insertAdjacentHTML('beforeend', particlesHtml);
+        layer.classList.add('has-photo');
       };
 
-      variants.forEach((src) => {
-        let done = false;
-        const finish = (ok) => {
-          if (done || settled) return;
-          done = true;
-          if (!ok) {
-            failed = true;
-            settled = true; // 保持已铺好的 SVG，不再替换
-            clearTimeout(timer);
-            return;
-          }
-          remaining--;
-          showPicture();
-        };
-        const probe = new Image();
-        probe.onload = () => finish(true);
-        probe.onerror = () => finish(false);
-        probe.src = src;
-        // 缓存命中时 onload 可能不同步触发
-        if (probe.complete) finish(probe.naturalWidth > 0);
-      });
+      // 替代画先立起来：不留空白，也不等图。
+      paintSvg();
 
-      // 探测超时同样保持 SVG；晚到的图片不得覆盖已经切换的新场景。
-      timer = setTimeout(() => {
-        if (!settled) settled = true;
-      }, 1500);
+      const variant = SG.Assets ? SG.Assets.currentVariant() : { name: 'desktop' };
+      this.variant = variant.name;
+      if (SG.Assets) {
+        const primary = SG.Assets.backgroundPath(locationId, variant.name);
+        SG.Assets.load(primary)
+          .then(paintPhoto)
+          .catch(() => {
+            // 只有“这一档”缺图才退回 PNG 同档；其它尺寸缺不缺与本场景无关，
+            // 更不该因为别的尺寸缺失而退回替代画。
+            const fallback = SG.Assets.backgroundPath(locationId, variant.name, 'png');
+            if (fallback === primary) return null;
+            return SG.Assets.load(fallback).then(paintPhoto);
+          })
+          .catch(() => {
+            /* 两种格式都没有：保持替代画，不阻挡剧情 */
+          });
+      }
 
       this.container.appendChild(layer);
       // 强制一帧后再加 active，保证过渡生效
       void layer.offsetWidth;
       layer.classList.add('is-active');
       const old = this.layer;
-      if (old) {
+      if (old && old !== layer) {
         old.classList.remove('is-active');
-        setTimeout(() => old.remove(), 700);
+        this.later(() => old.remove(), 700);
       }
       this.layer = layer;
       this.currentId = locationId;
       return spec;
+    },
+    /** 下一幕是否需要先取图（内容侧给出下一个节点的地点，UI 在空闲时预取）。 */
+    prefetch(locationId) {
+      if (!SG.Assets || !locationId || locationId === this.currentId) return;
+      SG.Assets.prefetch(SG.Assets.backgroundPath(locationId, SG.Assets.currentVariant().name));
     },
     get currentName() {
       return (this.currentId && (SCENES[this.currentId] || {}).name) || '';

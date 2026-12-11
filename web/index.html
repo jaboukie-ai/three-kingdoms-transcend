@@ -37,6 +37,7 @@
       <button class="menu-item" type="button" data-action="stats" role="menuitem"><span class="menu-item__seal">人</span><span class="menu-item__label">人物</span><span class="menu-item__en">Status</span></button>
       <button class="menu-item" type="button" data-action="journal" role="menuitem"><span class="menu-item__seal">志</span><span class="menu-item__label">旅程日志</span><span class="menu-item__en">Journal</span></button>
       <button class="menu-item" type="button" data-action="sound" role="menuitem"><span class="menu-item__seal">声</span><span class="menu-item__label">音效</span><span class="menu-item__en" id="sound-state">开</span></button>
+      <button class="menu-item" type="button" data-action="worldmap" role="menuitem"><span class="menu-item__seal">图</span><span class="menu-item__label">大地图</span><span class="menu-item__en">Map</span></button>
       <div class="menu-divider" role="separator"></div>
       <button class="menu-item" type="button" data-action="title" role="menuitem"><span class="menu-item__seal">返</span><span class="menu-item__label">返回标题</span><span class="menu-item__en">Title</span></button>
     </div>
@@ -161,12 +162,24 @@
         <div id="ending-text" class="ending-text"></div>
         <p id="ending-more" class="ending-more" hidden>正文较长 · 在正文区向下滑动看完</p>
         <div class="ending-actions">
-          <button id="ending-restart" class="btn btn--primary" type="button">再走一遭</button>
+          <button id="ending-worldmap" class="btn btn--primary" type="button">进入天下</button>
+          <button id="ending-restart" class="btn" type="button">再走一遭</button>
           <button id="ending-load" class="btn" type="button">读取存档</button>
           <button id="ending-title-btn" class="btn btn--ghost" type="button">返回标题</button>
         </div>
         <p class="ending-note">《三国穿越录》· 序章 · 涿郡三日</p>
       </div>
+    </div>
+
+    <!-- 大地图 -->
+    <div id="worldmap" class="worldmap" hidden role="dialog" aria-label="天下大地图">
+      <div class="map-statusbar">
+        <span id="map-stat-hp"></span><span id="map-stat-prestige"></span><span id="map-stat-infamy"></span><span id="map-stat-troops"></span><span id="map-stat-prov"></span><span id="map-stat-gold"></span><span id="map-stat-time"></span>
+        <button id="map-close" class="btn btn--small btn--ghost" type="button">关闭地图</button>
+      </div>
+      <div class="map-stage"><canvas id="map-canvas"></canvas></div>
+      <div id="map-market" class="map-market panel" hidden></div>
+      <div id="map-node-card" class="map-node panel"></div>
     </div>
 
     <!-- 确认 -->
@@ -183,13 +196,18 @@
     <div id="fatal" class="fatal" hidden></div>
   </div>
 
-  <script src="data/sanguo.js?v=12" defer></script>
-  <script src="js/core.js?v=12" defer></script>
-  <script src="js/save.js?v=10" defer></script>
-  <script src="js/scenes.js?v=11" defer></script>
-  <script src="js/entrances.js?v=3" defer></script>
+  <script src="data/sanguo.js?v=15" defer></script>
+  <script src="js/core.js?v=15" defer></script>
+  <script src="js/save.js?v=13" defer></script>
+  <script src="js/assets.js?v=2" defer></script>
+  <script src="js/scenes.js?v=13" defer></script>
+  <script src="js/entrances.js?v=5" defer></script>
   <script src="js/audio.js" defer></script>
-  <script src="js/effects.js?v=9" defer></script>
-  <script src="js/ui.js?v=19" defer></script>
+  <script src="js/effects.js?v=11" defer></script>
+  <script src="js/stage.js?v=1" defer></script>
+  <script src="js/session.js?v=1" defer></script>
+  <script src="js/worldmap-loader.js?v=2" defer></script>
+  <script src="js/mapview.js?v=1" defer></script>
+  <script src="js/ui.js?v=22" defer></script>
 </body>
 </html>
