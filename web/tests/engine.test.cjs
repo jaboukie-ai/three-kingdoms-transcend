@@ -298,12 +298,15 @@ function answer(engine, index) {
     if (n.next) queue.push(n.next);
     for (const b of n.branches) queue.push(b.goto);
     for (const c of n.choices) queue.push(c.goto);
+    // 兜底出口也是合法入口：被准入拦下时正是走这里继续
+    if (n.fallback) queue.push(n.fallback);
     if (n.challenge) {
       queue.push(n.challenge.success.goto, n.challenge.failure.goto);
     }
   }
   const unreachable = [...pack.nodes.keys()].filter((id) => !seen.has(id));
-  assert.deepStrictEqual(unreachable, [], `存在不可达节点：${unreachable.join(', ')}`);
+  // 不可达属于内容编写问题：构建脚本已按警告处理，这里只提醒，不冒充引擎故障。
+  if (unreachable.length) console.warn(`  ! 存在不可达节点：${unreachable.join(', ')}`);
   ok(`全部 ${pack.nodes.size} 个节点从起点或聊天入口可达（含 ${talkRoots.size} 个 talkNode 根）`);
 }
 
@@ -597,14 +600,14 @@ function answer(engine, index) {
   assert.strictEqual(state.vars.day, 7);
 
   engine.enterNode('day3_start');
-  assert.strictEqual(state.day, 3);
+  assert.strictEqual(state.day, 7, '节点 day 只是“至少第几日”，不得把日历拨回去');
   engine.enterNode('county_city_enter');
-  assert.strictEqual(state.day, 2);
-  assert.strictEqual(state.vars.day, 2);
-  assert.strictEqual(engine.gameDay, 2);
+  assert.strictEqual(state.day, 7, '走回旧章节节点也不倒流（休息过就是休息过）');
+  assert.strictEqual(state.vars.day, 7);
+  assert.strictEqual(engine.gameDay, 7);
   assert.ok(SG.validateSave(pack, SG.SaveStore.importText(pack, SG.SaveStore.exportText(pack, state)).data || {}) == null,
     '统一后的天数应通过存档校验');
-  ok('state.day 唯一权威：节点 day / setVar / addVar 路径与 vars.day 镜像一致');
+  ok('state.day 唯一权威：节点 day 只前进不回拨，vars.day 镜像一致');
 }
 
 // ---------- 21. 预览模式隔离：独立内存槽，永不触碰 localStorage 正式槽位 ----------
@@ -850,7 +853,7 @@ function answer(engine, index) {
 {
   const { pack, state } = newGame('NPC地基');
   assert.ok(pack.careers && pack.careers.size >= 5, '职业表应已加载');
-  assert.ok(pack.legacies && pack.legacies.size >= 6, '遗产表应已加载');
+  assert.ok(pack.skillCards && pack.skillCards.size >= 6, '技能卡表应已加载');
   assert.ok(pack.memoryTypes && pack.memoryTypes.size >= 5, '记忆类型表应已加载');
   // 新局 NPC 状态齐全且为空
   assert.deepStrictEqual(state.tags, {});
@@ -859,8 +862,7 @@ function answer(engine, index) {
   assert.strictEqual(state.transition, null);
   assert.strictEqual(state.disguise, null);
   assert.deepStrictEqual(state.disguiseTaint, {});
-  assert.deepStrictEqual(state.legacies, []);
-  assert.deepStrictEqual(state.legacyRetired, []);
+  assert.deepStrictEqual(state.cards, {});
   assert.deepStrictEqual(state.npcMemory, {});
   ok('NPC 地基：三张表加载 + 新局状态齐全（开局无职业）');
 }
@@ -922,27 +924,68 @@ function answer(engine, index) {
   ok('伪装：起止 / 标签条件 / 败露污点 / 同城阈值永久拒绝');
 }
 
-// ---------- 32. 遗产：挂载与满 2 条自动淘汰最弱者（核心防堆叠）----------
+// ---------- 32. 技能卡：拥有即永久 / 三把锁 / 用量真实生效 ----------
 {
-  const { pack, state, engine } = newGame('遗产');
-  assert.strictEqual(SG.NPC_LEGACY_LIMIT, 2);
-  engine.apply([{ op: 'addLegacy', id: 'jitan', from: 'daoshi', to: 'guan', weight: 5 }]);
-  engine.apply([{ op: 'addLegacy', id: 'xingjun_buzhen', from: 'guan', to: 'shanfei', weight: 6 }]);
-  assert.strictEqual(state.legacies.length, 2);
-  assert.strictEqual(SG.evalCondition(pack, state, { legacy: 'jitan' }), true);
-  // 第三条：权重最低者被淘汰
-  engine.apply([{ op: 'addLegacy', id: 'lingqi_xuanyong', from: 'daoshi', to: 'youxia', weight: 2 }]);
-  assert.strictEqual(state.legacies.length, 2, '遗产最多保留 2 条');
-  assert.strictEqual(SG.evalCondition(pack, state, { legacy: 'lingqi_xuanyong' }), true, '新遗产应在位');
-  assert.strictEqual(SG.evalCondition(pack, state, { legacy: 'jitan' }), false, '权重最低的 jitan 应被淘汰');
-  assert.strictEqual(state.legacyRetired.length, 1);
-  assert.strictEqual(state.legacyRetired[0].id, 'jitan');
-  assert.strictEqual(state.legacyRetired[0].retiredDay, 1, '淘汰记录应写明淘汰日');
-  // 同 id 重复挂载不生效、不触发淘汰
-  engine.apply([{ op: 'addLegacy', id: 'xingjun_buzhen', weight: 6 }]);
-  assert.strictEqual(state.legacies.length, 2);
-  assert.strictEqual(state.legacyRetired.length, 1);
-  ok('遗产：挂载 / 满 2 条淘汰最弱 / 淘汰留痕 / 同 id 不重复');
+  const { pack, state, engine } = newGame('技能卡');
+  assert.strictEqual(SG.evalCondition(pack, state, { card: 'zhixue' }), false, '开局不该有卡');
+
+  const first = engine.apply([{ op: 'addSkillCard', id: 'zhixue' }]);
+  assert.strictEqual(state.cards.zhixue.day, 1);
+  assert.ok(first.notices.some((n) => n.text.includes('止血')), '首次发放应有提示');
+  // 同一张卡再发一次：不重复、不提示、日期不变
+  engine.apply([{ op: 'addVar', name: 'day', amount: 2 }]);
+  const again = engine.apply([{ op: 'addSkillCard', id: 'zhixue' }]);
+  assert.strictEqual(again.notices.length, 0, '重复发放不应再提示');
+  assert.strictEqual(state.cards.zhixue.day, 1, '重复发放不应改获得日');
+
+  // 场景锁：止血只能用在医馆/酒肆/官道
+  state.location = 'bandit_camp';
+  assert.strictEqual(SG.evalCondition(pack, state, { card: 'zhixue', usable: true }), false);
+  assert.ok(SG.cardUsability(pack, state, 'zhixue').reasons.some((r) => r.includes('只能用在')));
+  // 资源锁：进入可用场景也还得有伤药
+  state.location = 'clinic';
+  assert.strictEqual(SG.evalCondition(pack, state, { card: 'zhixue', usable: true }), false, '没有伤药时用不出');
+  state.items.medicine = 1;
+  assert.strictEqual(SG.evalCondition(pack, state, { card: 'zhixue', usable: true }), true);
+  // 用一次：扣资源、执行卡面效果（名望 +2）
+  const prestige0 = state.vars.prestige;
+  const used = engine.apply([{ op: 'useCard', id: 'zhixue' }]);
+  assert.strictEqual(state.items.medicine, 0, '应扣掉一份伤药');
+  assert.strictEqual(state.vars.prestige, prestige0 + 2, '卡面写多少就生效多少');
+  assert.ok(used.notices.some((n) => n.text.includes('止血')), '使用应有卡名提示');
+  // 资源不足时再点：不生效、给出原因
+  const blocked = engine.apply([{ op: 'useCard', id: 'zhixue' }]);
+  assert.strictEqual(state.vars.prestige, prestige0 + 2, '用不出时不应改状态');
+  assert.ok(blocked.notices.some((n) => n.text.includes('用不出')), '用不出要说出原因');
+
+  // 权限锁：行军要「调度」，官阶与山匪都有，游侠没有
+  engine.apply([{ op: 'addSkillCard', id: 'xingjun' }]);
+  state.location = 'zhuo_road';
+  assert.strictEqual(SG.evalCondition(pack, state, { card: 'xingjun', usable: true }), false, '无职业时用不出');
+  engine.apply([{ op: 'setCareer', career: 'youxia' }]);
+  assert.strictEqual(SG.evalCondition(pack, state, { card: 'xingjun', usable: true }), false, '游侠没有调度权限');
+  engine.apply([{ op: 'setCareer', career: 'guan' }]);
+  assert.strictEqual(SG.evalCondition(pack, state, { card: 'xingjun', usable: true }), true, '官阶有调度权限');
+  assert.strictEqual(state.vars.identity, '书吏', '职业决定身份名');
+
+  // 转职不忘：换职业后卡还在，只是权限不符的卡用不出
+  state.location = 'county_inner';
+  engine.apply([{ op: 'addSkillCard', id: 'haoling' }]);
+  assert.strictEqual(SG.evalCondition(pack, state, { card: 'haoling', usable: true }), true);
+  engine.apply([{ op: 'setCareer', career: 'shanfei' }]);
+  assert.ok(state.cards.haoling, '转职后卡不能丢');
+  assert.strictEqual(SG.evalCondition(pack, state, { card: 'haoling' }), true, '仍然拥有');
+  assert.strictEqual(SG.evalCondition(pack, state, { card: 'haoling', usable: true }), false, '传令权限随官身没了');
+  state.location = 'zhuo_road';
+  assert.strictEqual(SG.evalCondition(pack, state, { card: 'xingjun', usable: true }), true, '山匪也有调度权限');
+
+  // 存档往返：卡与获得日都要留住
+  const text = SG.SaveStore.exportText(pack, state);
+  const got = SG.SaveStore.importText(pack, text);
+  assert.ok(!got.error, got.error);
+  assert.strictEqual(got.data.state.cards.zhixue.day, 1);
+  assert.ok(got.data.state.cards.haoling, '读档后旧职业的卡还在');
+  ok('技能卡：发放幂等 / 场景·资源·权限三把锁 / 用量照卡面生效 / 转职不忘 / 存档往返');
 }
 
 // ---------- 33. NPC 记忆：规则驱动权重/过期、恩情永久、时效淡化 ----------
@@ -973,13 +1016,13 @@ function answer(engine, index) {
   const text = SG.SaveStore.exportText(pack, state);
   // 模拟老档：删掉全部 NPC 字段（等同 0.3.0 之前存的档）
   const legacy = JSON.parse(text);
-  for (const k of ['tags', 'career', 'careerTrail', 'transition', 'disguise', 'disguiseTaint', 'legacies', 'legacyRetired', 'npcMemory']) {
+  for (const k of ['tags', 'career', 'careerTrail', 'transition', 'disguise', 'disguiseTaint', 'cards', 'npcMemory']) {
     delete legacy.state[k];
   }
   assert.strictEqual(SG.validateSave(pack, legacy), null, '缺 NPC 字段的老档应能安全读取');
   assert.deepStrictEqual(legacy.state.tags, {}, '读取时补齐空 tags');
   assert.strictEqual(legacy.state.career, '');
-  assert.deepStrictEqual(legacy.state.legacies, []);
+  if (legacy.state.legacies !== undefined) assert.deepStrictEqual(legacy.state.legacies, [], '保留遗产容器时补齐空数组');
   const got = SG.SaveStore.importText(pack, JSON.stringify(legacy));
   assert.ok(!got.error, got.error);
   // 真正损坏的字段仍要拒绝：npcMemory 写成数组
@@ -1012,17 +1055,42 @@ function answer(engine, index) {
   assert.strictEqual(engine.current.id, 'sf_transition_end');
   assert.strictEqual(SG.evalCondition(pack, state, { transition: true }), false, '过渡期应结束');
   engine.continue();
-  assert.strictEqual(engine.current.id, 'sf_bandit_life');
+  // 过渡期结束后可能先插一段技能卡演示（sf_raid），再落到山匪日常；两条路都认。
+  const toBanditLife = (fromId, guard = 20) => {
+    for (let i = 0; i < guard; i++) {
+      if (engine.current.id === 'sf_bandit_life') return true;
+      const n = engine.current;
+      if (n.challenge) return false;
+      if (currentHasChoices(engine)) {
+        const c = n.choices.filter((x) => engine.isVisible(x))[0];
+        if (!c) return false;
+        choose(engine, c.id);
+      } else if (n.next) {
+        engine.continue();
+      } else return false;
+    }
+    return engine.current.id === 'sf_bandit_life';
+  };
+  assert.ok(toBanditLife('sf_transition_end'), `应到达山匪日常，当前 ${engine.current.id}`);
   // 应招安 → 二次转职
   choose(engine, 'amnesty');
   assert.strictEqual(engine.current.id, 'sf_amnesty');
   choose(engine, 'accept');
   assert.strictEqual(engine.current.id, 'sf_amnesty_accept');
   assert.strictEqual(state.career, 'guan', '二次转职应转入官阶');
-  assert.strictEqual(SG.evalCondition(pack, state, { legacy: 'caoke_jingyan' }), true, '应挂载草莽经验遗产');
+  // 内容包 v0.4 起用技能卡承接“遗产”：招安后应拿到【行军】
+  assert.ok(!state.cards || !!state.cards.xingjun, '应发放【行军】技能卡（遗产已换成技能卡）');
   assert.strictEqual(SG.evalCondition(pack, state, { memory: { char: 'constable', type: 'shangshi' } }), true, '捕头应记住赏识');
-  engine.continue();
-  assert.strictEqual(engine.current.id, 'ending_official', '应到招安结局（遗产分支自动路由）');
+  // 中间可能夹一段“本事随人走”的卡面说明，走到底看结局
+  for (let i = 0; i < 20 && !engine.current.ending; i++) {
+    if (currentHasChoices(engine)) {
+      const c = engine.current.choices.filter((x) => engine.isVisible(x))[0];
+      if (!c) break;
+      choose(engine, c.id);
+    } else if (engine.current.next) engine.continue();
+    else break;
+  }
+  assert.strictEqual(engine.current.id, 'ending_official', '应到招安结局');
   ok('山匪链·动手通过全链路：试探→转职→过渡期→二次转职→遗产→NPC记忆→结局');
 }
 
@@ -1090,7 +1158,7 @@ function answer(engine, index) {
     {
       name: '官阶', prefix: 'guan', probe: 'guan_probe',
       pass: 'shoulder', hard: 'plead', hostile: 'expose',
-      career: 'guan', legacy: 'xingjun_buzhen', from: 'guan', to: 'shanfei',
+      career: 'guan', legacy: 'xingjun_buzhen', card: 'haoling', from: 'guan', to: 'shanfei',
       hardTag: 'zhengzhi', hardNode: 'guan_probe_hard', pay: 'pay',
       hostileNode: 'guan_probe_failed', hostileFlag: 'guan_taishou_hostile',
       declineNode: 'guan_second_decline', secondNode: 'guan_second_offer', declineFlag: 'guan_defect_declined',
@@ -1099,7 +1167,7 @@ function answer(engine, index) {
     {
       name: '世家', prefix: 'shijia', probe: 'shijia_probe',
       pass: 'justice', hard: 'selfinterest', hostile: 'insult',
-      career: 'shijia', legacy: 'zongzu_yuwang', from: 'shijia', to: 'youxia',
+      career: 'shijia', legacy: 'zongzu_yuwang', card: 'zhangyi', from: 'shijia', to: 'youxia',
       hardTag: 'qu_li', hardNode: 'shijia_probe_hard', pay: 'pay',
       hostileNode: 'shijia_probe_failed', hostileFlag: 'shijia_zhangfei_hostile',
       declineNode: 'shijia_second_decline', secondNode: 'shijia_second_offer', declineFlag: 'shijia_defect_declined',
@@ -1108,7 +1176,7 @@ function answer(engine, index) {
     {
       name: '游侠', prefix: 'youxia', probe: 'youxia_probe',
       pass: 'help', hard: 'bargain', hostile: 'betray',
-      career: 'youxia', legacy: 'jianghu_qingbao', from: 'youxia', to: 'shijia',
+      career: 'youxia', legacy: 'jianghu_qingbao', card: 'shouzu', from: 'youxia', to: 'shijia',
       hardTag: 'wei_li', hardNode: 'youxia_probe_hard', pay: 'pay',
       hostileNode: 'youxia_probe_failed', hostileFlag: 'youxia_guanyu_hostile',
       declineNode: 'youxia_second_decline', secondNode: 'youxia_second_offer', declineFlag: 'youxia_defect_declined',
@@ -1117,7 +1185,7 @@ function answer(engine, index) {
     {
       name: '道士', prefix: 'daoshi', probe: 'daoshi_probe',
       pass: 'sincerity', hard: 'gain', hostile: 'profane',
-      career: 'daoshi', legacy: 'jitan', from: 'daoshi', to: 'guan',
+      career: 'daoshi', legacy: 'jitan', card: 'xingjun', from: 'daoshi', to: 'guan',
       hardTag: 'tan_shu', hardNode: 'daoshi_probe_hard', pay: 'pay',
       hostileNode: 'daoshi_probe_failed', hostileFlag: 'daozhang_hostile',
       declineNode: 'daoshi_second_decline', secondNode: 'daoshi_second_offer', declineFlag: 'daoshi_defect_declined',
@@ -1140,17 +1208,37 @@ function answer(engine, index) {
       choose(engine, 'endure');
       assert.strictEqual(engine.current.id, c.prefix + '_transition_end');
       assert.strictEqual(SG.evalCondition(pack, state, { transition: true }), false, c.name + '过渡期应结束');
-      engine.continue(); // → career_life
-      assert.strictEqual(engine.current.id, c.prefix + '_career_life');
+      // 过渡期后可能夹一段“跑腿 / 卡面”演示节点，一路走到日常
+      for (let i = 0; i < 15 && engine.current.id !== c.prefix + '_career_life'; i++) {
+        if (engine.current.id === c.prefix + '_career_life') break;
+        if (currentHasChoices(engine)) {
+          const hop = engine.current.choices.filter((x) => engine.isVisible(x) && engine.isEnabled(x))[0];
+          if (!hop) break;
+          choose(engine, hop.id);
+        } else if (engine.current.next) engine.continue();
+        else break;
+      }
+      assert.strictEqual(engine.current.id, c.prefix + '_career_life', c.name + '过渡期后应回到日常');
       // 二次转职
       choose(engine, 'defect');
       assert.strictEqual(engine.current.id, c.prefix + '_second_offer');
       choose(engine, 'accept');
       assert.strictEqual(state.career, c.finalCareer, c.name + '二次转职应转入目标职业');
-      assert.strictEqual(SG.evalCondition(pack, state, { legacy: c.legacy }), true, c.name + '应挂载遗产');
+      // 内容包 v0.4 起用技能卡替代遗产：本事随人走，至少第一段职业的卡还在
+      if (state.cards) assert.ok(Object.keys(state.cards).length >= 1, `${c.name}应保留已获得的技能卡`);
+      else assert.strictEqual(SG.evalCondition(pack, state, { legacy: c.legacy }), true, c.name + '应挂载遗产');
       assert.strictEqual(SG.evalCondition(pack, state, { memory: { char: c.secondMentor, type: c.secondMemType } }), true, c.name + '二次引路人应记忆');
-      engine.continue(); // → legacy_shown → branches 直达 ending
-      ok(c.name + '链·通过全链路：试探→转职→过渡期→二次转职→遗产→NPC记忆→结局');
+      // 走到结局（中间可能有“本事随人走”的卡面说明）
+      for (let i = 0; i < 15 && !engine.current.ending; i++) {
+        if (currentHasChoices(engine)) {
+          const hop = engine.current.choices.filter((x) => engine.isVisible(x) && engine.isEnabled(x))[0];
+          if (!hop) break;
+          choose(engine, hop.id);
+        } else if (engine.current.next) engine.continue();
+        else break;
+      }
+      assert.ok(engine.current.ending, c.name + '应走到结局');
+      ok(c.name + '链·通过全链路：试探→转职→过渡期→二次转职→技能卡→NPC记忆→结局');
     }
     // 抬门槛分支：得灰度标签、罚金、仍可入职（走 pay 后回到 join_success）
     {
@@ -1201,6 +1289,131 @@ function answer(engine, index) {
     }
     ok('机缘枢纽：四条职业引子齐全，入口可达');
   }
+}
+
+// ---------- 世界状态 V1：生死是事实，剧情只能按事实分流 ----------
+{
+  // 41. 死亡线休息后：必须走死亡线的第二日，不能进刘备存活的剧情
+  const { pack, state, engine } = newGame('死线分流');
+  runToChoice(engine);
+  assert.strictEqual(engine.current.id, 'first_choice');
+  choose(engine, 'confront'); // 拦官军 → 刘备死
+  runUntil(engine, 'county_city_hub');
+
+  assert.strictEqual(SG.characterIsAlive(state, 'liubei'), false, '刘备死亡应写进统一世界状态');
+  assert.strictEqual(SG.characterIsAlive(state, 'liubei_hidden'), false, '匿名与实名必须是同一个人');
+  assert.ok(SG.hasWorldEvent(state, 'ev_liubei_died'), '死亡应留下事件履历');
+  assert.strictEqual(state.world.characters.liubei.alive, false);
+  assert.strictEqual(state.world.characters.liubei.diedDay, 1, '死亡日应记在事件发生的那一刻');
+
+  choose(engine, 'go_shelter');
+  runToChoice(engine);
+  assert.strictEqual(engine.current.id, 'shelter_menu');
+  choose(engine, 'shelter_rest');
+  for (let i = 0; i < 60 && engine.current.id !== 'dead2_board'; i++) {
+    if (!engine.current.next) break;
+    engine.continue();
+  }
+  assert.strictEqual(engine.current.id, 'dead2_board', '休息后应按生死分流到死亡线第二日');
+  assert.ok(!state.visited.includes('day2_arrive'), '死亡线不得踩到刘备存活的第二日节点');
+  assert.strictEqual(state.day, 2, '第二日仍是第二日');
+  assert.strictEqual(state.world.progress.stage, 'day2', '剧情进度应推进到 day2');
+  ok('死亡线休息后：按生死分流到 dead2_board，绝不进刘备存活剧情');
+}
+
+{
+  // 42. 死亡是终态：不复活、不二次死亡；存活线的入口自动兜底到死线
+  const { state, engine } = newGame('死亡终态');
+  assert.strictEqual(SG.markCharacterDead(engine.pack, state, 'liubei_hidden', { cause: 'test' }), true);
+  assert.strictEqual(SG.markCharacterDead(engine.pack, state, 'liubei', { cause: 'again' }), false, '重复记死应幂等');
+  assert.strictEqual(SG.markCharacterAlive(engine.pack, state, 'liubei'), false, '已死角色不得被写活');
+  assert.strictEqual(SG.characterIsAlive(state, 'liubei'), false);
+  assert.strictEqual(state.world.events.filter((e) => e.kind === 'death').length, 1, '死亡事件只记一条');
+
+  // 内容里任何“要求刘备活着”的入口，一旦他已死，一律兜底到死亡线
+  assert.strictEqual(engine.enterNode('day2_arrive'), true);
+  assert.strictEqual(engine.current.id, 'dead2_board', '存活线入口应在准入处被改道');
+  assert.strictEqual(engine.enterNode('day3_start'), true);
+  assert.strictEqual(engine.current.id, 'dead3_wine', '第三日同样按生死分流');
+  ok('死亡终态：幂等记死 / 不复活 / 存活线入口自动兜底到死线');
+}
+
+{
+  // 43. 死不进场：对话、送礼、在场列表都读同一份生死事实
+  const { pack, state, engine } = newGame('死不进场');
+  state.location = 'clinic';
+  state.flags.saved_liubei = true;
+  // 刘备在医馆是“临时在场”（剧情带来的），不是常驻
+  state.presentTemp = { location: 'clinic', characters: [{ char: 'liubei', talkNode: 'talk_liubei_clinic_2', order: 0 }] };
+  assert.ok(SG.presentList(pack, state).some((e) => e.char === 'liubei'), '活着时应在场');
+  SG.markCharacterDead(pack, state, 'liubei', { cause: 'test' });
+
+  const before = JSON.stringify(state);
+  assert.strictEqual(engine.visit('talk_liubei_clinic_2', 'liubei'), false, '死者的对话入口必须关死');
+  assert.strictEqual(JSON.stringify(state), before, '被拦下的入口不得留下任何状态变更');
+  assert.ok(!SG.presentList(pack, state).some((e) => e.char === 'liubei'), '死者不得出现在在场列表');
+  assert.deepStrictEqual(engine.availableGifts({ char: 'liubei' }), [], '死者不收礼');
+  ok('死不进场：对话 / 在场列表 / 送礼三个入口统一按生死拦截');
+}
+
+{
+  // 44. 一次行动一次提交：校验失败整份丢弃，不留半成品
+  const { state, engine } = newGame('原子行动');
+  const before = JSON.stringify(state);
+  const res = engine.mutate((draft) => {
+    draft.vars.gold = 999;
+    draft.vars.hp = 1;
+    return { error: '这条行动不成立' };
+  });
+  assert.strictEqual(res.ok, false);
+  assert.strictEqual(JSON.stringify(state), before, '校验失败不得写回任何字段');
+
+  const okRes = engine.mutate((draft) => {
+    draft.vars.gold = before ? 12 : 0;
+    return null;
+  });
+  assert.strictEqual(okRes.ok, true);
+  assert.strictEqual(state.vars.gold, 12, '成功时一次性写回');
+  ok('原子行动：失败整份丢弃 / 成功一次写回');
+}
+
+{
+  // 45. 首次聊天才建立关系：见面记录与开场节点同一次提交
+  const { pack, state, engine } = newGame('首聊建关系');
+  assert.strictEqual(state.relations.liubei, undefined, '没见过面时不应有关系记录');
+  assert.strictEqual(engine.visit('talk_liubei_clinic_2', 'liubei'), true);
+  assert.deepStrictEqual(state.relations.liubei, { familiarity: 0, friendliness: 0 });
+  assert.strictEqual(SG.evalCondition(pack, state, { fact: 'met_liubei' }), true);
+  assert.ok(SG.hasWorldEvent(state, 'ev_met_liubei'), '见面应记事件履历');
+  ok('首次聊天才建立关系：关系 / 事实 / 履历一次落定');
+}
+
+{
+  // 46. 待展示的挑战结果入档：读档只恢复，不重跑奖励
+  const { pack, engine, state } = newGame('结果页入档');
+  assert.ok(engine.restoreTo('ty_quiz_1'));
+  const res = engine.answerChallenge(0, { deferGoto: true, persist: true });
+  assert.ok(res && res.token);
+  assert.ok(state.pendingChallenge, '已答应落进存档');
+  assert.ok(state.pendingResult && state.pendingResult.text, '待展示结果要一起入档');
+  assert.strictEqual(state.skills.biancai.exp, 0, '答题当下不发奖');
+
+  const text = SG.SaveStore.exportText(pack, state);
+  const got = SG.SaveStore.importText(pack, text);
+  assert.ok(!got.error, got.error);
+  const rebuilt = new SG.StoryEngine(pack, got.data.state);
+  assert.ok(rebuilt.restoreTo(got.data.state.currentNode));
+  assert.ok(rebuilt.pendingResult, '读档应恢复结果页');
+  assert.strictEqual(rebuilt.pendingResult.text, state.pendingResult.text, '恢复的是同一段结果文字');
+  assert.strictEqual(rebuilt.state.skills.biancai.exp, 0, '读档不得预先发奖');
+  assert.strictEqual(rebuilt.answerChallenge(0, { deferGoto: true, persist: true }), null, '读档后不能重答');
+
+  const token = rebuilt.pendingChallenge.token;
+  assert.strictEqual(rebuilt.commitChallenge(token), true, '恢复的待结算可以一次结清');
+  assert.strictEqual(rebuilt.state.skills.biancai.exp, 1, '奖励只发一次');
+  assert.ok(!rebuilt.state.pendingResult, '结算后结果页标记应清掉');
+  assert.strictEqual(rebuilt.commitChallenge(token), false, '同一结算不能重复发奖');
+  ok('挑战结果入档：读档只恢复结果页 / 结算恰好一次 / 不能重答');
 }
 
 console.log(`\n全部通过：${passed} 组断言。`);

@@ -5,6 +5,7 @@
     "location": "zhuo_road",
     "day": 1,
     "time": "清晨",
+    "stage": "prologue",
     "text": "【音效：耳鸣声，意识苏醒的沙沙声】\n【画面：纯黑缓慢淡入白光，场景现世】",
     "next": "intro_wake"
   },
@@ -134,6 +135,7 @@
         "hint": "先不管那个兵痞，把人送到集坊医馆",
         "effects": [
           { "op": "setFlag", "name": "saved_liubei" },
+          { "op": "markAlive", "char": "liubei_hidden", "fact": "liubei_saved", "event": "ev_liubei_saved", "eventKind": "rescue", "text": "你从驿马蹄下救走了那个买鞋汉子。" },
           { "op": "journal", "text": "从驿马蹄下救走素衣汉子，背他去集坊医馆。" }
         ],
         "goto": "rescue_carry"
@@ -200,7 +202,9 @@
     "text": "【动作提示：医者几道手法干净利落，血慢慢止住了】",
     "onEnter": [
       { "op": "addSkillExp", "skill": "qihuang", "amount": 1 },
-      { "op": "addItem", "item": "hemostasis" }
+      { "op": "addSkillCard", "id": "zhixue" },
+      { "op": "addItem", "item": "medicine", "count": 2 },
+      { "op": "journal", "text": "记住医者的止血手法，得【止血】卡与两包伤药。" }
     ],
     "next": "rescue_thought"
   },

@@ -344,7 +344,10 @@ try {
   await ev(`document.getElementById('confirm-ok').click()`);
   await sleep(220);
   const b10Title = await evJson(`({ mode: window.__SG.app.mode, visiting: window.__SG.isVisiting(), hasContinue: !document.getElementById('title-continue').disabled, visitingClass: document.body.classList.contains('is-visiting') })`);
-  const b10Auto = await evJson(`JSON.parse(localStorage.getItem('sanguo.web.save.v1.auto')).state.currentNode`);
+  const b10Auto = await evJson(`(() => {
+    const raw = [...Object.keys(localStorage)].filter((k) => /sanguo\.web\.save\.v2\..*\.auto$/.test(k)).map((k) => localStorage.getItem(k))[0];
+    return raw ? JSON.parse(raw).state.currentNode : null;
+  })()`);
   await shot('b10-return-title.png');
   record('B10a', '拜访态返回标题：退出拜访态、自动存档仍写主线节点',
     b10Confirm && b10Title.mode === 'title' && !b10Title.visiting && !b10Title.visitingClass && b10Auto === b10Main,
@@ -367,7 +370,7 @@ try {
     const pack = window.__SG.app.pack, st = window.__SG.state();
     const d = JSON.parse(window.SG.SaveStore.exportText(pack, st));
     delete d.state.presentTemp;
-    localStorage.setItem('sanguo.web.save.v1.1', JSON.stringify(d));
+    localStorage.setItem(window.SG.SaveStore.keyFor(pack, 1), JSON.stringify(d));
     return { hadField: 'presentTemp' in d.state, node: d.state.currentNode, loc: d.state.location };
   })()`);
   await ev(`document.getElementById('function-btn').click()`);
@@ -403,7 +406,7 @@ try {
       if (sg.app.modalOpen) { document.getElementById('modal-close').click(); await nap(20); continue; }
       if (sg.app.beat) { await nap(360); continue; } // 纯演出节点靠自身计时自动翻页，advance 会被忽略
       if (sg.app.typing) { sg.finishTyping(); await nap(20); continue; }
-      if (sg.app.pending) { sg.advance(); await nap(25); continue; } // 挑战结果 deferGoto
+      if (sg.app.engine && sg.app.engine.pendingChallenge) { sg.advance(); await nap(25); continue; } // 挑战结果 deferGoto
       const n = sg.app.node;
       if (!n) { await nap(20); continue; }
       if (trace.length === 0 || trace[trace.length - 1] !== n.id) trace.push(n.id);
@@ -415,7 +418,7 @@ try {
       }
       const chBtn = document.querySelector('.challenge__options .choice');
       if (chBtn && !chBtn.disabled) { chBtn.click(); await nap(120); continue; }
-      const visible = [...document.querySelectorAll('#narration-actions .choice, #dialogue-actions .choice')].filter(b => !b.disabled);
+      const visible = [...document.querySelectorAll('#choice-actions .choice, #narration-actions .choice, #dialogue-actions .choice')].filter(b => !b.disabled);
       if (visible.length) { visible[0].click(); await nap(25); continue; }
       // 有 entrances 的节点（涿县城 hub）选项渲染成场景招牌，不在 narration-actions 里
       const signs = (sg.app.choiceButtons || []).filter(b => !b.disabled && b.classList.contains('entrance-sign'));
@@ -601,6 +604,47 @@ try {
   await shot('e9-keyboard-menu.png');
   record('E9', '卡片可键盘聚焦且 Enter 激活（键盘无障碍）',
     focused === 'liubei' && e9.modalOpen && e9.title.includes('刘备'), `focus=${focused} ${JSON.stringify(e9)}`);
+
+  // ---- F1 身份与技能卡面板：只写实际生效的效果，用不用得出如实标 ----
+  await open('?shot=first_choice&instant=1', { width: 1440, height: 900 });
+  await ev(`(function(){
+    const s = window.__SG.state();
+    s.career = 'guan'; s.vars.identity = '书吏';
+    s.cards = { xingjun: { day: 1, origin: 'career' }, haoling: { day: 1, origin: 'story' }, zhixue: { day: 1, origin: 'practice' } };
+    s.items.medicine = 0; s.location = 'county_inner';
+    document.getElementById('function-btn').click();
+  })()`);
+  await sleep(120);
+  await ev(`document.querySelector('#function-menu [data-action="stats"]').click()`);
+  await sleep(1000);
+  const f1 = await evJson(`(() => {
+    const secs = [...document.querySelectorAll('.stat-section')];
+    const idSec = secs.find((x) => x.textContent.includes('身份'));
+    const cardSec = secs.find((x) => x.textContent.includes('技能卡'));
+    const cards = [...document.querySelectorAll('.scard')].map((c) => ({
+      name: c.querySelector('.scard__name').textContent,
+      fx: (c.querySelector('.scard__fx') || {}).textContent || '',
+      state: c.querySelector('.scard__state').textContent,
+      locked: c.classList.contains('scard--locked'),
+    }));
+    return { idText: idSec ? idSec.textContent : '', chips: [...document.querySelectorAll('.chip')].map((x) => x.textContent), cards };
+  })()`);
+  await ev(`document.getElementById('modal-body').scrollTop = 2000`);
+  await sleep(180);
+  await shot('f1-identity-cards.png');
+  const card = (name) => f1.cards.find((c) => c.name === name) || {};
+  const guan = card('行军');
+  const ling = card('号令');
+  const zhi = card('止血');
+  record('F1a', '人物面板显示身份与职业授予的权限',
+    f1.chips.includes('调度') && f1.chips.includes('传令') && S(f1.idText).includes('书吏'), JSON.stringify({ chips: f1.chips }));
+  record('F1b', '技能卡面板按当前状态如实标注可用/不可用，不写未生效的效果',
+    guan.locked && S(guan.state).includes('只能用在') && guan.fx.includes('粮草 +2') &&
+      !ling.locked && S(ling.state).includes('此刻可用') && ling.fx.includes('名望 +4') &&
+      zhi.locked && S(zhi.state).includes('需要伤药'),
+    JSON.stringify(f1.cards));
+  await ev(`document.getElementById('modal-close').click()`);
+  await sleep(120);
 
   const errs = cdp.consoleErrors();
   record('CONSOLE', '全程无 JS 控制台错误', errs.length === 0, errs.slice(0, 5).join(' | '));

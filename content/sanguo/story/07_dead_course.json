@@ -5,6 +5,9 @@
     "location": "notice_board",
     "day": 2,
     "time": "清晨",
+    "stage": "day2",
+    "requires": { "dead": "liubei" },
+    "fallback": "day2_router",
     "text": "第二日，涿县城门。\n\n榜文前照样围满了人。只是这一次，榜下没有那个看完榜文长叹的素衣汉子。\n\n一个身长八尺、豹头环眼的大汉站在人堆里，身后几个庄客抬着两筐酒肉。他扯着嗓子喊：",
     "next": "dead2_board_zf"
   },
@@ -142,6 +145,9 @@
     "location": "tavern",
     "day": 3,
     "time": "上午",
+    "stage": "day3",
+    "requires": { "dead": "liubei" },
+    "fallback": "day3_start",
     "text": "第三日，酒肆。\n\n日头刚过檐角，一个推着车的大汉走进来，把车往门口一放，坐到另一张桌边，喊道：",
     "next": "dead3_gy_call"
   },

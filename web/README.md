@@ -289,7 +289,8 @@ web/
 | `tools/verify-effects.mjs` | 剧情文本体检：统计纯演出节点、纯选项节点、特效与场景分布，报出无效种类和会漏到正文的标记 | `node tools/verify-effects.mjs` |
 | `tools/verify-performance.mjs` | 真实 Chrome 演出验收：黑幕淡入白光、场景出现、纯演出节点不显示空白卡、制作标记不外泄、连点 70 次无空白卡/无报错 | `node tools/verify-performance.mjs` |
 | `tools/qa-routes.mjs` | 真实点击：从标题开新档，按「路线要点 + 好感最大/最小」自动选择，走通桃园四档结局（四结义 / 三结义 / 关羽为长 / 独立行事）并核对 `ending`、档位、身份、关键 flag 与历史偏移 | `node tools/qa-routes.mjs` |
-| `tools/qa-acceptance.mjs` | 在场人物系统验收：卡片条、人物菜单、拜访态、送礼、详情、模态互斥、三端布局（49/49） | `node tools/qa-acceptance.mjs` |
+| `tools/qa-acceptance.mjs` | 在场人物系统验收 + 身份/技能卡面板：卡片条、人物菜单、拜访态、送礼、详情、模态互斥、三端布局、卡面只写实际生效效果（51/51） | `node tools/qa-acceptance.mjs` |
+| `tools/qa-careers.mjs` | 真实点击走五条职业路线（官阶/山匪/世家/游侠/道士）：试探→转职→过渡期→用卡→二次转职→卡不忘、权限换→结局，核对 ending/职业/身份/卡清单 | `node tools/qa-careers.mjs` |
 | `tools/qa-save-fix.mjs` | 存档隔离 / 写入结果 / 挑战原子提交 / 日期唯一源验收 | `node tools/qa-save-fix.mjs` |
 | `tools/qa-batch-d.mjs` | 批次 D 质量门：新增能力复核 + 四项重试 + 打包校验反例 | `node tools/qa-batch-d.mjs` |
 | `tools/cdp.mjs` | 极简 Chrome DevTools Protocol 封装，供上面几个浏览器测试复用 | 被调用 |
@@ -302,10 +303,11 @@ web/
 
 - 内容包：`content/sanguo/manifest.json`，`story/` 下按章分文件。
 - 节点字段：`id`、`speaker`、`portrait`、`text`、`choices`、`next`、`effects`、`conditions`、`challenge`、`ending` 等，完整契约见 `docs/内容格式v0.1.md` 与 `schema/`。
-- 序章共 183 个节点、4 个结局节点。救人线接桃园；拦官军线以「野民」身份入城，走专属的第二三日（`story/07_dead_course.json`）再进桃园。桃园按「刘备活/死 × 关张情分够/不够」四档收束：桃园四结义 / 桃园三结义 / 关羽为长 / 独立行事。乞所休息后会经过 `shelter_clothes_change` 节点，主角由现代短袖换成破旧布衣。
+- 序章共 281 个节点、4 个桃园结局节点，另有五条职业支线各自的结局。救人线接桃园；拦官军线以「野民」身份入城，走专属的第二三日（`story/07_dead_course.json`）再进桃园。桃园按「刘备活/死 × 关张情分够/不够」四档收束：桃园四结义 / 桃园三结义 / 关羽为长 / 独立行事。乞所休息后会经过 `shelter_clothes_change` 节点，主角由现代短袖换成破旧布衣。
 - **正文节奏硬约束**：一个节点是卡片上的一屏字，不是小说段落。按去掉制作标记后的可见字数算，单个自然段 ≤48 字、整节点 ≤100 字；`build-web-content.mjs` 超限直接报错并指出节点，要写长场景就拆节点（进门 / 看清 / 听到话各一屏）。结局正文走 `ending.text`，不在这条限制内，由结局卡的正文滚动承接。
 - 玩家姓名与性别只影响称呼和少量分支，不改变主线。
 - 条件 / 效果语义由 `core.js` 实现；`skill levelGte` 按技能等级比较（不是经验值）。
+- 职业只决定身份与权限（`careers.json`）；13 项技艺用等级表示熟练度；具体本事走技能卡（`skillCards.json`）：拥有即永久，使用要过场景 / 资源 / 权限三把锁。见 `design/features/career-cards/01-design-spec.md`。
 
 改剧情后必须重新生成网页数据：
 

@@ -1,0 +1,106 @@
+[
+  {
+    "id": "zhixue",
+    "name": "止血",
+    "origin": "practice",
+    "originText": "序章街边，医者按住伤口示范的那一手",
+    "desc": "撕布条压住出血口，缠紧，别松手。",
+    "scene": ["clinic", "tavern", "zhuo_road"],
+    "resource": { "item": "medicine", "count": 1 },
+    "effects": [{ "op": "addVar", "name": "prestige", "amount": 2 }]
+  },
+  {
+    "id": "yangsheng",
+    "name": "养生",
+    "origin": "mentor",
+    "originText": "医馆老者收了十钱才肯讲的内伤调养",
+    "desc": "饮食有节，起居有常，不妄作劳。",
+    "scene": ["clinic", "county_inn"],
+    "effects": [{ "op": "addVar", "name": "hp", "amount": 8 }]
+  },
+  {
+    "id": "xingjun",
+    "name": "行军",
+    "origin": "career",
+    "originText": "官阶当差，押粮押出来的脚程",
+    "desc": "抄近道、算脚程，把队伍带在点上。",
+    "scene": ["zhuo_road"],
+    "permission": "diaodu",
+    "effects": [
+      { "op": "addVar", "name": "provisions", "amount": 2 },
+      { "op": "addSkillExp", "skill": "xingying", "amount": 1 }
+    ]
+  },
+  {
+    "id": "haoling",
+    "name": "号令",
+    "origin": "story",
+    "originText": "太守赐下传令木牌，当街试过一回",
+    "desc": "持牌当众宣令，借官身压住场面。",
+    "scene": ["county_inner", "county_yamen"],
+    "permission": "chuanling",
+    "effects": [{ "op": "addVar", "name": "prestige", "amount": 4 }]
+  },
+  {
+    "id": "jiedao",
+    "name": "劫道",
+    "origin": "career",
+    "originText": "黑风寨入伙，跟着下山练出来的",
+    "desc": "踩点、截道、分赃，山路上的一整套。",
+    "scene": ["zhuo_road"],
+    "permission": "jianjing",
+    "effects": [
+      { "op": "addVar", "name": "gold", "amount": 8 },
+      { "op": "addVar", "name": "infamy", "amount": 4 }
+    ]
+  },
+  {
+    "id": "shouzu",
+    "name": "收租",
+    "origin": "career",
+    "originText": "庄上管账，一村村走出来的",
+    "desc": "看天时、算斗斛，把租子收齐。",
+    "scene": ["tavern"],
+    "permission": "shouzu",
+    "effects": [
+      { "op": "addVar", "name": "gold", "amount": 10 },
+      { "op": "addVar", "name": "prestige", "amount": 2 }
+    ]
+  },
+  {
+    "id": "zhangyi",
+    "name": "仗义",
+    "origin": "career",
+    "originText": "江湖上替人平事挣下的名头",
+    "desc": "不问价钱，先把不平的事平了。",
+    "scene": ["street_market", "zhuo_road"],
+    "permission": "zhangyi",
+    "effects": [
+      { "op": "addVar", "name": "prestige", "amount": 5 },
+      { "op": "addVar", "name": "infamy", "amount": -2 }
+    ]
+  },
+  {
+    "id": "huafu",
+    "name": "画符",
+    "origin": "career",
+    "originText": "道观里一笔一笔描了百十张",
+    "desc": "朱砂落纸，一气画成，不回头改笔。",
+    "scene": ["county_inn"],
+    "permission": "fulu",
+    "effects": [
+      { "op": "addVar", "name": "gold", "amount": 5 },
+      { "op": "addVar", "name": "prestige", "amount": 2 }
+    ]
+  },
+  {
+    "id": "liandan",
+    "name": "炼丹",
+    "origin": "mentor",
+    "originText": "师尊守炉三日，才让你看火候",
+    "desc": "药性相生相克，火候差一分就废。",
+    "scene": ["county_inn"],
+    "permission": "danhuo",
+    "effects": [{ "op": "addItem", "item": "medicine" }]
+  }
+]

@@ -91,7 +91,7 @@ for (const route of routes) {
           if (sg.app.modalOpen) { document.getElementById('modal-close').click(); await nap(20); continue; }
           if (sg.app.beat) { await nap(320); continue; }
           if (sg.app.typing) { sg.finishTyping(); await nap(20); continue; }
-          if (sg.app.pending) { sg.advance(); await nap(25); continue; }
+          if (sg.app.engine && sg.app.engine.pendingChallenge) { sg.advance(); await nap(25); continue; }
           const n = sg.app.node;
           if (!n) { await nap(20); continue; }
           if (trace[trace.length - 1] !== n.id) trace.push(n.id);

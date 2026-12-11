@@ -515,6 +515,79 @@ body.is-modal-open .function-btn {
   }
 }
 
+/* ---------- 玩家选项浮层：脱离对话卡，独立悬在画面上 ----------
+   选项不再塞进米色卡片，避免正文一长就把末尾几项挤出卡片、被遮罩吃掉。
+   自带适度底色，压在背景画上也读得清；超出高度时自身滚动，每项都能滚到。 */
+.choice-float {
+  position: fixed;
+  right: clamp(14px, 3.1vw, 46px);
+  bottom: clamp(16px, 3.2vh, 40px);
+  z-index: 25;
+  width: clamp(360px, 62vw, 620px);
+  max-width: calc(100vw - 24px);
+  pointer-events: none;
+}
+
+.choice-float[hidden] {
+  display: none;
+}
+
+.choice-float .story-actions {
+  display: flex;
+  flex-direction: column;
+  align-self: flex-end;
+  gap: 9px;
+  width: 100%;
+  max-height: min(60vh, 480px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(142, 42, 32, 0.5) transparent;
+}
+
+.choice-float .story-actions::-webkit-scrollbar {
+  width: 6px;
+}
+
+.choice-float .story-actions::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: rgba(142, 42, 32, 0.45);
+}
+
+/* 每项独立悬空：更实的底色 + 投影，既不被背景画淹没，也不依赖卡片底框 */
+.choice-float .choice {
+  gap: 10px;
+  padding: 11px 15px 11px 15px;
+  border-color: rgba(59, 42, 28, 0.55);
+  border-left-width: 4px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(255, 251, 240, 0.94), rgba(240, 228, 204, 0.9));
+  box-shadow: 0 8px 22px rgba(46, 26, 10, 0.26), inset 0 0 0 1px rgba(255, 252, 244, 0.55);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: choice-float-in 0.34s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+.choice-float .choice:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(255, 253, 246, 1), rgba(246, 236, 216, 0.98));
+  box-shadow: 0 12px 28px rgba(46, 26, 10, 0.32), inset 0 0 0 1px rgba(255, 252, 244, 0.7);
+}
+
+@keyframes choice-float-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .panel__body {
   flex: 1 1 auto;
   min-height: 0;
@@ -1267,6 +1340,92 @@ body.is-modal-open .present-strip {
   border-radius: 2px;
   background: linear-gradient(90deg, #8e2a20, #c45a35);
   transition: width 0.4s var(--ease-out);
+}
+
+/* ---------- 身份权限 / 技能卡 ---------- */
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 0 6px;
+}
+
+.chip {
+  padding: 2px 9px;
+  border: 1px solid rgba(142, 42, 32, 0.25);
+  border-radius: 999px;
+  background: rgba(142, 42, 32, 0.06);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--vermillion);
+}
+
+.scard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .scard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.scard {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid rgba(59, 42, 28, 0.18);
+  border-left: 3px solid var(--vermillion);
+  border-radius: 3px;
+  background: rgba(255, 252, 244, 0.7);
+}
+
+.scard--locked {
+  border-left-color: rgba(59, 42, 28, 0.25);
+}
+
+.scard__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.scard__name {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: 0.04em;
+}
+
+.scard__origin {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+
+.scard__fx {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.scard__state {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--vermillion);
+}
+
+.scard--locked .scard__state {
+  color: var(--ink-ghost);
 }
 
 .empty-note {

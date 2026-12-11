@@ -415,10 +415,10 @@
   border-left-color: rgba(59, 42, 28, 0.28);
 }
 
+/* 数字键提示不显示，但按钮本身与键盘 1-9 的映射保留（DOM 节点仍在） */
 .choice__num {
+  display: none;
   flex: none;
-  display: grid;
-  place-items: center;
   width: 24px;
   height: 24px;
   margin-top: 2px;

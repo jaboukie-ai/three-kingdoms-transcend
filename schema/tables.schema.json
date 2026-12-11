@@ -78,6 +78,10 @@
         "name": { "type": "string" },
         "title": { "type": "string" },
         "type": { "type": "string", "description": "角色类型（作者与工具使用，界面不显示），如 主角 / 路人NPC / 关键隐藏NPC" },
+        "canonical": {
+          "$ref": "#/$defs/id",
+          "description": "同一个人（匿名/实名、不同身份）共用的角色 id；世界状态（生死、关系、事件履历）一律记在这个 id 上"
+        },
         "color": { "$ref": "#/$defs/color" },
         "desc": { "type": "string" },
         "portraits": {

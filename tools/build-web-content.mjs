@@ -190,7 +190,7 @@ const locations = loadList(files.locations);
 // 老内容包不含这些键时视为空数组，行为不变；新表按 npc-tables.schema.json 校验。
 const loadOptionalList = (rel) => (rel && exists(path.join(packDir, rel)) ? readJson(path.join(packDir, rel)) : []);
 const careers = loadOptionalList(files.careers);
-const legacies = loadOptionalList(files.legacies);
+const skillCards = loadOptionalList(files.skillCards);
 const memoryTypes = loadOptionalList(files.memoryTypes);
 
 // ---------- 呈现层词表：场景别名 / 音效 / 画面 / 招牌坐标 ----------
@@ -223,7 +223,7 @@ checkTableRows(locations, files.locations);
 // NPC 系统三张可选表：统一走 npc-tables.schema.json。
 const npcTableRows = [
   [careers, files.careers, '职业表'],
-  [legacies, files.legacies, '遗产表'],
+  [skillCards, files.skillCards, '技能卡表'],
   [memoryTypes, files.memoryTypes, '记忆类型表'],
 ];
 for (const [rows, rel, label] of npcTableRows) {
@@ -234,11 +234,22 @@ for (const [rows, rel, label] of npcTableRows) {
   }
   rows.forEach((row, i) => schemaCheck(`${rel}[${i}]`, row, 'npc-tables.schema.json'));
 }
-// 遗产的 from/to 必须指向已声明的职业（空串表示不限，允许）。
+// 职业只决定身份与权限：权限 id 全局唯一，技能卡的 permission 只能引用这里的 id。
 const careerIds = new Set(careers.map((c) => c.id));
-for (const lg of legacies) {
-  if (lg.from && !careerIds.has(lg.from)) issues.push(`遗产 ${lg.id} 的 from "${lg.from}" 不是已声明职业`);
-  if (lg.to && !careerIds.has(lg.to)) issues.push(`遗产 ${lg.id} 的 to "${lg.to}" 不是已声明职业`);
+const permissionIds = new Set();
+const permissionNames = new Map();
+for (const c of careers) {
+  for (const perm of c.permissions || []) {
+    const id = typeof perm === 'string' ? perm : perm && perm.id;
+    if (!id) continue;
+    const name = typeof perm === 'string' ? perm : perm.name || perm.id;
+    // 同一权限可被多个职业授予（如「调度」官阶与山匪都有），但名字必须一致。
+    if (permissionNames.has(id) && permissionNames.get(id) !== name) {
+      issues.push(`权限 ${id} 在不同职业里名字不一致：${permissionNames.get(id)} / ${name}`);
+    }
+    permissionNames.set(id, name);
+    permissionIds.add(id);
+  }
 }
 
 // ---------- 场景背景图：检查三端规格是否就位 ----------
@@ -390,6 +401,82 @@ const itemIds = new Set(items.map((i) => i.id));
 const locationIds = new Set(locations.map((l) => l.id));
 const charById = new Map(characters.map((c) => [c.id, c]));
 const itemById = new Map(items.map((i) => [i.id, i]));
+
+// ---------- 技能卡：引用、发放与使用的闭环 ----------
+// 口径：技能卡是"具体本事"，拥有即永久；发放点与使用点都要在内容里真实存在，
+// 否则卡只是面板上的一行字（违反"只展示已实际生效的效果"）。
+const variableIds = new Set((manifest.variables || []).map((v) => v.id));
+const cardIds = new Set(skillCards.map((c) => c.id));
+const cardById = new Map(skillCards.map((c) => [c.id, c]));
+const cardGrants = new Map(); // id -> [{ node, where }]
+const cardUses = new Map(); // id -> [{ node, where, location }]
+const CARD_EFFECT_OPS = new Set(['setVar', 'addVar', 'setFlag', 'addSkillExp', 'addItem', 'removeItem', 'addRelation', 'notify', 'journal', 'addTag', 'removeTag']);
+for (const card of skillCards) {
+  const where = `技能卡 ${card.id}`;
+  if (card.scene) {
+    for (const loc of card.scene) if (!locationIds.has(loc)) issues.push(`${where} 的 scene 引用了不存在地点 ${loc}`);
+  }
+  for (const perm of (Array.isArray(card.permission) ? card.permission : card.permission ? [card.permission] : [])) {
+    if (!permissionIds.has(perm)) issues.push(`${where} 的 permission "${perm}" 不是任何职业授予的权限`);
+  }
+  if (card.resource && card.resource.item && !itemIds.has(card.resource.item)) {
+    issues.push(`${where} 的 resource.item 引用了不存在物品 ${card.resource.item}`);
+  }
+  if (!Array.isArray(card.effects) || !card.effects.length) {
+    issues.push(`${where} 没有任何生效效果（卡面不许只写说明）`);
+    continue;
+  }
+  for (const fx of card.effects) {
+    if (!fx || !fx.op) { issues.push(`${where} 的效果缺少 op`); continue; }
+    if (fx.op === 'addSkillCard' || fx.op === 'useCard') {
+      issues.push(`${where} 的效果里禁止嵌套 ${fx.op}（会套娃）`);
+      continue;
+    }
+    if (!CARD_EFFECT_OPS.has(fx.op)) { issues.push(`${where} 的效果 op "${fx.op}" 不在技能卡允许的效果里`); continue; }
+    if (fx.op === 'addVar' && !variableIds.has(fx.name)) issues.push(`${where} 的 addVar 引用了不存在变量 ${fx.name}`);
+    if (fx.op === 'setVar' && !variableIds.has(fx.name)) issues.push(`${where} 的 setVar 引用了不存在变量 ${fx.name}`);
+    if ((fx.op === 'addItem' || fx.op === 'removeItem') && !itemIds.has(fx.item)) issues.push(`${where} 的 ${fx.op} 引用了不存在物品 ${fx.item}`);
+    if (fx.op === 'addSkillExp' && !skillIds.has(fx.skill)) issues.push(`${where} 的 addSkillExp 引用了不存在技能 ${fx.skill}`);
+    if (fx.op === 'addRelation' && !charIds.has(fx.char)) issues.push(`${where} 的 addRelation 引用了不存在角色 ${fx.char}`);
+  }
+}
+
+for (const n of story) {
+  const where = `节点 ${n.id}`;
+  const groups = [['onEnter', n.onEnter || []], ...(n.choices || []).map((c) => [`choices.${c.id}`, c.effects || []]), ...(n.branches || []).map((b) => ['branches', b.effects || []])];
+  if (n.challenge) groups.push(['challenge.success', n.challenge.success?.effects || []], ['challenge.failure', n.challenge.failure?.effects || []]);
+  for (const [label, effects] of groups) {
+    const seen = new Set();
+    for (const fx of effects) {
+      if (!fx) continue;
+      if (fx.op === 'addSkillCard') {
+        if (!cardIds.has(fx.id)) { issues.push(`${where} 的 addSkillCard 引用了不存在技能卡 ${fx.id}`); continue; }
+        if (seen.has(fx.id)) issues.push(`${where}.${label} 重复发放同一张技能卡 ${fx.id}（同一处只发一次就够）`);
+        seen.add(fx.id);
+        if (!cardGrants.has(fx.id)) cardGrants.set(fx.id, []);
+        cardGrants.get(fx.id).push({ node: n.id, where: `${where}.${label}` });
+      }
+      if (fx.op === 'useCard') {
+        if (!cardIds.has(fx.id)) { issues.push(`${where} 的 useCard 引用了不存在技能卡 ${fx.id}`); continue; }
+        if (!cardUses.has(fx.id)) cardUses.set(fx.id, []);
+        cardUses.get(fx.id).push({ node: n.id, where: `${where}.${label}`, location: fx.location || n.location || '' });
+      }
+    }
+  }
+}
+
+for (const card of skillCards) {
+  const grants = cardGrants.get(card.id) || [];
+  const uses = cardUses.get(card.id) || [];
+  if (!grants.length) issues.push(`技能卡 ${card.id} 没有任何发放点（addSkillCard）——玩家永远拿不到`);
+  if (!uses.length) issues.push(`技能卡 ${card.id} 没有任何使用点（useCard）——卡面效果永远不会生效`);
+  for (const use of uses) {
+    const scenes = card.scene || [];
+    if (scenes.length && use.location && !scenes.includes(use.location)) {
+      warn(`技能卡 ${card.id} 在节点 ${use.node} 使用，但该地 ${use.location} 不在 scene 里，会被判为用不出`);
+    }
+  }
+}
 
 // 警告收集（不阻断打包）
 const warnings = [];
@@ -573,6 +660,13 @@ function collectRefs(cond) {
     if (c.item) out.push({ kind: 'item', id: c.item });
     if (c.skill) out.push({ kind: 'skill', id: c.skill });
     if (c.rel) out.push({ kind: 'rel', id: c.rel });
+    if (c.alive) out.push({ kind: 'alive', id: c.alive });
+    if (c.dead) out.push({ kind: 'dead', id: c.dead });
+    if (c.card) out.push({ kind: 'card', id: c.card });
+    if (c.at) out.push({ kind: 'at', id: c.at });
+    if (c.stage) out.push({ kind: 'stage', id: c.stage });
+    if (c.event) out.push({ kind: 'event', id: c.event });
+    if (c.noEvent) out.push({ kind: 'event', id: c.noEvent });
   };
   walk(cond);
   return out;
@@ -669,11 +763,182 @@ function reachesVisitEnd(startId, visiting) {
   if (node.next) outs.push(node.next);
   for (const c of node.choices || []) if (c.goto) outs.push(c.goto);
   for (const b of node.branches || []) if (b.goto) outs.push(b.goto);
+  if (node.fallback) outs.push(node.fallback);
   for (const o of outs) if (reachesVisitEnd(o, visiting)) return true;
   visiting.delete(startId);
   return false;
 }
 const nodeById = new Map(story.map((n) => [n.id, n]));
+
+// ---------- 世界状态准入：角色引用 / 跨入口条件 / 兜底出口 ----------
+// 玩家看到的每个入口（节点播放、选项、拜访）都要在运行时过一次准入。
+// 这里在构建期把“引用写错”“有条件没出口”“生死线对不上”提前打回，别等玩家卡死。
+const stageOrder = Array.isArray(manifest.stages) ? manifest.stages : [];
+const stageIds = new Set(stageOrder);
+
+// 匿名/实名共用一个人：canonical 必须指向存在的角色，且不能绕成环。
+for (const c of characters) {
+  if (!c.canonical) continue;
+  if (c.canonical === c.id) issues.push(`角色 ${c.id} 的 canonical 不能指向自己`);
+  if (!charIds.has(c.canonical)) issues.push(`角色 ${c.id} 的 canonical "${c.canonical}" 不在 characters.json 中`);
+  const seen = new Set([c.id]);
+  let cur = charById.get(c.canonical);
+  while (cur && cur.canonical) {
+    if (seen.has(cur.id)) {
+      issues.push(`角色 ${c.id} 的 canonical 链出现环（经 ${cur.id}）`);
+      break;
+    }
+    seen.add(cur.id);
+    cur = charById.get(cur.canonical);
+  }
+}
+
+/** 条件里的世界状态引用：角色、阶段、地点、事件 id。 */
+function checkWorldCond(cond, where) {
+  const walk = (c, at) => {
+    if (!c || typeof c !== 'object') return;
+    if (Array.isArray(c.all)) c.all.forEach((x, i) => walk(x, `${at}.all[${i}]`));
+    if (Array.isArray(c.any)) c.any.forEach((x, i) => walk(x, `${at}.any[${i}]`));
+    if (c.not) walk(c.not, `${at}.not`);
+    for (const key of ['alive', 'dead']) {
+      if (Object.prototype.hasOwnProperty.call(c, key) && !charIds.has(c[key])) {
+        issues.push(`${where} 的 ${at}.${key} 引用了不存在角色 "${c[key]}"`);
+      }
+    }
+    if (Object.prototype.hasOwnProperty.call(c, 'at') && !locationIds.has(c.at)) {
+      issues.push(`${where} 的 ${at}.at 引用了不存在地点 "${c.at}"`);
+    }
+    if (Object.prototype.hasOwnProperty.call(c, 'stage') && stageOrder.length && !stageIds.has(c.stage)) {
+      issues.push(`${where} 的 ${at}.stage "${c.stage}" 不在 manifest.stages 中`);
+    }
+    for (const key of ['event', 'noEvent']) {
+      if (Object.prototype.hasOwnProperty.call(c, key) && !String(c[key] || '').trim()) {
+        issues.push(`${where} 的 ${at}.${key} 不能为空`);
+      }
+    }
+  };
+  walk(cond, where);
+}
+
+/** 条件里是否点名了某角色的生死（分流闭环用）。 */
+function condMentionsLife(cond, charId) {
+  let hit = null;
+  const walk = (c) => {
+    if (!c || typeof c !== 'object' || hit) return;
+    if (Array.isArray(c.all)) c.all.forEach(walk);
+    if (Array.isArray(c.any)) c.any.forEach(walk);
+    if (c.not) walk(c.not);
+    if (c.alive === charId) hit = 'alive';
+    else if (c.dead === charId) hit = 'dead';
+  };
+  walk(cond);
+  return hit;
+}
+
+const nodeOuts = (n) => {
+  const out = [];
+  if (n.next) out.push(n.next);
+  for (const c of n.choices || []) if (c.goto) out.push(c.goto);
+  for (const b of n.branches || []) if (b.goto) out.push(b.goto);
+  if (n.fallback) out.push(n.fallback);
+  if (n.challenge) {
+    if (n.challenge.success?.goto) out.push(n.challenge.success.goto);
+    if (n.challenge.failure?.goto) out.push(n.challenge.failure.goto);
+  }
+  return out;
+};
+
+/** 从 nodeId 出发，有限步内能否走到“点名该角色死亡”的节点。 */
+function reachesDeadGate(startId, charId, limit = 8) {
+  let frontier = [startId];
+  const seen = new Set();
+  for (let depth = 0; depth < limit && frontier.length; depth++) {
+    const next = [];
+    for (const id of frontier) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const n = nodeById.get(id);
+      if (!n) continue;
+      if (condMentionsLife(n.requires, charId) === 'dead') return true;
+      next.push(...nodeOuts(n));
+    }
+    frontier = next;
+  }
+  return false;
+}
+
+for (const n of story) {
+  const where = `节点 ${n.id}`;
+
+  // 新增字段的引用校验
+  for (const c of n.cast || []) {
+    if (!charIds.has(c)) issues.push(`${where} 的 cast 引用了不存在角色 "${c}"`);
+  }
+  if (n.stage && stageOrder.length && !stageIds.has(n.stage)) issues.push(`${where} 的 stage "${n.stage}" 不在 manifest.stages 中`);
+  if (n.at && !locationIds.has(n.at)) issues.push(`${where} 的 at 引用了不存在地点 "${n.at}"`);
+  if (n.fallback) {
+    if (n.fallback === n.id) issues.push(`${where} 的 fallback 指向自己（会死循环）`);
+    else if (!nodeIds.has(n.fallback)) issues.push(`${where} 的 fallback 指向不存在的节点 ${n.fallback}`);
+  }
+  if (n.requires) checkWorldCond(n.requires, `${where}.requires`);
+
+  // 有 cast 就必须声明这个人在不在场：死亡后不该把他再拉进现场
+  if ((n.cast || []).length) {
+    const guarded = (n.cast || []).every((c) => condMentionsLife(n.requires, c));
+    if (!guarded) issues.push(`${where} 声明了 cast（${n.cast.join('、')}），但 requires 没有点名这些角色的生死；死后可能被拉进现场`);
+  }
+
+  // 有条件就一定要有出口：被拦下后不能把玩家卡在这里
+  const gated = condMentionsLife(n.requires);
+  if (gated && !n.fallback && !n.ending && !n.visitEnd) {
+    issues.push(`${where} 用 requires 做了${gated === 'alive' ? '存活' : '死亡'}分流，但没有 fallback 兜底出口`);
+  }
+  // 存活线要有对应的死亡线：否则“死了以后没得走”
+  for (const c of n.cast || []) {
+    if (condMentionsLife(n.requires, c) === 'alive' && n.fallback && !reachesDeadGate(n.fallback, c)) {
+      issues.push(`${where} 的存活线兜底 ${n.fallback} 在 ${c} 死亡时走不到任何死亡线节点`);
+    }
+    if (condMentionsLife(n.requires, c) === 'dead' && n.fallback && !reachesDeadGate(n.fallback, c)) {
+      // 死亡线的兜底通常是“活着的人走的线”，这里不强制，只提示
+      warn(`${where} 的死亡线兜底 ${n.fallback} 在 ${c} 存活时不一定走得通，请确认`);
+    }
+  }
+
+  // 兜底成环：只有互补的“活/死”两条线允许互相兜底
+  if (n.fallback) {
+    const other = nodeById.get(n.fallback);
+    if (other && other.fallback === n.id) {
+      const a = condMentionsLife(n.requires);
+      const b = condMentionsLife(other.requires);
+      if (!(a && b && a !== b)) issues.push(`${where} 与 ${other.id} 互为兜底，但不是互补的存活/死亡线（会死循环）`);
+    }
+  }
+
+  // 效果里的角色引用
+  const effects = [...(n.onEnter || [])];
+  for (const c of n.choices || []) effects.push(...(c.effects || []));
+  if (n.challenge) effects.push(...(n.challenge.success?.effects || []), ...(n.challenge.failure?.effects || []));
+  for (const fx of effects) {
+    if (!fx) continue;
+    if ((fx.op === 'markDead' || fx.op === 'markAlive') && !charIds.has(fx.char)) {
+      issues.push(`${where} 的 ${fx.op} 引用了不存在角色 "${fx.char}"`);
+    }
+    if (fx.op === 'markDead' && condMentionsLife(n.requires, fx.char) === 'alive') {
+      issues.push(`${where} 一边要求 ${fx.char} 活着，一边又把他写死`);
+    }
+    if (fx.op === 'markAlive' && condMentionsLife(n.requires, fx.char) === 'dead') {
+      issues.push(`${where} 一边要求 ${fx.char} 已死，一边又登记他活着`);
+    }
+    if (fx.op === 'recordEvent' && !String(fx.id || '').trim()) issues.push(`${where} 的 recordEvent 缺少事件 id`);
+  }
+
+  // 选项的准入引用
+  for (const c of n.choices || []) {
+    if (c.requires) checkWorldCond(c.requires, `${where}.choices.${c.id}.requires`);
+    for (const id of c.cast || []) if (!charIds.has(id)) issues.push(`${where} 的选项 ${c.id} cast 引用了不存在角色 "${id}"`);
+  }
+}
+
 for (const rootId of talkRoots) {
   if (!reachesVisitEnd(rootId, new Set())) issues.push(`聊天入口 ${rootId} 的对话链无法到达任何 visitEnd 终点（玩家进聊天后回不来）`);
 }
@@ -704,6 +969,7 @@ while (queue.length) {
   if (n.next) queue.push(n.next);
   for (const c of n.choices || []) if (c.goto) queue.push(c.goto);
   for (const b of n.branches || []) if (b.goto) queue.push(b.goto);
+  if (n.fallback) queue.push(n.fallback);
   if (n.challenge) {
     if (n.challenge.success?.goto) queue.push(n.challenge.success.goto);
     if (n.challenge.failure?.goto) queue.push(n.challenge.failure.goto);
@@ -721,6 +987,7 @@ while (talkQueue.length) {
   if (n.next) talkQueue.push(n.next);
   for (const c of n.choices || []) if (c.goto) talkQueue.push(c.goto);
   for (const b of n.branches || []) if (b.goto) talkQueue.push(b.goto);
+  if (n.fallback) talkQueue.push(n.fallback);
 }
 for (const n of story) {
   if (!reachable.has(n.id) && !talkReachable.has(n.id)) warn(`节点 ${n.id} 从 startNode 不可达（且不在任何 talkNode 聊天链上）`);
@@ -744,7 +1011,7 @@ manifest.assets = { imageFormat };
 console.log(`[build-web-content] 网页图片格式：${imageFormat}${imageFormat === 'webp' ? '（压缩版；PNG 源图保留在 web/assets 里）' : '（PNG 源图）'}`);
 const pack = { manifest, characters, skills, items, locations, story };
 if (careers.length) pack.careers = careers;
-if (legacies.length) pack.legacies = legacies;
+if (skillCards.length) pack.skillCards = skillCards;
 if (memoryTypes.length) pack.memoryTypes = memoryTypes;
 if (presentation) pack.presentation = presentation;
 if (worldmap) pack.worldmap = worldmap;
@@ -756,8 +1023,8 @@ fs.writeFileSync(path.join(webDir, 'data', 'sanguo.js'), out, 'utf8');
 const bytes = Buffer.byteLength(out, 'utf8');
 console.log(`[build-web-content] 内容包 ${manifest.id} v${manifest.version}`);
 console.log(`  剧情节点 ${story.length} 个，角色 ${characters.length} 个，技能 ${skills.length} 个，物品 ${items.length} 个，地点 ${locations.length} 个`);
-if (careers.length || legacies.length || memoryTypes.length) {
-  console.log(`  NPC 系统：职业 ${careers.length} 个，遗产 ${legacies.length} 条，记忆类型 ${memoryTypes.length} 种`);
+if (careers.length || skillCards.length || memoryTypes.length) {
+  console.log(`  NPC 系统：职业 ${careers.length} 个，技能卡 ${skillCards.length} 张，记忆类型 ${memoryTypes.length} 种`);
 }
 if (worldmap) {
   const t = worldmap.nodes.reduce((m, n) => ((m[n.type] = (m[n.type] || 0) + 1), m), {});

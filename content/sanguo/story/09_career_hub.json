@@ -2,6 +2,7 @@
   {
     "id": "career_hub",
     "location": "street_market",
+    "stage": "career",
     "text": "【寻访机缘】\n\n涿县虽小，乱世里却有几条路摆在眼前。\n\n有人招你入仕，有人说世家纳客，有人约你行走江湖，也有人劝你求道。\n\n你想往哪边走？",
     "choices": [
       {

@@ -1,6 +1,6 @@
 /* 由 tools/build-web-content.mjs 自动生成，请勿手改。
  * 源目录：content/sanguo
- * 生成时间：2026-12-11T01:49:19.372Z
+ * 生成时间：2026-12-11T04:19:58.122Z
  */
 window.SG_CONTENT_PACKS = window.SG_CONTENT_PACKS || {};
 window.SG_CONTENT_PACKS.sanguo = {
@@ -9,13 +9,35 @@ window.SG_CONTENT_PACKS.sanguo = {
     "id": "sanguo",
     "title": "三国穿越录",
     "subtitle": "序章·涿郡三日（Demo）",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "authors": [
       "《三国穿越录》项目组"
     ],
     "license": "CC BY-NC-SA 4.0",
     "description": "中平元年春，幽州涿郡。你从现代醒来，正撞上传军报的驿马冲街；一个素衣汉子把你推开，自己倒在石阶上。救他，还是拦官军？救，他活，桃园里还有一场结义；拦，他死，你只能亲手埋了他，以无名之身入世。\n\n场面与时间感取自《三国演义》第一回，属文学演绎，不是信史。",
     "startNode": "intro_black",
+    "stages": [
+      "prologue",
+      "county",
+      "day2",
+      "day3",
+      "taoyuan",
+      "career"
+    ],
+    "saveMigrations": {
+      "0.3.0": {
+        "note": "补齐统一世界状态：旧档没有人物生死记录，按旧线索把刘备的生死补记成同一个人（liubei）。",
+        "characterFacts": {
+          "liubei": {
+            "deadIfFlag": "nameless_wanderer",
+            "aliveIfFlag": "saved_liubei",
+            "cause": "legacy",
+            "event": "ev_liubei_died",
+            "text": "那个买鞋汉子没能熬过去。你亲手埋了他。"
+          }
+        }
+      }
+    },
     "playerCreation": {
       "title": "开辟你的道路",
       "namePrompt": "你叫什么名字？（这个名字会留在汉末）",
@@ -184,7 +206,6 @@ window.SG_CONTENT_PACKS.sanguo = {
       "items": "items.json",
       "locations": "locations.json",
       "careers": "careers.json",
-      "legacies": "legacies.json",
       "memoryTypes": "memoryTypes.json",
       "story": [
         "story/01_prologue.json",
@@ -200,10 +221,11 @@ window.SG_CONTENT_PACKS.sanguo = {
         "story/11_shijia.json",
         "story/12_youxia.json",
         "story/13_daoshi.json"
-      ]
+      ],
+      "skillCards": "skillCards.json"
     },
     "assets": {
-      "imageFormat": "png"
+      "imageFormat": "webp"
     }
   },
   "characters": [
@@ -275,8 +297,9 @@ window.SG_CONTENT_PACKS.sanguo = {
       "id": "liubei_hidden",
       "name": "买鞋汉子",
       "type": "关键隐藏NPC",
+      "canonical": "liubei",
       "color": "#2f6b4f",
-      "desc": "未揭示身份的刘备。前期匿名的救人者，被驿马撞成重伤。",
+      "desc": "未揭示身份的刘备。前期匿名的救人者，被驿马撞成重伤。生死与关系都记在同一个人（liubei）身上。",
       "portraits": [
         {
           "id": "default",
@@ -506,18 +529,6 @@ window.SG_CONTENT_PACKS.sanguo = {
   ],
   "items": [
     {
-      "id": "hemostasis",
-      "name": "止血术",
-      "desc": "在医馆旁观学来的止血包扎手法。",
-      "kind": "technique"
-    },
-    {
-      "id": "yangsheng",
-      "name": "养生",
-      "desc": "医者传授的内伤调养之法：饮食有节、起居有常、不妄作劳。",
-      "kind": "technique"
-    },
-    {
       "id": "medicine",
       "name": "伤药",
       "desc": "跌打损伤敷用的药末，内伤病气治不了。",
@@ -726,6 +737,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "location": "zhuo_road",
       "day": 1,
       "time": "清晨",
+      "stage": "prologue",
       "text": "【音效：耳鸣声，意识苏醒的沙沙声】\n【画面：纯黑缓慢淡入白光，场景现世】",
       "next": "intro_wake",
       "__source": "story/01_prologue.json"
@@ -880,6 +892,14 @@ window.SG_CONTENT_PACKS.sanguo = {
               "name": "saved_liubei"
             },
             {
+              "op": "markAlive",
+              "char": "liubei_hidden",
+              "fact": "liubei_saved",
+              "event": "ev_liubei_saved",
+              "eventKind": "rescue",
+              "text": "你从驿马蹄下救走了那个买鞋汉子。"
+            },
+            {
               "op": "journal",
               "text": "从驿马蹄下救走素衣汉子，背他去集坊医馆。"
             }
@@ -966,8 +986,17 @@ window.SG_CONTENT_PACKS.sanguo = {
           "amount": 1
         },
         {
+          "op": "addSkillCard",
+          "id": "zhixue"
+        },
+        {
           "op": "addItem",
-          "item": "hemostasis"
+          "item": "medicine",
+          "count": 2
+        },
+        {
+          "op": "journal",
+          "text": "记住医者的止血手法，得【止血】卡与两包伤药。"
         }
       ],
       "next": "rescue_thought",
@@ -1293,7 +1322,7 @@ window.SG_CONTENT_PACKS.sanguo = {
     },
     {
       "id": "confront_leg",
-      "text": "【动作提示：玩家被打伤瘸腿，行动迟缓，一瘸一拐挪到石阶旁】\n【剧情判定：救治时机彻底延误】",
+      "text": "【动作提示：你被打伤了腿，一瘸一拐挪到石阶旁】\n\n地上的人还在流血，你却已经误了救治的时机。",
       "next": "confront_dying_action",
       "__source": "story/02_confront.json"
     },
@@ -1313,12 +1342,21 @@ window.SG_CONTENT_PACKS.sanguo = {
     {
       "id": "confront_dead",
       "text": "【动作提示：话音落，彻底断气】",
+      "onEnter": [
+        {
+          "op": "markDead",
+          "char": "liubei_hidden",
+          "cause": "confront",
+          "event": "ev_liubei_died",
+          "text": "买鞋汉子断了气。你后来才知道，他叫刘备，字玄德。"
+        }
+      ],
       "next": "confront_tag",
       "__source": "story/02_confront.json"
     },
     {
       "id": "confront_tag",
-      "text": "【道具触发：尸体旁掉落一枚木质名牌，字样清晰：涿郡 刘备 玄德】",
+      "text": "尸身旁落着一枚木牌。你捡起来，上头写着：涿郡刘备玄德。",
       "next": "confront_shock",
       "__source": "story/02_confront.json"
     },
@@ -1393,13 +1431,6 @@ window.SG_CONTENT_PACKS.sanguo = {
     {
       "id": "bury_scene",
       "text": "【动作提示：你用草席裹了他，挖了个浅坑。木牌丢进火里，草鞋一并烧了】",
-      "next": "bury_line",
-      "__source": "story/02_confront.json"
-    },
-    {
-      "id": "bury_line",
-      "speaker": "player",
-      "text": "刘玄德，你的名字我还给你。\n我这条命是你救的——往后，我自己走。",
       "next": "nameless_ending",
       "__source": "story/02_confront.json"
     },
@@ -1407,9 +1438,24 @@ window.SG_CONTENT_PACKS.sanguo = {
       "id": "nameless_ending",
       "location": "graveyard",
       "time": "傍晚",
-      "text": "【动作提示：火灭了，你站起身，往涿县的方向走】\n\n你拖着疲惫的身躯走进城门，守门兵卒看你一身灰土、面容憔悴，只冷冷瞥了一眼，便不再多问。\n\n踏入县城，映入眼帘的正是那熟悉又陌生的街道景象。",
+      "text": "【动作提示：火灭了，你站起身，往涿县的方向走】\n\n城门口，守门兵卒看你一身灰土、面容憔悴，只冷冷瞥了一眼，便不再多问。",
       "next": "county_city_enter_dead",
       "__source": "story/02_confront.json"
+    },
+    {
+      "id": "day2_router",
+      "text": "天亮了。",
+      "stage": "day2",
+      "branches": [
+        {
+          "if": {
+            "dead": "liubei"
+          },
+          "goto": "dead2_board"
+        }
+      ],
+      "next": "day2_arrive",
+      "__source": "story/03_day2.json"
     },
     {
       "id": "day2_arrive",
@@ -1417,6 +1463,14 @@ window.SG_CONTENT_PACKS.sanguo = {
       "location": "notice_board",
       "day": 2,
       "time": "清晨",
+      "stage": "day2",
+      "requires": {
+        "alive": "liubei"
+      },
+      "cast": [
+        "liubei"
+      ],
+      "fallback": "dead2_board",
       "text": "第二日，涿县城门。\n\n榜文前围满了人。榜上写的是：黄巾倡乱，州郡募兵。",
       "next": "day2_lb_sigh",
       "__source": "story/03_day2.json"
@@ -1574,10 +1628,15 @@ window.SG_CONTENT_PACKS.sanguo = {
           "text": "上前止血",
           "hint": "用医馆里学的那一手",
           "enabledIf": {
-            "item": "hemostasis"
+            "card": "zhixue",
+            "usable": true
           },
-          "disabledHint": "需要先学会止血术",
+          "disabledHint": "需要【止血】卡与伤药",
           "effects": [
+            {
+              "op": "useCard",
+              "id": "zhixue"
+            },
             {
               "op": "addRelation",
               "char": "zhangfei",
@@ -1588,11 +1647,6 @@ window.SG_CONTENT_PACKS.sanguo = {
               "op": "addSkillExp",
               "skill": "qihuang",
               "amount": 2
-            },
-            {
-              "op": "addVar",
-              "name": "prestige",
-              "amount": 5
             },
             {
               "op": "journal",
@@ -1630,6 +1684,11 @@ window.SG_CONTENT_PACKS.sanguo = {
       "location": "tavern",
       "day": 3,
       "time": "清晨",
+      "stage": "day3",
+      "requires": {
+        "alive": "liubei"
+      },
+      "fallback": "dead3_wine",
       "text": "第三日，张飞庄前的酒肆。\n\n张飞要了一桌酒肉。",
       "next": "day3_with_liubei",
       "__source": "story/04_day3.json"
@@ -1782,11 +1841,15 @@ window.SG_CONTENT_PACKS.sanguo = {
       "id": "ty_enter",
       "location": "taoyuan",
       "time": "午后",
-      "text": "桃园里落了一地花瓣。庄客们摆下乌牛白马祭礼，青烟笔直地往上走。\n\n谁站在哪里，由这三天的所作所为决定。",
+      "stage": "taoyuan",
+      "text": "桃园里落了一地花瓣。庄客们摆下乌牛白马祭礼，青烟笔直地往上走。",
       "branches": [
         {
           "if": {
             "all": [
+              {
+                "alive": "liubei"
+              },
               {
                 "flag": "saved_liubei"
               },
@@ -2035,7 +2098,7 @@ window.SG_CONTENT_PACKS.sanguo = {
         },
         {
           "if": {
-            "flag": "nameless_wanderer"
+            "dead": "liubei"
           },
           "goto": "ty_dead_solo"
         }
@@ -2046,6 +2109,10 @@ window.SG_CONTENT_PACKS.sanguo = {
     {
       "id": "ty_four_invite",
       "location": "taoyuan",
+      "requires": {
+        "alive": "liubei"
+      },
+      "fallback": "ty_dead_solo",
       "text": "张飞拍着案角：「今日桃园，也算你一个！」\n\n刘备先走过来，把你从席边扶起。\n\n「认你做儿女，是怕没人给你撑腰。」他顿了顿，「今日桃园，备要的是能一起走到黑的人。」\n\n关张已立在案前。祭礼备好，青烟直上。",
       "choices": [
         {
@@ -2276,6 +2343,13 @@ window.SG_CONTENT_PACKS.sanguo = {
     {
       "id": "ty_alive_three",
       "location": "taoyuan",
+      "requires": {
+        "alive": "liubei"
+      },
+      "cast": [
+        "liubei"
+      ],
+      "fallback": "ty_dead_solo",
       "onEnter": [
         {
           "op": "setVar",
@@ -2489,6 +2563,10 @@ window.SG_CONTENT_PACKS.sanguo = {
     {
       "id": "ty_dead_solo",
       "location": "taoyuan",
+      "requires": {
+        "dead": "liubei"
+      },
+      "fallback": "ty_alive_three",
       "onEnter": [
         {
           "op": "setFlag",
@@ -2558,7 +2636,8 @@ window.SG_CONTENT_PACKS.sanguo = {
       "location": "street_market",
       "day": 2,
       "time": "清晨",
-      "text": "你从集坊医馆出来，站在涿县城内的街道上。\n\n晨雾未散，招幌轻晃。\n\n客栈、青楼、酒肆、民房、赌场，街角还有一座破烂的乞所。远处是内城高墙，身后是城门。\n\n你低头看看这身奇装异服，摸了摸空空的怀袖。",
+      "stage": "county",
+      "text": "街边的招幌在风里晃。你低头看看这身怪衣裳，摸了摸空空的怀袖。",
       "next": "county_city_hub",
       "__source": "story/05_county_city.json"
     },
@@ -2568,15 +2647,17 @@ window.SG_CONTENT_PACKS.sanguo = {
       "location": "street_market",
       "day": 1,
       "time": "夜里",
-      "text": "城门在你身后合上。\n\n暮色里的涿县街市，招幌在风里轻晃。你一身灰土，怀里没有一个钱，也没有一张路引。\n\n街角有个破败的乞所，檐下能避风。",
+      "stage": "county",
+      "text": "城门在身后合上。你一身灰土，怀里没有一个钱，也没有一张路引。\n\n街角有间破败的乞所，檐下能避风。",
       "next": "county_city_hub",
       "__source": "story/05_county_city.json"
     },
     {
       "id": "county_city_hub",
       "location": "street_market",
+      "stage": "county",
       "entrances": "street_market",
-      "text": "【涿县城内】\n\n晨雾未散，招幌在风里轻晃。街边各家的招牌都挂在门前——想去哪处，点一下招牌便是。",
+      "text": "【涿县城内】\n\n你在街上站定，一时拿不定主意。",
       "choices": [
         {
           "id": "go_shelter",
@@ -2676,7 +2757,7 @@ window.SG_CONTENT_PACKS.sanguo = {
         {
           "id": "clinic_learn",
           "text": "请教内伤调养",
-          "hint": "花费 10 钱，学一点养生之法（获得技艺：养生）",
+          "hint": "花费 10 钱，学一点养生之法（获得技能卡：养生）",
           "enabledIf": {
             "var": "gold",
             "gte": 10
@@ -2689,8 +2770,8 @@ window.SG_CONTENT_PACKS.sanguo = {
               "amount": -10
             },
             {
-              "op": "addItem",
-              "item": "yangsheng"
+              "op": "addSkillCard",
+              "id": "yangsheng"
             },
             {
               "op": "addSkillExp",
@@ -2743,6 +2824,35 @@ window.SG_CONTENT_PACKS.sanguo = {
       "location": "clinic",
       "speaker": "doctor",
       "text": "「养生」二字，说穿了就是：饿不死、累不垮、病不倒。\n饮食有节、起居有常、不妄作劳、精气神内守。\n\n你记好了，药钱不退。",
+      "choices": [
+        {
+          "id": "clinic_rest",
+          "text": "按他说的调息一遍",
+          "hint": "用【养生】卡：血条 +8",
+          "showIf": {
+            "card": "yangsheng",
+            "usable": true
+          },
+          "effects": [
+            {
+              "op": "useCard",
+              "id": "yangsheng"
+            }
+          ],
+          "goto": "clinic_rest_done"
+        },
+        {
+          "id": "clinic_learn_leave",
+          "text": "谢过老者，回街上",
+          "goto": "county_city_hub"
+        }
+      ],
+      "__source": "story/05_county_city.json"
+    },
+    {
+      "id": "clinic_rest_done",
+      "location": "clinic",
+      "text": "你在药柜前闭目坐了半晌。\n\n气顺了，肩背也松下来——方才挨的那顿打，疼得轻了。",
       "next": "county_city_hub",
       "__source": "story/05_county_city.json"
     },
@@ -2859,7 +2969,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "id": "tavern_enter",
       "location": "county_tavern",
       "time": "上午",
-      "text": "你推开酒肆的门，酒肉香扑面而来。\n\n堂里坐着乡勇、商贩，也有几个落魄武师。\n\n墙角一张八仙桌，几个汉子围着掷骰子，赢的拍桌大笑，输的咬牙切齿。\n\n掌柜的从柜台后探出头：",
+      "text": "你推开酒肆的门。角落里几个人围着掷骰子，赢的拍桌，输的骂娘。\n\n掌柜的从柜台后探出头：",
       "next": "tavern_menu",
       "__source": "story/05_county_city.json"
     },
@@ -2956,7 +3066,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "id": "casino_enter",
       "location": "county_casino",
       "time": "上午",
-      "text": "你穿过酒肆后堂，来到赌场。烟气熏天，骰子撞击碗盆的声音急促密集。\n\n一位面目狰狞的庄家推了推眼皮：",
+      "text": "你穿过酒肆后堂，进了赌场。烟气熏天，骰子声密集。\n\n庄家抬眼看你：",
       "next": "casino_menu",
       "__source": "story/05_county_city.json"
     },
@@ -3119,7 +3229,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "id": "shelter_enter",
       "location": "county_shelter",
       "time": "上午",
-      "text": "你拨开破烂的帘子，走进乞所。\n\n臭气扑面。\n\n十几个流民蜷在发霉的草席上，咳的咳，发呆的发呆，有几个已经不动了。",
+      "text": "你拨开破帘子进了乞所。臭气扑面，十几个流民蜷在发霉的草席上，有几个已经不动了。",
       "next": "shelter_squalor",
       "__source": "story/05_county_city.json"
     },
@@ -3139,7 +3249,7 @@ window.SG_CONTENT_PACKS.sanguo = {
         {
           "id": "shelter_rest",
           "text": "【休息一日】",
-          "hint": "度过这一天，自然进入第二天剧情",
+          "hint": "歇一夜，天亮接着走",
           "effects": [
             {
               "op": "addVar",
@@ -3187,7 +3297,7 @@ window.SG_CONTENT_PACKS.sanguo = {
         {
           "id": "shelter_sit_rest",
           "text": "【休息一日】",
-          "hint": "度过这一天，自然进入第二天剧情",
+          "hint": "歇一夜，天亮接着走",
           "effects": [
             {
               "op": "addVar",
@@ -3228,15 +3338,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "id": "shelter_day_route",
       "location": "county_shelter",
       "time": "清晨",
-      "branches": [
-        {
-          "if": {
-            "flag": "nameless_wanderer"
-          },
-          "goto": "dead2_board"
-        }
-      ],
-      "next": "day2_arrive",
+      "next": "day2_router",
       "text": "天亮了。",
       "__source": "story/05_county_city.json"
     },
@@ -3333,6 +3435,11 @@ window.SG_CONTENT_PACKS.sanguo = {
       "location": "notice_board",
       "day": 2,
       "time": "清晨",
+      "stage": "day2",
+      "requires": {
+        "dead": "liubei"
+      },
+      "fallback": "day2_router",
       "text": "第二日，涿县城门。\n\n榜文前照样围满了人。只是这一次，榜下没有那个看完榜文长叹的素衣汉子。\n\n一个身长八尺、豹头环眼的大汉站在人堆里，身后几个庄客抬着两筐酒肉。他扯着嗓子喊：",
       "next": "dead2_board_zf",
       "__source": "story/07_dead_course.json"
@@ -3479,6 +3586,11 @@ window.SG_CONTENT_PACKS.sanguo = {
       "location": "tavern",
       "day": 3,
       "time": "上午",
+      "stage": "day3",
+      "requires": {
+        "dead": "liubei"
+      },
+      "fallback": "day3_start",
       "text": "第三日，酒肆。\n\n日头刚过檐角，一个推着车的大汉走进来，把车往门口一放，坐到另一张桌边，喊道：",
       "next": "dead3_gy_call",
       "__source": "story/07_dead_course.json"
@@ -3829,6 +3941,10 @@ window.SG_CONTENT_PACKS.sanguo = {
           "career": "shanfei"
         },
         {
+          "op": "addSkillCard",
+          "id": "jiedao"
+        },
+        {
           "op": "startTransition",
           "to": "shanfei",
           "days": 4
@@ -3845,7 +3961,7 @@ window.SG_CONTENT_PACKS.sanguo = {
     {
       "id": "sf_transition_period",
       "location": "bandit_camp",
-      "text": "【转职过渡期·第 1 日】\n\n旧日的本事一时用不上，新身份的手腕还没练熟。\n\n寨里人递来的活计，你做得磕磕绊绊。\n\n（过渡期：敌对城池身份败露不再触发死局，改为罚金驱逐、通缉升级；野外遭遇战不变。）",
+      "text": "旧日的本事一时用不上，新身份的手腕还没练熟。寨里人递来的活计，你做得磕磕绊绊。",
       "choices": [
         {
           "id": "endure",
@@ -3873,7 +3989,44 @@ window.SG_CONTENT_PACKS.sanguo = {
           "text": "四日过渡期结束，山匪身份稳固。"
         }
       ],
-      "text": "第四日头上，你终于摸清了寨里的路数。刀使得顺了，话也学会了那几分狠劲。\n\n过渡期结束，你如今是名正言顺的黑风寨匪徒。",
+      "text": "第四日头上，寨里的路数你摸清了。刀使得顺，话也学会了那几分狠劲。",
+      "next": "sf_raid",
+      "__source": "story/08_shanfei.json"
+    },
+    {
+      "id": "sf_raid",
+      "location": "zhuo_road",
+      "text": "【下山·劫道】\n\n寨里探得一支私商车队，今夜过官道。\n\n寨主把刀往你手里一塞：「头一回，你打前阵。」",
+      "choices": [
+        {
+          "id": "raid_use",
+          "text": "按寨里的路数截道",
+          "hint": "用【劫道】卡：分到现钱与名气",
+          "showIf": {
+            "card": "jiedao",
+            "usable": true
+          },
+          "effects": [
+            {
+              "op": "useCard",
+              "id": "jiedao"
+            }
+          ],
+          "goto": "sf_raid_done"
+        },
+        {
+          "id": "raid_follow",
+          "text": "跟在后头，不出头",
+          "hint": "不抢功，也不掉队",
+          "goto": "sf_raid_done"
+        }
+      ],
+      "__source": "story/08_shanfei.json"
+    },
+    {
+      "id": "sf_raid_done",
+      "location": "zhuo_road",
+      "text": "车队溃散，刀口上了血。\n\n寨主把分好的钱袋抛给你：「手上有点数了。」",
       "next": "sf_bandit_life",
       "__source": "story/08_shanfei.json"
     },
@@ -3894,7 +4047,7 @@ window.SG_CONTENT_PACKS.sanguo = {
         {
           "id": "amnesty",
           "text": "应声：我愿意受招安",
-          "hint": "山匪 → 官阶（二次转职），挂载【草莽经验】遗产",
+          "hint": "山匪 → 官阶（二次转职），学会【行军】卡",
           "showIf": {
             "not": {
               "tag": "chenhuo_dajie"
@@ -3946,12 +4099,12 @@ window.SG_CONTENT_PACKS.sanguo = {
       "id": "sf_amnesty",
       "location": "county_yamen",
       "speaker": "constable",
-      "text": "【涿县衙门】\n\n捕头摊开一纸文书：「签字画押，往日的账一笔勾销。你识得江湖路数，正好替衙门缉盗。」\n\n你想起这些年剪径、劫粮的勾当——那些本事丢不得，只是从此要换个方向使。",
+      "text": "【涿县衙门】\n\n捕头摊开一纸文书：「签字画押，往日的账一笔勾销。」\n\n「你识得江湖路数，正好替衙门缉盗。」",
       "choices": [
         {
           "id": "accept",
           "text": "签字，受招安转官阶",
-          "hint": "转职 → 旧职业山匪留下【草莽经验】遗产",
+          "hint": "转职 → 学会【行军】卡，【劫道】留在身上",
           "goto": "sf_amnesty_accept"
         },
         {
@@ -3968,11 +4121,8 @@ window.SG_CONTENT_PACKS.sanguo = {
       "location": "county_yamen",
       "onEnter": [
         {
-          "op": "addLegacy",
-          "id": "caoke_jingyan",
-          "from": "shanfei",
-          "to": "guan",
-          "weight": 3
+          "op": "addSkillCard",
+          "id": "xingjun"
         },
         {
           "op": "setCareer",
@@ -4007,21 +4157,21 @@ window.SG_CONTENT_PACKS.sanguo = {
         },
         {
           "op": "journal",
-          "text": "受招安转入官阶。旧日草莽经验化作遗产【草莽经验】，缉盗时更有把握。"
+          "text": "受招安转入官阶，学会【行军】。【劫道】还在，但剪径的权限没了。"
         }
       ],
       "text": "墨迹未干，捕头便递来一身旧号衣。\n\n你仍是那个剪径出身的人，只是如今，这身本事归了官家。",
-      "next": "sf_legacy_shown",
+      "next": "sf_cards_shown",
       "__source": "story/08_shanfei.json"
     },
     {
-      "id": "sf_legacy_shown",
+      "id": "sf_cards_shown",
       "location": "county_yamen",
-      "text": "【职业遗产·已生效】\n\n旧职业「山匪」留下一道被动遗产——【草莽经验】：识得江湖路数，缉盗时更有把握。\n\n（遗产最多同时保留 2 条；再转职时，新遗产必留，最弱的旧遗产退役。）",
+      "text": "招安不改出身。劫道的本事还在，只是没了那层身份，施展不开；行军则跟着这身官衣使得。",
       "branches": [
         {
           "if": {
-            "legacy": "caoke_jingyan"
+            "card": "jiedao"
           },
           "goto": "ending_official"
         }
@@ -4047,7 +4197,7 @@ window.SG_CONTENT_PACKS.sanguo = {
           "text": "婉拒了招安。捕头记下这一回，但门没关死。"
         }
       ],
-      "text": "你把文书推回去：「才疏学浅，容后再议。」\n\n捕头哼了一声，收起纸笔：「想好了再来。只是下回，怕没这么便宜。」\n\n（婉拒软着陆：职业入口不永久关闭；下次触发时好感清零、门槛抬高、入职奖励减半。）",
+      "text": "你把文书推回去：「才疏学浅，容后再议。」\n\n捕头哼了一声，收起纸笔：「想好了再来。只是下回，怕没这么便宜。」",
       "next": "ending_bandit",
       "__source": "story/08_shanfei.json"
     },
@@ -4152,7 +4302,7 @@ window.SG_CONTENT_PACKS.sanguo = {
           "text": "下山报官，与黑风寨结仇，官府那边记了一功。"
         }
       ],
-      "text": "你连夜赶回县衙报了信。官差出了城，端了黑风寨的栅门。\n\n官府记你一功，可山上的人咬牙切齿——黑风寨与你结了死仇。\n\n（敌对关系已记录；具体的通缉、追杀与清算，待势力关系系统接入后触发。）",
+      "text": "你连夜赶回县衙报了信。官差出了城，端了黑风寨的栅门。\n\n官府记你一功，可山上的人咬牙切齿——黑风寨与你结了死仇。",
       "next": "ending_hostile",
       "__source": "story/08_shanfei.json"
     },
@@ -4173,7 +4323,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "ending": {
         "title": "支线·黑风寨·招安",
         "rank": "招安出身",
-        "text": "你从匪徒洗成官身，旧日的草莽本事化作【草莽经验】，成了缉盗的依仗。\n\n身份换了，旧人际关系却还在——山上那些旧相识，未必乐见你高升。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+        "text": "你从匪徒洗成官身。剪径的权限没了，劫道的本事还留在身上。\n\n身份换了，旧人际关系却还在——山上那些旧相识，未必乐见你高升。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
       },
       "text": "招安之路，就此走下去。",
       "__source": "story/08_shanfei.json"
@@ -4195,7 +4345,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "ending": {
         "title": "支线·黑风寨·结仇",
         "rank": "报官之人",
-        "text": "你报了官，官府记你一功，黑风寨与你结下死仇。\n\n（敌对关系已记录，待势力关系系统接入后触发追杀与清算。）\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+        "text": "你报了官，官府记你一功，黑风寨与你结下死仇。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
       },
       "text": "这一仇，结下了。",
       "__source": "story/08_shanfei.json"
@@ -4203,6 +4353,7 @@ window.SG_CONTENT_PACKS.sanguo = {
     {
       "id": "career_hub",
       "location": "street_market",
+      "stage": "career",
       "text": "【寻访机缘】\n\n涿县虽小，乱世里却有几条路摆在眼前。\n\n有人招你入仕，有人说世家纳客，有人约你行走江湖，也有人劝你求道。\n\n你想往哪边走？",
       "choices": [
         {
@@ -4323,6 +4474,10 @@ window.SG_CONTENT_PACKS.sanguo = {
           "career": "guan"
         },
         {
+          "op": "addSkillCard",
+          "id": "xingjun"
+        },
+        {
           "op": "startTransition",
           "to": "guan",
           "days": 3
@@ -4339,7 +4494,7 @@ window.SG_CONTENT_PACKS.sanguo = {
     {
       "id": "guan_transition_period",
       "location": "county_inner",
-      "text": "【转职过渡期·第 1 日】\n\n旧日的自在收了，官场的规矩还没摸熟。\n\n上官递来的文书，你批得磕磕绊绊。\n\n（过渡期：身份败露改为罚金驱逐、通缉升级；野外遭遇战不变。）",
+      "text": "旧日的自在收了，官场的规矩还没摸熟。上官递来的文书，你批得磕磕绊绊。",
       "choices": [
         {
           "id": "endure",
@@ -4367,7 +4522,44 @@ window.SG_CONTENT_PACKS.sanguo = {
           "text": "三日过渡期结束，官阶身份稳固。"
         }
       ],
-      "text": "第三日头上，你终于把公文批得像个样子。\n\n过渡期结束，你是名正言顺的官了。",
+      "text": "第三日头上，公文总算批得像个样子。这身官服，穿得稳了。",
+      "next": "guan_errand",
+      "__source": "story/10_guan.json"
+    },
+    {
+      "id": "guan_errand",
+      "location": "zhuo_road",
+      "text": "【官道·押粮】\n\n府里派你押十车粮去城西仓。\n\n官道上车马挤成一串，照这走法，天黑前到不了。",
+      "choices": [
+        {
+          "id": "fast",
+          "text": "抄小路，赶在天黑前到",
+          "hint": "用【行军】卡：省下脚程与粮草",
+          "showIf": {
+            "card": "xingjun",
+            "usable": true
+          },
+          "effects": [
+            {
+              "op": "useCard",
+              "id": "xingjun"
+            }
+          ],
+          "goto": "guan_errand_done"
+        },
+        {
+          "id": "slow",
+          "text": "跟着车马慢慢挪",
+          "hint": "不求功，只求不出错",
+          "goto": "guan_errand_done"
+        }
+      ],
+      "__source": "story/10_guan.json"
+    },
+    {
+      "id": "guan_errand_done",
+      "location": "zhuo_road",
+      "text": "你在城门落锁前交了粮。\n\n仓吏点了数，多出两石，只当是你路上省下来的。",
       "next": "guan_career_life",
       "__source": "story/10_guan.json"
     },
@@ -4379,7 +4571,7 @@ window.SG_CONTENT_PACKS.sanguo = {
         {
           "id": "defect",
           "text": "动了心思：弃官落草",
-          "hint": "官阶 → 山匪（二次转职），挂载【行军布阵】遗产",
+          "hint": "官阶 → 山匪（二次转职），学会【劫道】卡",
           "showIf": {
             "not": {
               "tag": "zhengzhi"
@@ -4388,12 +4580,79 @@ window.SG_CONTENT_PACKS.sanguo = {
           "goto": "guan_second_offer"
         },
         {
+          "id": "order",
+          "text": "持太守木牌，去街市传令",
+          "hint": "特殊剧情：得【号令】卡，当场试一回",
+          "showIf": {
+            "not": {
+              "flag": "guan_order_done"
+            }
+          },
+          "goto": "guan_order"
+        },
+        {
           "id": "stay",
           "text": "守着这身官服",
           "hint": "留在官阶，走下去",
           "goto": "ending_guan_career"
         }
       ],
+      "__source": "story/10_guan.json"
+    },
+    {
+      "id": "guan_order",
+      "location": "county_inner",
+      "onEnter": [
+        {
+          "op": "addSkillCard",
+          "id": "haoling"
+        },
+        {
+          "op": "journal",
+          "text": "太守赐下传令木牌，记下【号令】。"
+        }
+      ],
+      "text": "【府里传令】\n\n太守把一面木牌推过来：「街市那头闹起来了。」\n\n「你持牌去传句话。」牌上刻着一个「令」字。",
+      "choices": [
+        {
+          "id": "use_order",
+          "text": "持牌上街，当众宣令",
+          "hint": "用【号令】卡：借官身压住场面",
+          "showIf": {
+            "card": "haoling",
+            "usable": true
+          },
+          "effects": [
+            {
+              "op": "useCard",
+              "id": "haoling"
+            }
+          ],
+          "goto": "guan_order_done"
+        },
+        {
+          "id": "hold_order",
+          "text": "收进袖里，改日再用",
+          "goto": "guan_order_done"
+        }
+      ],
+      "__source": "story/10_guan.json"
+    },
+    {
+      "id": "guan_order_done",
+      "location": "county_inner",
+      "onEnter": [
+        {
+          "op": "setFlag",
+          "name": "guan_order_done"
+        },
+        {
+          "op": "journal",
+          "text": "持牌传令，街市复归安静。木牌留在手里。"
+        }
+      ],
+      "text": "你回到府衙复命。\n\n太守点头：「牌子先留在你手里。」",
+      "next": "guan_career_life",
       "__source": "story/10_guan.json"
     },
     {
@@ -4441,7 +4700,7 @@ window.SG_CONTENT_PACKS.sanguo = {
         {
           "id": "accept",
           "text": "弃官，投黑风寨",
-          "hint": "二次转职 → 旧职业官阶留下【行军布阵】遗产",
+          "hint": "二次转职 → 学会【劫道】卡，旧的【行军】不问出身",
           "goto": "guan_second_accept"
         },
         {
@@ -4458,11 +4717,8 @@ window.SG_CONTENT_PACKS.sanguo = {
       "location": "bandit_camp",
       "onEnter": [
         {
-          "op": "addLegacy",
-          "id": "xingjun_buzhen",
-          "from": "guan",
-          "to": "shanfei",
-          "weight": 6
+          "op": "addSkillCard",
+          "id": "jiedao"
         },
         {
           "op": "setCareer",
@@ -4497,21 +4753,21 @@ window.SG_CONTENT_PACKS.sanguo = {
         },
         {
           "op": "journal",
-          "text": "弃官入伙。旧日行军布阵的本事化作遗产【行军布阵】。"
+          "text": "弃官入伙，学会【劫道】。旧日的【行军】还在，传令的权限随官身没了。"
         }
       ],
-      "text": "你摘下官帽，当夜上了黑风寨。\n\n那套官场练出的调度本事没丢——只是从此，调度的是匪众。",
-      "next": "guan_legacy_shown",
+      "text": "你摘下官帽，当夜上了黑风寨。\n\n旧日的行军本事没丢——只是官身一卸，传令的权限也就没了。",
+      "next": "guan_cards_shown",
       "__source": "story/10_guan.json"
     },
     {
-      "id": "guan_legacy_shown",
+      "id": "guan_cards_shown",
       "location": "bandit_camp",
-      "text": "【职业遗产·已生效】\n\n旧职业「官阶」留下一道被动遗产——【行军布阵】：不能征兵，但山寨队伍移动速度 +10%。\n\n（遗产最多同时保留 2 条；新遗产必留，最弱的旧遗产退役。）",
+      "text": "学过的本事丢不了。行军还使得；号令要官身，眼下却没处使。",
       "branches": [
         {
           "if": {
-            "legacy": "xingjun_buzhen"
+            "card": "xingjun"
           },
           "goto": "ending_guan_defected"
         }
@@ -4537,7 +4793,7 @@ window.SG_CONTENT_PACKS.sanguo = {
           "text": "婉拒了落草的邀请。寨主记下这一回，但门没关死。"
         }
       ],
-      "text": "你把密信压回案下：「容我再想想。」\n\n来人哼了一声，收起话头：「想好了再来。只是下回，怕没这么便宜。」\n\n（婉拒软着陆：入口不永久关闭；下次门槛抬高、奖励减半。）",
+      "text": "你把密信压回案下：「容我再想想。」\n\n来人哼了一声，收起话头：「想好了再来。只是下回，怕没这么便宜。」",
       "next": "ending_guan_career",
       "__source": "story/10_guan.json"
     },
@@ -4570,7 +4826,7 @@ window.SG_CONTENT_PACKS.sanguo = {
           "text": "当堂揭发太守，被逐出府衙，结下梁子。"
         }
       ],
-      "text": "你当堂抖出太守授意的底细。满堂皆静，太守的脸由白转青。\n\n你被乱棒赶出府衙。名声是清白了，可这位太守，从此与你势同水火。\n\n（敌对关系已记录；清算待势力系统接入。）",
+      "text": "你当堂抖出太守授意的底细。满堂皆静，太守的脸由白转青。\n\n你被乱棒赶出府衙。名声是清白了，可这位太守，从此与你势同水火。",
       "next": "ending_guan_hostile",
       "__source": "story/10_guan.json"
     },
@@ -4591,7 +4847,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "ending": {
         "title": "支线·太守府·弃官",
         "rank": "弃官落草",
-        "text": "你从官身洗成草寇，旧日的行军本事化作【行军布阵】，成了山寨的依仗。\n\n身份换了，衙门里那些旧上司，未必乐见你高升——或者说，落草。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+        "text": "你从官身洗成草寇。传令的权限没了，行军与劫道的本事还留在身上。\n\n身份换了，衙门里那些旧上司，未必乐见你高升——或者说，落草。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
       },
       "text": "落草之路，就此走下去。",
       "__source": "story/10_guan.json"
@@ -4613,7 +4869,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "ending": {
         "title": "支线·太守府·结仇",
         "rank": "顶撞之人",
-        "text": "你揭发了太守，名声清白，却与府衙结下死仇。\n\n（敌对关系已记录，待势力关系系统接入后触发追杀与清算。）\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+        "text": "你揭发了太守，名声清白，却与府衙结下死仇。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
       },
       "text": "这一仇，结下了。",
       "__source": "story/10_guan.json"
@@ -4709,6 +4965,10 @@ window.SG_CONTENT_PACKS.sanguo = {
           "career": "shijia"
         },
         {
+          "op": "addSkillCard",
+          "id": "shouzu"
+        },
+        {
           "op": "startTransition",
           "to": "shijia",
           "days": 4
@@ -4725,7 +4985,7 @@ window.SG_CONTENT_PACKS.sanguo = {
     {
       "id": "shijia_transition_period",
       "location": "tavern",
-      "text": "【转职过渡期·第 1 日】\n\n佃户的账、管事的话，样样都要你拿主意。\n\n世家排场摆得足，内里却是一团乱麻。\n\n（过渡期：身份败露改为罚金驱逐、通缉升级；野外遭遇战不变。）",
+      "text": "佃户的账、管事的话，样样都要你拿主意。世家排场摆得足，内里却是一团乱麻。",
       "choices": [
         {
           "id": "endure",
@@ -4753,7 +5013,44 @@ window.SG_CONTENT_PACKS.sanguo = {
           "text": "四日过渡期结束，世家身份稳固。"
         }
       ],
-      "text": "第四日，佃户们见你都恭恭敬敬。\n\n过渡期结束，你是张飞庄上有名有分的世家子弟了。",
+      "text": "第四日，佃户们见你都恭恭敬敬。这份家业，你算是接住了。",
+      "next": "shijia_rent",
+      "__source": "story/11_shijia.json"
+    },
+    {
+      "id": "shijia_rent",
+      "location": "tavern",
+      "text": "【下乡收租】\n\n佃户的租子拖了半月，管事说年景不好。\n\n你带着斗斛下乡，一户户走。",
+      "choices": [
+        {
+          "id": "rent_use",
+          "text": "按庄里的规矩收齐",
+          "hint": "用【收租】卡：看天时、算斗斛",
+          "showIf": {
+            "card": "shouzu",
+            "usable": true
+          },
+          "effects": [
+            {
+              "op": "useCard",
+              "id": "shouzu"
+            }
+          ],
+          "goto": "shijia_rent_done"
+        },
+        {
+          "id": "rent_walk",
+          "text": "只走一趟，意思到了就行",
+          "hint": "不得罪人，也收不全",
+          "goto": "shijia_rent_done"
+        }
+      ],
+      "__source": "story/11_shijia.json"
+    },
+    {
+      "id": "shijia_rent_done",
+      "location": "tavern",
+      "text": "租子收齐，账上还多出两斗。\n\n管事合上账本：「这账，你算得比我清。」",
       "next": "shijia_career_life",
       "__source": "story/11_shijia.json"
     },
@@ -4765,7 +5062,7 @@ window.SG_CONTENT_PACKS.sanguo = {
         {
           "id": "defect",
           "text": "动了心思：散产去做游侠",
-          "hint": "世家 → 游侠（二次转职），挂载【宗族余望】遗产",
+          "hint": "世家 → 游侠（二次转职），学会【仗义】卡",
           "showIf": {
             "not": {
               "tag": "qu_li"
@@ -4827,7 +5124,7 @@ window.SG_CONTENT_PACKS.sanguo = {
         {
           "id": "accept",
           "text": "散去田产，随他闯江湖",
-          "hint": "二次转职 → 旧职业世家留下【宗族余望】遗产",
+          "hint": "二次转职 → 学会【仗义】卡，【收租】留在身上",
           "goto": "shijia_second_accept"
         },
         {
@@ -4844,11 +5141,8 @@ window.SG_CONTENT_PACKS.sanguo = {
       "location": "zhuo_road",
       "onEnter": [
         {
-          "op": "addLegacy",
-          "id": "zongzu_yuwang",
-          "from": "shijia",
-          "to": "youxia",
-          "weight": 7
+          "op": "addSkillCard",
+          "id": "zhangyi"
         },
         {
           "op": "setCareer",
@@ -4878,21 +5172,21 @@ window.SG_CONTENT_PACKS.sanguo = {
         },
         {
           "op": "journal",
-          "text": "散产闯荡。旧日宗族声望化作遗产【宗族余望】，江湖上更易得人信任。"
+          "text": "散产闯荡，学会【仗义】。【收租】还在，只是庄客的权限没了。"
         }
       ],
-      "text": "你把田契分给佃户，背起行囊上路。\n\n世家的排场丢了，那份宗族积下的名望却还在——江湖人听说你出身，先敬三分。",
-      "next": "shijia_legacy_shown",
+      "text": "你把田契分给佃户，背起行囊上路。\n\n世家的排场丢了，学下的本事还在。",
+      "next": "shijia_cards_shown",
       "__source": "story/11_shijia.json"
     },
     {
-      "id": "shijia_legacy_shown",
+      "id": "shijia_cards_shown",
       "location": "zhuo_road",
-      "text": "【职业遗产·已生效】\n\n旧职业「世家」留下一道被动遗产——【宗族余望】：初入江湖时更易得人信任。\n\n（遗产最多同时保留 2 条；新遗产必留，最弱的旧遗产退役。）",
+      "text": "学过的收租还在，只是没了庄客的身份，施展不开；新学的仗义，正合这身江湖衣衫。",
       "branches": [
         {
           "if": {
-            "legacy": "zongzu_yuwang"
+            "card": "shouzu"
           },
           "goto": "ending_shijia_defected"
         }
@@ -4918,7 +5212,7 @@ window.SG_CONTENT_PACKS.sanguo = {
           "text": "婉拒了闯荡的邀请。门没关死。"
         }
       ],
-      "text": "你摇头：「容我再想想。」\n\n江湖客抱拳而去：「想好了，城外官道寻我。」\n\n（婉拒软着陆：入口不永久关闭；下次门槛抬高、奖励减半。）",
+      "text": "你摇头：「容我再想想。」\n\n江湖客抱拳而去：「想好了，城外官道寻我。」",
       "next": "ending_shijia_career",
       "__source": "story/11_shijia.json"
     },
@@ -4951,7 +5245,7 @@ window.SG_CONTENT_PACKS.sanguo = {
           "text": "当众讥讽张飞，被撵出庄，结下梁子。"
         }
       ],
-      "text": "你话一出口，满座皆静。张飞豹眼圆睁，一把掀翻酒桌。\n\n你被乱拳撵出庄门。张飞庄的门，从此对你关了。\n\n（敌对关系已记录；清算待势力系统接入。）",
+      "text": "你话一出口，满座皆静。张飞豹眼圆睁，一把掀翻酒桌。\n\n你被乱拳撵出庄门。张飞庄的门，从此对你关了。",
       "next": "ending_shijia_hostile",
       "__source": "story/11_shijia.json"
     },
@@ -4972,7 +5266,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "ending": {
         "title": "支线·张飞庄·游侠",
         "rank": "世家游侠",
-        "text": "你散尽田产，成了江湖人。旧日的宗族名望化作【宗族余望】，走到哪儿都有人卖你面子。\n\n只是张飞庄的旧关系，也随田契一同散了。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+        "text": "你散尽田产，成了江湖人。田契散了，收租的权限也没了。\n\n新学的【仗义】倒正合江湖。只是张飞庄的旧关系，随田契一同散了。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
       },
       "text": "江湖之路，就此走下去。",
       "__source": "story/11_shijia.json"
@@ -4994,7 +5288,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "ending": {
         "title": "支线·张飞庄·结仇",
         "rank": "辱门之人",
-        "text": "你讥讽了张飞，被撵出庄门，与张飞庄结下梁子。\n\n（敌对关系已记录，待势力关系系统接入后触发追杀与清算。）\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+        "text": "你讥讽了张飞，被撵出庄门，与张飞庄结下梁子。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
       },
       "text": "这一仇，结下了。",
       "__source": "story/11_shijia.json"
@@ -5090,6 +5384,10 @@ window.SG_CONTENT_PACKS.sanguo = {
           "career": "youxia"
         },
         {
+          "op": "addSkillCard",
+          "id": "zhangyi"
+        },
+        {
           "op": "startTransition",
           "to": "youxia",
           "days": 3
@@ -5106,7 +5404,7 @@ window.SG_CONTENT_PACKS.sanguo = {
     {
       "id": "youxia_transition_period",
       "location": "zhuo_road",
-      "text": "【转职过渡期·第 1 日】\n\n仗义容易，活下去难。\n\n各路江湖人找上门，你不知该信谁、该防谁。\n\n（过渡期：身份败露改为罚金驱逐、通缉升级；野外遭遇战不变。）",
+      "text": "仗义容易，活下去难。各路江湖人找上门，你不知该信谁、该防谁。",
       "choices": [
         {
           "id": "endure",
@@ -5134,7 +5432,44 @@ window.SG_CONTENT_PACKS.sanguo = {
           "text": "三日过渡期结束，游侠身份稳固。"
         }
       ],
-      "text": "第三日，你已能分清哪条路能走、哪条路是坑。\n\n过渡期结束，江湖上有了你这一号。",
+      "text": "第三日，哪条路能走、哪条路是坑，你已能分清。江湖上有了你这一号。",
+      "next": "youxia_deed",
+      "__source": "story/12_youxia.json"
+    },
+    {
+      "id": "youxia_deed",
+      "location": "street_market",
+      "text": "【街市·平事】\n\n街口围了一圈人：屠户短了伙计的工钱，还扬言要打断他的腿。\n\n伙计蹲在地上，手抱着头。",
+      "choices": [
+        {
+          "id": "deed_use",
+          "text": "过去把事平了",
+          "hint": "用【仗义】卡：不问价钱，先平不平事",
+          "showIf": {
+            "card": "zhangyi",
+            "usable": true
+          },
+          "effects": [
+            {
+              "op": "useCard",
+              "id": "zhangyi"
+            }
+          ],
+          "goto": "youxia_deed_done"
+        },
+        {
+          "id": "deed_walk",
+          "text": "绕开走，不惹麻烦",
+          "hint": "江湖也有绕不过去的时候",
+          "goto": "youxia_deed_done"
+        }
+      ],
+      "__source": "story/12_youxia.json"
+    },
+    {
+      "id": "youxia_deed_done",
+      "location": "street_market",
+      "text": "屠户骂了几句，到底把工钱数了。\n\n围观的人散开时，有人冲你抱了抱拳。",
       "next": "youxia_career_life",
       "__source": "story/12_youxia.json"
     },
@@ -5146,7 +5481,7 @@ window.SG_CONTENT_PACKS.sanguo = {
         {
           "id": "defect",
           "text": "应邀入庄，做个世家护卫",
-          "hint": "游侠 → 世家（二次转职），挂载【江湖情报】遗产",
+          "hint": "游侠 → 世家（二次转职），学会【收租】卡",
           "showIf": {
             "not": {
               "tag": "wei_li"
@@ -5208,7 +5543,7 @@ window.SG_CONTENT_PACKS.sanguo = {
         {
           "id": "accept",
           "text": "入庄做护卫",
-          "hint": "二次转职 → 旧职业游侠留下【江湖情报】遗产",
+          "hint": "二次转职 → 学会【收租】卡，【仗义】留在身上",
           "goto": "youxia_second_accept"
         },
         {
@@ -5225,11 +5560,8 @@ window.SG_CONTENT_PACKS.sanguo = {
       "location": "tavern",
       "onEnter": [
         {
-          "op": "addLegacy",
-          "id": "jianghu_qingbao",
-          "from": "youxia",
-          "to": "shijia",
-          "weight": 4
+          "op": "addSkillCard",
+          "id": "shouzu"
         },
         {
           "op": "setCareer",
@@ -5259,21 +5591,21 @@ window.SG_CONTENT_PACKS.sanguo = {
         },
         {
           "op": "journal",
-          "text": "入庄做护卫。旧日江湖路数化作遗产【江湖情报】，解锁江湖情报渠道。"
+          "text": "入庄做护卫，学会【收租】。【仗义】还在，只是游侠的权限没了。"
         }
       ],
-      "text": "你收起刀，穿上了庄里的护卫号衣。\n\n江湖那些门道没丢——哪家寨子和哪家有仇，哪条路上有剪径的，你门儿清。",
-      "next": "youxia_legacy_shown",
+      "text": "你收起刀，穿上了庄里的护卫号衣。\n\n江湖的自在收了，学过的本事没收。",
+      "next": "youxia_cards_shown",
       "__source": "story/12_youxia.json"
     },
     {
-      "id": "youxia_legacy_shown",
+      "id": "youxia_cards_shown",
       "location": "tavern",
-      "text": "【职业遗产·已生效】\n\n旧职业「游侠」留下一道被动遗产——【江湖情报】：护卫训练加成，并解锁江湖情报渠道。\n\n（遗产最多同时保留 2 条；新遗产必留，最弱的旧遗产退役。）",
+      "text": "学过的仗义还在，只是没了游侠的名分，施展不开；收租则跟着这身护卫号衣使得。",
       "branches": [
         {
           "if": {
-            "legacy": "jianghu_qingbao"
+            "card": "zhangyi"
           },
           "goto": "ending_youxia_defected"
         }
@@ -5299,7 +5631,7 @@ window.SG_CONTENT_PACKS.sanguo = {
           "text": "婉拒了入庄的邀请。门没关死。"
         }
       ],
-      "text": "你抱拳道：「容我再想想。」\n\n来人点头：「想好了，张飞庄寻我。」\n\n（婉拒软着陆：入口不永久关闭；下次门槛抬高、奖励减半。）",
+      "text": "你抱拳道：「容我再想想。」\n\n来人点头：「想好了，张飞庄寻我。」",
       "next": "ending_youxia_career",
       "__source": "story/12_youxia.json"
     },
@@ -5332,7 +5664,7 @@ window.SG_CONTENT_PACKS.sanguo = {
           "text": "告密背信，关羽与你割席，江湖名声受损。"
         }
       ],
-      "text": "你转身凑到兵痞耳边。老妇的哭声戛然而止。\n\n关羽看你的眼神彻底冷了：「俺认错了人。」他翻身上马，再不回头。\n\n（敌对关系已记录；清算待势力系统接入。）",
+      "text": "你转身凑到兵痞耳边。老妇的哭声戛然而止。\n\n关羽看你的眼神彻底冷了：「俺认错了人。」他翻身上马，再不回头。",
       "next": "ending_youxia_hostile",
       "__source": "story/12_youxia.json"
     },
@@ -5353,7 +5685,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "ending": {
         "title": "支线·官道·入庄",
         "rank": "世家护卫",
-        "text": "你从游侠成了世家护卫，旧日江湖路数化作【江湖情报】，成了庄里的依仗。\n\n只是旧日江湖朋友，未必乐见你换了门庭。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+        "text": "你从游侠成了世家护卫。仗义的权限没了，那身江湖本事还留着。\n\n新学的【收租】正好管庄上的账。只是旧日江湖朋友，未必乐见你换了门庭。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
       },
       "text": "护卫之路，就此走下去。",
       "__source": "story/12_youxia.json"
@@ -5375,7 +5707,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "ending": {
         "title": "支线·官道·割席",
         "rank": "背信之人",
-        "text": "你告密背信，关羽与你割席，江湖名声受损。\n\n（敌对关系已记录，待势力关系系统接入后触发追杀与清算。）\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+        "text": "你告密背信，关羽与你割席，江湖名声受损。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
       },
       "text": "这一席，割断了。",
       "__source": "story/12_youxia.json"
@@ -5471,6 +5803,10 @@ window.SG_CONTENT_PACKS.sanguo = {
           "career": "daoshi"
         },
         {
+          "op": "addSkillCard",
+          "id": "huafu"
+        },
+        {
           "op": "startTransition",
           "to": "daoshi",
           "days": 4
@@ -5487,7 +5823,7 @@ window.SG_CONTENT_PACKS.sanguo = {
     {
       "id": "daoshi_transition_period",
       "location": "county_inn",
-      "text": "【转职过渡期·第 1 日】\n\n打坐念咒，腰酸腿麻。\n\n丹炉的火候、符箓的笔法，样样都得从头学。\n\n（过渡期：身份败露改为罚金驱逐、通缉升级；野外遭遇战不变。）",
+      "text": "打坐念咒，腰酸腿麻。丹炉的火候、符箓的笔法，样样都得从头学。",
       "choices": [
         {
           "id": "endure",
@@ -5515,7 +5851,91 @@ window.SG_CONTENT_PACKS.sanguo = {
           "text": "四日过渡期结束，道士身份稳固。"
         }
       ],
-      "text": "第四日，你画出的符箓总算像个样子。\n\n过渡期结束，你是道门中人了。",
+      "text": "第四日，你画出的符箓总算像个样子。道门中人，这名分是坐实了。",
+      "next": "daoshi_talisman",
+      "__source": "story/13_daoshi.json"
+    },
+    {
+      "id": "daoshi_talisman",
+      "location": "county_inn",
+      "text": "【道观·画符】\n\n乡民来求一道安宅符，说家里夜夜有响动。\n\n师父把朱砂推到你面前，不开口。",
+      "choices": [
+        {
+          "id": "talisman_use",
+          "text": "提笔画一道",
+          "hint": "用【画符】卡：一气画成，不回头改笔",
+          "showIf": {
+            "card": "huafu",
+            "usable": true
+          },
+          "effects": [
+            {
+              "op": "useCard",
+              "id": "huafu"
+            }
+          ],
+          "goto": "daoshi_talisman_done"
+        },
+        {
+          "id": "talisman_pass",
+          "text": "推给师兄代笔",
+          "hint": "手还没稳，不逞强",
+          "goto": "daoshi_talisman_done"
+        }
+      ],
+      "__source": "story/13_daoshi.json"
+    },
+    {
+      "id": "daoshi_talisman_done",
+      "location": "county_inn",
+      "text": "符画成，乡民捧着走了。\n\n师父看了一眼：「笔没抖。」",
+      "next": "daoshi_alchemy",
+      "__source": "story/13_daoshi.json"
+    },
+    {
+      "id": "daoshi_alchemy",
+      "location": "county_inn",
+      "onEnter": [
+        {
+          "op": "addSkillCard",
+          "id": "liandan"
+        },
+        {
+          "op": "journal",
+          "text": "师尊守炉三日，传下【炼丹】。"
+        }
+      ],
+      "text": "【道观·丹房】\n\n师尊领你进丹房，指着炉子：「看火。三日不许离人。」\n\n药香慢慢起来了。",
+      "choices": [
+        {
+          "id": "alchemy_use",
+          "text": "守着炉，炼一炉伤药",
+          "hint": "用【炼丹】卡：得伤药一包",
+          "showIf": {
+            "card": "liandan",
+            "usable": true
+          },
+          "effects": [
+            {
+              "op": "useCard",
+              "id": "liandan"
+            }
+          ],
+          "goto": "daoshi_alchemy_done"
+        },
+        {
+          "id": "alchemy_skip",
+          "text": "只守炉，不插手",
+          "hint": "火候不到，不添乱",
+          "goto": "daoshi_alchemy_done"
+        }
+      ],
+      "__source": "story/13_daoshi.json"
+    },
+    {
+      "id": "daoshi_alchemy_done",
+      "location": "county_inn",
+      "text": "炉开，得了一包药末。\n\n师尊收走大半，留下一包给你。",
       "next": "daoshi_career_life",
       "__source": "story/13_daoshi.json"
     },
@@ -5527,7 +5947,7 @@ window.SG_CONTENT_PACKS.sanguo = {
         {
           "id": "defect",
           "text": "应允：还俗入仕，掌官家祭坛",
-          "hint": "道士 → 官阶（二次转职），挂载【祭坛】遗产",
+          "hint": "道士 → 官阶（二次转职），学会【行军】卡",
           "showIf": {
             "not": {
               "tag": "tan_shu"
@@ -5589,7 +6009,7 @@ window.SG_CONTENT_PACKS.sanguo = {
         {
           "id": "accept",
           "text": "还俗，入仕掌祭坛",
-          "hint": "二次转职 → 旧职业道士留下【祭坛】遗产",
+          "hint": "二次转职 → 学会【行军】卡，符火留在身上",
           "goto": "daoshi_second_accept"
         },
         {
@@ -5606,11 +6026,8 @@ window.SG_CONTENT_PACKS.sanguo = {
       "location": "county_yamen",
       "onEnter": [
         {
-          "op": "addLegacy",
-          "id": "jitan",
-          "from": "daoshi",
-          "to": "guan",
-          "weight": 5
+          "op": "addSkillCard",
+          "id": "xingjun"
         },
         {
           "op": "setCareer",
@@ -5640,21 +6057,21 @@ window.SG_CONTENT_PACKS.sanguo = {
         },
         {
           "op": "journal",
-          "text": "还俗入仕。旧日道术化作遗产【祭坛】，部队士气恢复更快。"
+          "text": "还俗入仕，学会【行军】。【画符】【炼丹】还在，但道门权限没了。"
         }
       ],
-      "text": "你脱下道袍，换上官服。\n\n祭祷的本事丢不得——只是从今往后，它归了官家。",
-      "next": "daoshi_legacy_shown",
+      "text": "你脱下道袍，换上官服。\n\n祭祷的本事丢不得，只是从今往后，它归了官家。",
+      "next": "daoshi_cards_shown",
       "__source": "story/13_daoshi.json"
     },
     {
-      "id": "daoshi_legacy_shown",
+      "id": "daoshi_cards_shown",
       "location": "county_yamen",
-      "text": "【职业遗产·已生效】\n\n旧职业「道士」留下一道被动遗产——【祭坛】：不能炼丹，但部队士气恢复速度提升。\n\n（遗产最多同时保留 2 条；新遗产必留，最弱的旧遗产退役。）",
+      "text": "画符、炼丹的本事还在，只是道门那层身份没了，施展不开；新学的行军，跟着这身官衣使得。",
       "branches": [
         {
           "if": {
-            "legacy": "jitan"
+            "card": "huafu"
           },
           "goto": "ending_daoshi_defected"
         }
@@ -5680,7 +6097,7 @@ window.SG_CONTENT_PACKS.sanguo = {
           "text": "婉拒了还俗的邀请。门没关死。"
         }
       ],
-      "text": "你摇头：「容我再想想。」\n\n来人拱手：「想好了，县衙寻我。」\n\n（婉拒软着陆：入口不永久关闭；下次门槛抬高、奖励减半。）",
+      "text": "你摇头：「容我再想想。」\n\n来人拱手：「想好了，县衙寻我。」",
       "next": "ending_daoshi_career",
       "__source": "story/13_daoshi.json"
     },
@@ -5713,7 +6130,7 @@ window.SG_CONTENT_PACKS.sanguo = {
           "text": "亵渎道场，被逐出观，与道门结下梁子。"
         }
       ],
-      "text": "你话一出口，道长手中拂尘一顿。\n\n「道不同，不相为谋。」他闭目，再不看你。观门在身后合上。\n\n（敌对关系已记录；清算待势力系统接入。）",
+      "text": "你话一出口，道长手中拂尘一顿。\n\n「道不同，不相为谋。」他闭目，再不看你。观门在身后合上。",
       "next": "ending_daoshi_hostile",
       "__source": "story/13_daoshi.json"
     },
@@ -5734,7 +6151,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "ending": {
         "title": "支线·道观·还俗",
         "rank": "祭坛官",
-        "text": "你从道人成了官身，旧日道术化作【祭坛】，成了官家祭祀的依仗。\n\n只是观里的旧同门，未必乐见你还俗高升。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+        "text": "你从道人成了官身。符箓与丹火的权限没了，画符、炼丹的本事还在身上。\n\n新学的【行军】倒正合官府调度。只是观里的旧同门，未必乐见你还俗高升。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
       },
       "text": "还俗之路，就此走下去。",
       "__source": "story/13_daoshi.json"
@@ -5756,7 +6173,7 @@ window.SG_CONTENT_PACKS.sanguo = {
       "ending": {
         "title": "支线·道观·结仇",
         "rank": "亵道之人",
-        "text": "你亵渎道场，被逐出观门，与道门结下梁子。\n\n（敌对关系已记录，待势力关系系统接入后触发追杀与清算。）\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+        "text": "你亵渎道场，被逐出观门，与道门结下梁子。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
       },
       "text": "这一仇，结下了。",
       "__source": "story/13_daoshi.json"
@@ -5766,93 +6183,303 @@ window.SG_CONTENT_PACKS.sanguo = {
     {
       "id": "guan",
       "name": "官阶",
-      "desc": "入仕途、领官身。可征兵、传令，受官府律令约束。叛逃会招来海捕文书。",
+      "identity": "书吏",
+      "desc": "入仕途、领官身。以官署的令与名分行事。",
+      "permissions": [
+        {
+          "id": "diaodu",
+          "name": "调度"
+        },
+        {
+          "id": "chuanling",
+          "name": "传令"
+        },
+        {
+          "id": "zhengji",
+          "name": "征兵"
+        }
+      ],
       "probe": "太守安排背黑锅的考验：主动担责则入仕；陈情不顶撞得【正直】标签、门槛抬高；当场揭发则结仇。",
       "betrayal": "海捕文书：原势力城池守军主动攻击，无法正常入城。"
     },
     {
       "id": "shanfei",
       "name": "山匪",
+      "identity": "寨中弟兄",
       "desc": "落草为寇，劫粮队、偷税商。来去自在，但与正道职业结盟的山寨会转为敌对。",
+      "permissions": [
+        {
+          "id": "jianjing",
+          "name": "剪径"
+        },
+        {
+          "id": "diaodu",
+          "name": "调度"
+        },
+        {
+          "id": "xiaozang",
+          "name": "销赃"
+        }
+      ],
       "probe": "劫掠官府押运粮队或偷税私商：愿意动手则通过；拒绝但不告发则失败冷却、好感下降；主动报官则与山寨敌对。",
       "betrayal": "所有结盟山寨自动转为敌对，派出匪队搜寻袭击。"
     },
     {
       "id": "shijia",
       "name": "世家",
+      "identity": "庄客",
       "desc": "依托宗族田庄，有资产与人望。转职时按阶位收回资产。",
+      "permissions": [
+        {
+          "id": "shouzu",
+          "name": "收租"
+        },
+        {
+          "id": "mendi",
+          "name": "门第"
+        },
+        {
+          "id": "zhuangding",
+          "name": "庄丁"
+        }
+      ],
       "probe": "家主考校心性与门第担当，设多灰度分支。",
       "betrayal": "派出精锐追杀。"
     },
     {
       "id": "youxia",
       "name": "游侠",
+      "identity": "江湖客",
       "desc": "凭武艺与信义行走江湖，重然诺、轻生死。",
+      "permissions": [
+        {
+          "id": "zhangyi",
+          "name": "仗义"
+        },
+        {
+          "id": "jianghu",
+          "name": "江湖"
+        }
+      ],
       "probe": "以一场仗义或守信之事相试，设多灰度分支。",
       "betrayal": "江湖声名受损，旧日人脉离散。"
     },
     {
       "id": "daoshi",
       "name": "道士",
+      "identity": "道童",
       "desc": "师承道脉，通方术、炼丹、祭祷。叛出道脉会引来追索。",
+      "permissions": [
+        {
+          "id": "fulu",
+          "name": "符箓"
+        },
+        {
+          "id": "danhuo",
+          "name": "丹火"
+        },
+        {
+          "id": "zhaijiao",
+          "name": "斋醮"
+        }
+      ],
       "probe": "师尊以心性与悟性相试，设多灰度分支。",
       "betrayal": "道脉派出精锐追杀。"
     }
   ],
-  "legacies": [
+  "skillCards": [
     {
-      "id": "xingjun_buzhen",
-      "name": "行军布阵",
-      "from": "guan",
-      "to": "shanfei",
-      "weight": 6,
-      "desc": "官阶旧习，不能征兵，但山寨队伍移动速度 +10%。",
-      "trigger": "原职业为官阶且转入职山匪"
+      "id": "zhixue",
+      "name": "止血",
+      "origin": "practice",
+      "originText": "序章街边，医者按住伤口示范的那一手",
+      "desc": "撕布条压住出血口，缠紧，别松手。",
+      "scene": [
+        "clinic",
+        "tavern",
+        "zhuo_road"
+      ],
+      "resource": {
+        "item": "medicine",
+        "count": 1
+      },
+      "effects": [
+        {
+          "op": "addVar",
+          "name": "prestige",
+          "amount": 2
+        }
+      ]
     },
     {
-      "id": "jitan",
-      "name": "祭坛",
-      "from": "daoshi",
-      "to": "guan",
-      "weight": 5,
-      "desc": "道脉旧术，不能炼丹，但部队士气恢复速度提升。",
-      "trigger": "原职业为道士且转入官阶"
+      "id": "yangsheng",
+      "name": "养生",
+      "origin": "mentor",
+      "originText": "医馆老者收了十钱才肯讲的内伤调养",
+      "desc": "饮食有节，起居有常，不妄作劳。",
+      "scene": [
+        "clinic",
+        "county_inn"
+      ],
+      "effects": [
+        {
+          "op": "addVar",
+          "name": "hp",
+          "amount": 8
+        }
+      ]
     },
     {
-      "id": "jianghu_qingbao",
-      "name": "江湖情报",
-      "from": "youxia",
-      "to": "shijia",
-      "weight": 4,
-      "desc": "世家护卫训练加成，战斗力小幅提升，解锁江湖情报渠道。",
-      "trigger": "原职业为游侠且转入世家"
+      "id": "xingjun",
+      "name": "行军",
+      "origin": "career",
+      "originText": "官阶当差，押粮押出来的脚程",
+      "desc": "抄近道、算脚程，把队伍带在点上。",
+      "scene": [
+        "zhuo_road"
+      ],
+      "permission": "diaodu",
+      "effects": [
+        {
+          "op": "addVar",
+          "name": "provisions",
+          "amount": 2
+        },
+        {
+          "op": "addSkillExp",
+          "skill": "xingying",
+          "amount": 1
+        }
+      ]
     },
     {
-      "id": "zongzu_yuwang",
-      "name": "宗族余望",
-      "from": "shijia",
-      "to": "youxia",
-      "weight": 7,
-      "desc": "世家旧望仍在，初入江湖时更易得人信任。",
-      "trigger": "原职业为世家且转入游侠"
+      "id": "haoling",
+      "name": "号令",
+      "origin": "story",
+      "originText": "太守赐下传令木牌，当街试过一回",
+      "desc": "持牌当众宣令，借官身压住场面。",
+      "scene": [
+        "county_inner",
+        "county_yamen"
+      ],
+      "permission": "chuanling",
+      "effects": [
+        {
+          "op": "addVar",
+          "name": "prestige",
+          "amount": 4
+        }
+      ]
     },
     {
-      "id": "caoke_jingyan",
-      "name": "草莽经验",
-      "from": "shanfei",
-      "to": "guan",
-      "weight": 3,
-      "desc": "草莽出身，识得江湖路数，缉盗时更有把握。",
-      "trigger": "原职业为山匪且转入官阶"
+      "id": "jiedao",
+      "name": "劫道",
+      "origin": "career",
+      "originText": "黑风寨入伙，跟着下山练出来的",
+      "desc": "踩点、截道、分赃，山路上的一整套。",
+      "scene": [
+        "zhuo_road"
+      ],
+      "permission": "jianjing",
+      "effects": [
+        {
+          "op": "addVar",
+          "name": "gold",
+          "amount": 8
+        },
+        {
+          "op": "addVar",
+          "name": "infamy",
+          "amount": 4
+        }
+      ]
     },
     {
-      "id": "lingqi_xuanyong",
-      "name": "灵气残留",
-      "from": "daoshi",
-      "to": "youxia",
-      "weight": 2,
-      "desc": "曾近道门，身手略敏，但术法已荒废。",
-      "trigger": "原职业为道士且转入游侠"
+      "id": "shouzu",
+      "name": "收租",
+      "origin": "career",
+      "originText": "庄上管账，一村村走出来的",
+      "desc": "看天时、算斗斛，把租子收齐。",
+      "scene": [
+        "tavern"
+      ],
+      "permission": "shouzu",
+      "effects": [
+        {
+          "op": "addVar",
+          "name": "gold",
+          "amount": 10
+        },
+        {
+          "op": "addVar",
+          "name": "prestige",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "zhangyi",
+      "name": "仗义",
+      "origin": "career",
+      "originText": "江湖上替人平事挣下的名头",
+      "desc": "不问价钱，先把不平的事平了。",
+      "scene": [
+        "street_market",
+        "zhuo_road"
+      ],
+      "permission": "zhangyi",
+      "effects": [
+        {
+          "op": "addVar",
+          "name": "prestige",
+          "amount": 5
+        },
+        {
+          "op": "addVar",
+          "name": "infamy",
+          "amount": -2
+        }
+      ]
+    },
+    {
+      "id": "huafu",
+      "name": "画符",
+      "origin": "career",
+      "originText": "道观里一笔一笔描了百十张",
+      "desc": "朱砂落纸，一气画成，不回头改笔。",
+      "scene": [
+        "county_inn"
+      ],
+      "permission": "fulu",
+      "effects": [
+        {
+          "op": "addVar",
+          "name": "gold",
+          "amount": 5
+        },
+        {
+          "op": "addVar",
+          "name": "prestige",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "liandan",
+      "name": "炼丹",
+      "origin": "mentor",
+      "originText": "师尊守炉三日，才让你看火候",
+      "desc": "药性相生相克，火候差一分就废。",
+      "scene": [
+        "county_inn"
+      ],
+      "permission": "danhuo",
+      "effects": [
+        {
+          "op": "addItem",
+          "item": "medicine"
+        }
+      ]
     }
   ],
   "memoryTypes": [

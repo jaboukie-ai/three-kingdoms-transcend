@@ -103,6 +103,20 @@
     if (el) el.hidden = true;
   }
 
+  // ---------- 行动派发 ----------
+
+  /**
+   * 界面唯一的行动出口：界面只说“我要做什么”，
+   * 准入、结算、发奖、写状态全部由引擎在一次提交里完成。
+   * 失败时状态一定没变，这里只负责把原因显示出来。
+   */
+  function dispatch(action) {
+    if (!app.engine) return { ok: false, error: '还没有开局' };
+    const res = app.engine.request(action);
+    if (!res.ok && res.error) toast(res.error, true);
+    return res;
+  }
+
   function toast(text, important) {
     if (!text) return;
     const layer = E.toastLayer;
@@ -271,8 +285,42 @@
     if (E.dialogueActions) E.dialogueActions.innerHTML = '';
     if (E.thoughtActions) E.thoughtActions.innerHTML = '';
     if (E.narrationActions) E.narrationActions.innerHTML = '';
+    // 选项浮层独立于三张卡片：每次换节点都清空并收起，避免上一幕的选项残留
+    if (E.choiceActions) E.choiceActions.innerHTML = '';
+    if (E.choiceFloat) E.choiceFloat.hidden = true;
     app.choiceButtons = [];
     app.entrancePlan = null;
+  }
+
+  /** 把一个选项按钮挂到悬空浮层；键盘 1..n 仍按挂载顺序对应 app.choiceButtons。 */
+  function mountChoice(btn) {
+    if (E.choiceActions) {
+      E.choiceActions.appendChild(btn);
+      if (E.choiceFloat) E.choiceFloat.hidden = false;
+    }
+  }
+
+  /**
+   * 把选项浮层钉在当前卡片正上方：正文卡片高度随内容变化，
+   * 用实际量到的卡片顶边定位，浮层才不会压住正文，也不会被正文挤出屏幕。
+   */
+  function layoutChoiceFloat() {
+    const f = E.choiceFloat;
+    if (!f || f.hidden) return;
+    const panel = activePanel();
+    const acts = E.choiceActions;
+    if (!panel || !acts) return;
+    const r = panel.getBoundingClientRect();
+    if (!r.height) return;
+    const gap = 14;
+    const top = Math.max(16, r.top - gap);
+    // 水平跟随当前卡片：对话卡靠右、旁白/独白居中，都对齐各自的宽度
+    f.style.left = `${r.left}px`;
+    f.style.right = 'auto';
+    f.style.width = `${r.width}px`;
+    f.style.bottom = `${Math.max(0, window.innerHeight - top)}px`;
+    // 浮层最多占用卡片上方到屏幕顶端的空间，超出部分自身滚动
+    acts.style.maxHeight = `${Math.max(120, top - 20)}px`;
   }
 
   // ---------- 街景招牌（地点入口叠在建筑上） ----------
@@ -321,7 +369,7 @@
         return;
       }
       app.audio.choice();
-      app.engine.choose(item.choice);
+      dispatch({ type: 'choose', id: item.choice.id });
     });
     if (!res || !res.signs.size) return false;
     app.entrancePlan = res;
@@ -668,11 +716,8 @@
         const item = app.pack.items.get(itemId);
         askConfirm(`把「${item ? item.name : itemId}」送给${char.name}？`, '送').then((ok) => {
           if (!ok) return;
-          const res = app.engine.giveGift(entry, itemId);
-          if (!res.ok) {
-            toast(res.reason || '送礼失败', true);
-            return;
-          }
+          const res = dispatch({ type: 'gift', entry, item: itemId });
+          if (!res.ok) return;
           renderPresentStrip(); // 本次交互完成后统一重算，避免点击目标中途消失（规格 §6.8）
           openCharacterMenu(entry); // 回人物菜单便于查看变化 / 连送
         });
@@ -716,12 +761,12 @@
     if (!entry.talkNode || !app.engine) return;
     closeModal();
     app.presentFor = null;
-    app.engine.visit(entry.talkNode);
+    dispatch({ type: 'talk', node: entry.talkNode, char: entry.char });
   }
 
   /** 告辞：退出拜访态。 */
   function leaveVisit() {
-    if (app.engine && app.engine.visiting) app.engine.endVisit();
+    if (app.engine && app.engine.visiting) dispatch({ type: 'endVisit' });
   }
 
   // ---------- 节点渲染 ----------
@@ -796,7 +841,7 @@
       await new Promise((r) => setTimeout(r, 320));
       if (seq !== app.nodeSeq) return;
       app.beat = false;
-      if (app.engine && !app.engine.ended && node.next) app.engine.continue();
+      if (app.engine && !app.engine.ended && node.next) dispatch({ type: 'continue' });
       return;
     }
     app.beat = false;
@@ -947,7 +992,7 @@
 
     if (node.challenge) {
       renderChallenge(node.challenge, box);
-      setHint(tapText('选一个答案 · 按数字键亦可', '轻点一个答案'));
+      setHint(tapText('选一个答案', '轻点一个答案'));
       setNext(false);
       return;
     }
@@ -966,19 +1011,22 @@
             return;
           }
           const btn = makeChoiceButton(choice, app.choiceButtons.length);
-          box.appendChild(btn);
+          mountChoice(btn);
         });
-        setHint(tapText('点街上的招牌 · 数字键亦可', '轻点招牌进店'));
+        setHint(tapText('点街上的招牌', '轻点招牌进店'));
         setNext(false);
         // 正文打完卡片才到最终高度，这时再钉一次招牌，免得压在字上
         SG.Entrances.place();
+        layoutChoiceFloat();
         return;
       }
       visible.forEach((choice, i) => {
-        box.appendChild(makeChoiceButton(choice, i));
+        mountChoice(makeChoiceButton(choice, i));
       });
-      setHint(tapText('按数字键 1–9 选择', '轻点一个选项'));
+      // 选项已独立悬空，无需再用底部文案提示「怎么选」；正文溢出时仍会自动补「上下滑动」
+      setHint('');
       setNext(false);
+      layoutChoiceFloat();
       return;
     }
 
@@ -1030,7 +1078,7 @@
       e.stopPropagation();
       if (!enabled) return;
       app.audio.choice();
-      app.engine.choose(choice);
+      dispatch({ type: 'choose', id: choice.id });
     });
     app.choiceButtons.push(btn);
     return btn;
@@ -1114,8 +1162,20 @@
     }
     const note = document.createElement('div');
     note.className = 'challenge__prompt';
-    note.textContent = `本题已作答（${pending.correct ? '答对' : '答错'}），结果待结算：不能重选，点「继续」结算奖励。`;
-    head.appendChild(note);
+    // 有存档里的结果文字就原样恢复：只恢复“看到什么”，不重播动画、不重发奖励。
+    const restored = app.engine && app.engine.pendingResult;
+    const savedText = restored && restored.nodeId === app.node.id ? restored.text : '';
+    note.textContent = savedText
+      || `本题已作答（${pending.correct ? '答对' : '答错'}），结果待结算：不能重选，点「继续」结算奖励。`;
+    if (savedText) {
+      const tip = document.createElement('div');
+      tip.className = 'challenge__prompt';
+      tip.textContent = `本题已作答（${pending.correct ? '答对' : '答错'}），结果待结算：不能重选，点「继续」结算奖励。`;
+      head.appendChild(note);
+      head.appendChild(tip);
+    } else {
+      head.appendChild(note);
+    }
     wrap.appendChild(head);
 
     const list = document.createElement('div');
@@ -1138,7 +1198,7 @@
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       app.audio.choice();
-      if (!app.engine.commitChallenge(pending.token)) toast('挑战结算失败，状态未变，请再试一次', true);
+      if (!dispatch({ type: 'settle', token: pending.token }).ok) toast('挑战结算失败，状态未变，请再试一次', true);
     });
     app.choiceButtons.push(btn);
     list.appendChild(btn);
@@ -1155,14 +1215,15 @@
     app.audio.choice();
     // 引擎只登记待提交事务：不发奖、不跳节点。有结果文字时把“已答”写进状态，
     // 这样这一页存了档、刷新回来也是同一个结果页，而不是重新出现选项。
-    const result = app.engine.answerChallenge(index, { deferGoto: true, persist: hasText });
+    const answered = dispatch({ type: 'challenge', index, defer: true, persist: hasText });
+    const result = answered && answered.ok ? answered.result : null;
     if (!result) return;
     const outcome = result.outcome;
     if (!outcome || !result.token) return;
 
     // 没有结果文字：点击选项即视为“继续”，立刻原子提交（结算后统一走一次自动存档）。
     if (!hasText) {
-      if (!app.engine.commitChallenge(result.token)) toast('挑战结算失败，状态未变，请再试一次', true);
+      if (!dispatch({ type: 'settle', token: result.token }).ok) toast('挑战结算失败，状态未变，请再试一次', true);
       return;
     }
 
@@ -1236,7 +1297,7 @@
     // 待结算的挑战由引擎持有（读档恢复的也在），界面只负责把“继续”交回去。
     const pending = app.engine && app.engine.pendingChallenge;
     if (pending && app.node && pending.nodeId === app.node.id) {
-      if (!app.engine.commitChallenge(pending.token)) toast('挑战结算失败，状态未变，请再试一次', true);
+      if (!dispatch({ type: 'settle', token: pending.token }).ok) toast('挑战结算失败，状态未变，请再试一次', true);
       return;
     }
     const node = app.node;
@@ -1247,14 +1308,14 @@
         leaveVisit();
         return;
       }
-      if (node.next) app.engine.continue();
+      if (node.next) dispatch({ type: 'continue' });
       return;
     }
     if (node.ending) {
       showEnding(node.ending);
       return;
     }
-    if (node.next && !app.engine.ended) app.engine.continue();
+    if (node.next && !app.engine.ended) dispatch({ type: 'continue' });
   }
 
   // ---------- 结局 ----------
@@ -1690,9 +1751,28 @@
     if (state.chapter) meta.push(state.chapter);
     parts.push(`<p class="modal-intro">${escapeHtml(meta.filter(Boolean).join(' · '))}　行程 ${state.steps} 步</p>`);
 
+    // ---- 身份与权限：职业只决定身份与权限，技能卡能不能用就看这三项 ----
+    const careerDef = pack.careers && pack.careers.get(state.career || '');
+    const perms = SG.permissionsOf(pack, state);
+    const idRows = [];
+    idRows.push(
+      `<div class="stat-row"><span class="stat-row__k">当前身份</span><span class="stat-row__v">${
+        careerDef ? escapeHtml(careerDef.name) + (careerDef.identity ? ' · ' + escapeHtml(careerDef.identity) : '') : '无'
+      }</span></div>`
+    );
+    if (perms.length) {
+      idRows.push(`<div class="chip-row">${perms.map((p) => `<span class="chip">${escapeHtml(SG.permissionName(pack, p))}</span>`).join('')}</div>`);
+      idRows.push('<p class="empty-note">技能卡用不用得出，先看这几种权限。</p>');
+    } else {
+      idRows.push('<p class="empty-note">尚无身份，也就没有官面上的权限。</p>');
+    }
+    parts.push(sectionHtml('身份', idRows.join(''), '份'));
+
     const vars = [];
     for (const [id, def] of pack.variables) {
       if (!def.display) continue;
+      // 身份在下面单独一节显示（还带权限），行囊里不再重复一行。
+      if (id === 'identity') continue;
       const value = Object.prototype.hasOwnProperty.call(state.vars, id) ? state.vars[id] : def.start;
       vars.push(`<div class="stat-row"><span class="stat-row__k">${escapeHtml(def.name)}</span><span class="stat-row__v">${escapeHtml(SG.formatValue(value))}</span></div>`);
     }
@@ -1712,6 +1792,35 @@
       );
     }
     parts.push(sectionHtml('技艺', `<div class="skill-grid">${skills.join('')}</div>`, '艺'));
+
+    // ---- 技能卡：拥有即永久；卡面只写真正会生效的效果，此刻用不用得出如实标 ----
+    const cards = [];
+    for (const id of Object.keys(state.cards || {})) {
+      const card = pack.skillCards && pack.skillCards.get(id);
+      if (!card) continue;
+      const use = SG.cardUsability(pack, state, id);
+      const fx = cardEffectText(pack, card);
+      const cost = card.resource && card.resource.item
+        ? `耗 ${escapeHtml((pack.items.get(card.resource.item) || {}).name || card.resource.item)} ×${Math.max(1, Number(card.resource.count) || 1)}`
+        : '';
+      const meta = [fx, cost].filter(Boolean).join(' · ');
+      cards.push(
+        `<div class="scard${use.ok ? '' : ' scard--locked'}">` +
+          `<div class="scard__top"><span class="scard__name">${escapeHtml(card.name)}</span><span class="scard__origin">${escapeHtml(originLabel(card.origin))}</span></div>` +
+          (meta ? `<div class="scard__fx">${meta}</div>` : '') +
+          `<div class="scard__state">${use.ok ? '此刻可用' : '此刻不可用：' + escapeHtml(use.reasons.join('；'))}</div>` +
+        `</div>`
+      );
+    }
+    parts.push(
+      sectionHtml(
+        '技能卡',
+        cards.length
+          ? `<div class="scard-grid">${cards.join('')}</div><p class="empty-note">卡面数值即实际生效值；转职不会遗忘，但权限不对就用不出。</p>`
+          : '<p class="empty-note">还没学会什么具体的本事。拜师、当差、动手去做，都会留下卡。</p>',
+        '卡'
+      )
+    );
 
     const rels = [];
     for (const [id, rel] of Object.entries(state.relations)) {
@@ -1736,6 +1845,37 @@
     parts.push(sectionHtml('物件', items.length ? `<div class="stat-grid">${items.join('')}</div>` : '<p class="empty-note">两手空空。乱世里，这不算好事，也不算最坏。</p>', '物'));
 
     openModal('人物', parts.join(''), 'modal--stats');
+  }
+
+  const ORIGIN_LABELS = { career: '职业经历', mentor: '拜师', practice: '实践', story: '特殊剧情' };
+
+  function originLabel(origin) {
+    return ORIGIN_LABELS[origin] || '来历不明';
+  }
+
+  /** 卡面效果文字：从真正会被执行的效果表里生成，不另写一套说明。 */
+  function cardEffectText(pack, card) {
+    const out = [];
+    for (const fx of card.effects || []) {
+      if (!fx || !fx.op) continue;
+      if (fx.op === 'addVar' || fx.op === 'setVar') {
+        const def = pack.variables.get(fx.name);
+        const name = def ? def.name : fx.name;
+        const amount = fx.op === 'addVar' ? Number(fx.amount) : Number(fx.value);
+        if (!Number.isFinite(amount)) continue;
+        out.push(`${name} ${amount >= 0 ? '+' : '−'}${SG.formatValue(Math.abs(amount))}`);
+      } else if (fx.op === 'addSkillExp') {
+        const skill = pack.skills.get(fx.skill);
+        out.push(`${skill ? skill.name : fx.skill} 经验 +${SG.formatValue(Math.abs(Number(fx.amount) || 0))}`);
+      } else if (fx.op === 'addItem' || fx.op === 'removeItem') {
+        const item = pack.items.get(fx.item);
+        const n = Math.max(1, Number(fx.count) || 1);
+        out.push(`${fx.op === 'addItem' ? '得' : '失去'}${item ? item.name : fx.item}${n > 1 ? ' ×' + n : ''}`);
+      } else if (fx.op === 'addTag') {
+        out.push(`标签：${fx.label || fx.tag}`);
+      }
+    }
+    return escapeHtml(out.join(' · '));
   }
 
   function sectionHtml(title, content, sealText) {
@@ -1774,6 +1914,8 @@
       return;
     }
     app.modalMode = mode;
+    // 标题页没有进行中的一局：读档弹窗仍可用，但“导出当前存档”这类依赖当前进度的操作要藏起来。
+    const fromTitle = !app.engine;
     const caps = SG.SaveStore.capabilities();
     // 写不进去 ≠ 读不出来：这里分别说明，别把“只读”说成“没有存档”。
     const degraded = caps.readable && !caps.writable && !app.preview;
@@ -1838,9 +1980,11 @@
             : '自动存档会在每次翻页时写入。手动存档不限个数，可点「另存新档」多存几份，保存在这台电脑的浏览器里。'
         : unreadable
           ? `本机存储读不出来，没有可读取的存档。${unreadableIntro}`
-          : degraded
-            ? `选择一个存档读取。读取会替换当前进度，未保存的进度不会保留。版本不兼容或损坏的档位一律禁止读取。${degradedIntro}`
-            : '选择一个存档读取。读取会替换当前进度，未保存的进度不会保留。版本不兼容或损坏的档位一律禁止读取。';
+          : fromTitle
+            ? '从标题读档：选择一份存档直接开始；自动存档排在最前，手动存档按编号排列。版本不兼容或损坏的档位一律禁止读取。'
+            : degraded
+              ? `选择一个存档读取。读取会替换当前进度，未保存的进度不会保留。版本不兼容或损坏的档位一律禁止读取。${degradedIntro}`
+              : '选择一个存档读取。读取会替换当前进度，未保存的进度不会保留。版本不兼容或损坏的档位一律禁止读取。';
     const intro = [
       app.preview ? '预览模式：下面的槽位只保存在内存中，不会写入正式存档。' : '',
       pendingTxn() ? '这题已答、还没领奖：待结算状态会随档保存，读回来只能继续结算，不能重答。' : '',
@@ -1848,13 +1992,15 @@
     ].filter(Boolean).join(' ');
     const footHint = app.preview
       ? '预览档只在本页内存中，关闭页面即丢失；正式存档未被触碰。'
-      : unreadable
-        ? '读写都不可用：只能用「导出当前存档」把进度带走。'
-        : degraded
-          ? '仅本页可写，未写入本机，关闭页面后丢失；请用「导出当前存档」长期保存。'
-          : '存档只在本机浏览器内。清理浏览器数据会一并清除；换设备请用「导出 / 导入」。';
+      : fromTitle
+        ? '从标题读档时可「导入存档文件」开始游戏；「导出」需先进入一局游戏。'
+        : unreadable
+          ? '读写都不可用：只能用「导出当前存档」把进度带走。'
+          : degraded
+            ? '仅本页可写，未写入本机，关闭页面后丢失；请用「导出当前存档」长期保存。'
+            : '存档只在本机浏览器内。清理浏览器数据会一并清除；换设备请用「导出 / 导入」。';
     const foot = `<div class="save-foot">
-      <button class="btn btn--small" data-act="export">导出当前存档</button>
+      ${fromTitle ? '' : '<button class="btn btn--small" data-act="export">导出当前存档</button>'}
       <button class="btn btn--small" data-act="import">导入存档文件</button>
       ${mode === 'save' ? '<button class="btn btn--small btn--primary" data-act="save-new">另存新档</button>' : ''}
       <span class="save-foot__hint">${footHint}</span>
@@ -1906,7 +2052,10 @@
         toast(got.error, true);
         return;
       }
-      askConfirm(`读取「${slot === 'auto' ? '自动存档' : `存档${SLOT_NAMES[slot] || slot}`}」？当前进度会被替换。`, '读取').then((ok) => {
+      const label = slot === 'auto' ? '自动存档' : `存档${SLOT_NAMES[slot] || slot}`;
+      // 读档动作在弹窗函数之外，这里按会话状态判断标题态（此时 app.engine 还没被换掉）。
+      const prompt = !app.engine ? `读取「${label}」，从这份存档开始？` : `读取「${label}」？当前进度会被替换。`;
+      askConfirm(prompt, '读取').then((ok) => {
         if (ok) loadState(got.data, got);
       });
       return;
@@ -2083,7 +2232,10 @@
     document.addEventListener('keydown', trapModalTab);
 
     document.addEventListener('pointerdown', () => app.audio.unlock(), { once: true });
-    window.addEventListener('resize', () => refreshHint());
+    window.addEventListener('resize', () => {
+      refreshHint();
+      layoutChoiceFloat();
+    });
 
     // 弹窗背板点击关闭
     E.modal.addEventListener('click', (e) => {
@@ -2113,6 +2265,11 @@
       }
       app.audio.click();
       loadState(got.data, got);
+    });
+    // 标题页“读档”：直接复用游戏内那套存档列表弹窗，自动档 + 全部手动档都可选。
+    E.titleLoad.addEventListener('click', () => {
+      app.audio.click();
+      openSaveModal('load');
     });
 
     // 创建
@@ -2186,6 +2343,9 @@
     E.thoughtActions = document.getElementById('thought-actions');
     E.thoughtHint = document.getElementById('thought-hint');
 
+    E.choiceFloat = document.getElementById('choice-float');
+    E.choiceActions = document.getElementById('choice-actions');
+
     E.toastLayer = document.getElementById('toast-layer');
     E.previewBadge = document.getElementById('preview-badge');
     E.storageBadge = document.getElementById('storage-badge');
@@ -2193,6 +2353,7 @@
     E.titleScreen = document.getElementById('title-screen');
     E.titleStart = document.getElementById('title-start');
     E.titleContinue = document.getElementById('title-continue');
+    E.titleLoad = document.getElementById('title-load');
     E.titleNote = document.getElementById('title-screen').querySelector('.title-note');
     titleNoteDefault = E.titleNote ? E.titleNote.textContent : '';
 

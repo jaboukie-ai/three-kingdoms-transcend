@@ -4,33 +4,120 @@
   "title": "效果（effect）",
   "description": "《三国穿越录》内容格式 v0.1 的效果对象（docs/内容格式v0.1.md §7）。效果是带 op 的 JSON 对象，按 op 区分参数；未知的 op、缺失的参数、未列出的键均不合法。若与本文件不一致，以规范为准。",
   "type": "object",
-  "required": ["op"],
+  "required": [
+    "op"
+  ],
   "properties": {
     "op": {
-      "enum": ["setVar", "addVar", "setFlag", "addSkillExp", "addItem", "removeItem", "addRelation", "notify", "journal", "addTag", "removeTag", "setCareer", "startTransition", "endTransition", "startDisguise", "endDisguise", "taintDisguise", "addLegacy", "addMemory", "decayMemory"]
+      "enum": [
+        "setVar",
+        "addVar",
+        "setFlag",
+        "addSkillExp",
+        "addItem",
+        "removeItem",
+        "addRelation",
+        "notify",
+        "journal",
+        "addTag",
+        "removeTag",
+        "setCareer",
+        "startTransition",
+        "endTransition",
+        "startDisguise",
+        "endDisguise",
+        "taintDisguise",
+        "addMemory",
+        "decayMemory",
+        "markDead",
+        "markAlive",
+        "recordEvent",
+        "setFact",
+        "reachStage",
+        "addSkillCard",
+        "useCard"
+      ]
     }
   },
   "oneOf": [
-    { "$ref": "#/$defs/setVar" },
-    { "$ref": "#/$defs/addVar" },
-    { "$ref": "#/$defs/setFlag" },
-    { "$ref": "#/$defs/addSkillExp" },
-    { "$ref": "#/$defs/addItem" },
-    { "$ref": "#/$defs/removeItem" },
-    { "$ref": "#/$defs/addRelation" },
-    { "$ref": "#/$defs/notify" },
-    { "$ref": "#/$defs/journal" },
-    { "$ref": "#/$defs/addTag" },
-    { "$ref": "#/$defs/removeTag" },
-    { "$ref": "#/$defs/setCareer" },
-    { "$ref": "#/$defs/startTransition" },
-    { "$ref": "#/$defs/endTransition" },
-    { "$ref": "#/$defs/startDisguise" },
-    { "$ref": "#/$defs/endDisguise" },
-    { "$ref": "#/$defs/taintDisguise" },
-    { "$ref": "#/$defs/addLegacy" },
-    { "$ref": "#/$defs/addMemory" },
-    { "$ref": "#/$defs/decayMemory" }
+    {
+      "$ref": "#/$defs/setVar"
+    },
+    {
+      "$ref": "#/$defs/addVar"
+    },
+    {
+      "$ref": "#/$defs/setFlag"
+    },
+    {
+      "$ref": "#/$defs/addSkillExp"
+    },
+    {
+      "$ref": "#/$defs/addItem"
+    },
+    {
+      "$ref": "#/$defs/removeItem"
+    },
+    {
+      "$ref": "#/$defs/addRelation"
+    },
+    {
+      "$ref": "#/$defs/notify"
+    },
+    {
+      "$ref": "#/$defs/journal"
+    },
+    {
+      "$ref": "#/$defs/addTag"
+    },
+    {
+      "$ref": "#/$defs/removeTag"
+    },
+    {
+      "$ref": "#/$defs/setCareer"
+    },
+    {
+      "$ref": "#/$defs/startTransition"
+    },
+    {
+      "$ref": "#/$defs/endTransition"
+    },
+    {
+      "$ref": "#/$defs/startDisguise"
+    },
+    {
+      "$ref": "#/$defs/endDisguise"
+    },
+    {
+      "$ref": "#/$defs/taintDisguise"
+    },
+    {
+      "$ref": "#/$defs/addSkillCard"
+    },
+    {
+      "$ref": "#/$defs/useCard"
+    },
+    {
+      "$ref": "#/$defs/addMemory"
+    },
+    {
+      "$ref": "#/$defs/decayMemory"
+    },
+    {
+      "$ref": "#/$defs/markDead"
+    },
+    {
+      "$ref": "#/$defs/markAlive"
+    },
+    {
+      "$ref": "#/$defs/recordEvent"
+    },
+    {
+      "$ref": "#/$defs/setFact"
+    },
+    {
+      "$ref": "#/$defs/reachStage"
+    }
   ],
   "$defs": {
     "id": {
@@ -45,219 +132,571 @@
       "description": "把变量设为指定值",
       "type": "object",
       "additionalProperties": false,
-      "required": ["op", "name", "value"],
+      "required": [
+        "op",
+        "name",
+        "value"
+      ],
       "properties": {
-        "op": { "const": "setVar" },
-        "name": { "$ref": "#/$defs/varId" },
-        "value": { "type": ["number", "string"] }
+        "op": {
+          "const": "setVar"
+        },
+        "name": {
+          "$ref": "#/$defs/varId"
+        },
+        "value": {
+          "type": [
+            "number",
+            "string"
+          ]
+        }
       }
     },
     "addVar": {
       "description": "数值变量加减，自动截断到 min/max",
       "type": "object",
       "additionalProperties": false,
-      "required": ["op", "name", "amount"],
+      "required": [
+        "op",
+        "name",
+        "amount"
+      ],
       "properties": {
-        "op": { "const": "addVar" },
-        "name": { "$ref": "#/$defs/varId" },
-        "amount": { "type": "number" }
+        "op": {
+          "const": "addVar"
+        },
+        "name": {
+          "$ref": "#/$defs/varId"
+        },
+        "amount": {
+          "type": "number"
+        }
       }
     },
     "setFlag": {
       "description": "设置标记，value 缺省 true",
       "type": "object",
       "additionalProperties": false,
-      "required": ["op", "name"],
+      "required": [
+        "op",
+        "name"
+      ],
       "properties": {
-        "op": { "const": "setFlag" },
-        "name": { "type": "string", "minLength": 1 },
-        "value": { "type": "boolean" }
+        "op": {
+          "const": "setFlag"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": "boolean"
+        }
       }
     },
     "addSkillExp": {
       "description": "技能经验加减，等级随之变化",
       "type": "object",
       "additionalProperties": false,
-      "required": ["op", "skill", "amount"],
+      "required": [
+        "op",
+        "skill",
+        "amount"
+      ],
       "properties": {
-        "op": { "const": "addSkillExp" },
-        "skill": { "$ref": "#/$defs/id" },
-        "amount": { "type": "number" }
+        "op": {
+          "const": "addSkillExp"
+        },
+        "skill": {
+          "$ref": "#/$defs/id"
+        },
+        "amount": {
+          "type": "number"
+        }
       }
     },
     "addItem": {
       "description": "获得物品，count 缺省 1",
       "type": "object",
       "additionalProperties": false,
-      "required": ["op", "item"],
+      "required": [
+        "op",
+        "item"
+      ],
       "properties": {
-        "op": { "const": "addItem" },
-        "item": { "$ref": "#/$defs/id" },
-        "count": { "type": "integer" }
+        "op": {
+          "const": "addItem"
+        },
+        "item": {
+          "$ref": "#/$defs/id"
+        },
+        "count": {
+          "type": "integer"
+        }
       }
     },
     "removeItem": {
       "description": "移除物品，数量不足则移到 0；count 缺省 1",
       "type": "object",
       "additionalProperties": false,
-      "required": ["op", "item"],
+      "required": [
+        "op",
+        "item"
+      ],
       "properties": {
-        "op": { "const": "removeItem" },
-        "item": { "$ref": "#/$defs/id" },
-        "count": { "type": "integer" }
+        "op": {
+          "const": "removeItem"
+        },
+        "item": {
+          "$ref": "#/$defs/id"
+        },
+        "count": {
+          "type": "integer"
+        }
       }
     },
     "addRelation": {
       "description": "关系数值增减，familiarity 与 friendliness 至少一个",
       "type": "object",
       "additionalProperties": false,
-      "required": ["op", "char"],
+      "required": [
+        "op",
+        "char"
+      ],
       "properties": {
-        "op": { "const": "addRelation" },
-        "char": { "$ref": "#/$defs/id" },
-        "familiarity": { "type": "integer" },
-        "friendliness": { "type": "integer" }
+        "op": {
+          "const": "addRelation"
+        },
+        "char": {
+          "$ref": "#/$defs/id"
+        },
+        "familiarity": {
+          "type": "integer"
+        },
+        "friendliness": {
+          "type": "integer"
+        }
       },
       "anyOf": [
-        { "required": ["familiarity"] },
-        { "required": ["friendliness"] }
+        {
+          "required": [
+            "familiarity"
+          ]
+        },
+        {
+          "required": [
+            "friendliness"
+          ]
+        }
       ]
     },
     "notify": {
       "description": "立即弹出一条提示（支持占位符）",
       "type": "object",
       "additionalProperties": false,
-      "required": ["op", "text"],
+      "required": [
+        "op",
+        "text"
+      ],
       "properties": {
-        "op": { "const": "notify" },
-        "text": { "type": "string" }
+        "op": {
+          "const": "notify"
+        },
+        "text": {
+          "type": "string"
+        }
       }
     },
     "journal": {
       "description": "往旅程日志追加一条记录（支持占位符）",
       "type": "object",
       "additionalProperties": false,
-      "required": ["op", "text"],
+      "required": [
+        "op",
+        "text"
+      ],
       "properties": {
-        "op": { "const": "journal" },
-        "text": { "type": "string" }
+        "op": {
+          "const": "journal"
+        },
+        "text": {
+          "type": "string"
+        }
       }
     },
     "addTag": {
       "description": "添加行为标签（重复加不覆盖获得日）",
       "type": "object",
       "additionalProperties": false,
-      "required": ["op", "tag"],
+      "required": [
+        "op",
+        "tag"
+      ],
       "properties": {
-        "op": { "const": "addTag" },
-        "tag": { "$ref": "#/$defs/id" },
-        "label": { "type": "string" },
-        "note": { "type": "string" }
+        "op": {
+          "const": "addTag"
+        },
+        "tag": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
       }
     },
     "removeTag": {
       "description": "移除行为标签",
       "type": "object",
       "additionalProperties": false,
-      "required": ["op", "tag"],
+      "required": [
+        "op",
+        "tag"
+      ],
       "properties": {
-        "op": { "const": "removeTag" },
-        "tag": { "$ref": "#/$defs/id" },
-        "label": { "type": "string" }
+        "op": {
+          "const": "removeTag"
+        },
+        "tag": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string"
+        }
       }
     },
     "setCareer": {
       "description": "设置当前职业；'' 表示无职业。写入职业变迁轨迹。",
       "type": "object",
       "additionalProperties": false,
-      "required": ["op", "career"],
+      "required": [
+        "op",
+        "career"
+      ],
       "properties": {
-        "op": { "const": "setCareer" },
-        "career": { "type": "string" }
+        "op": {
+          "const": "setCareer"
+        },
+        "career": {
+          "type": "string"
+        }
       }
     },
     "startTransition": {
       "description": "开始转职过渡期，days 缺省 3",
       "type": "object",
       "additionalProperties": false,
-      "required": ["op"],
+      "required": [
+        "op"
+      ],
       "properties": {
-        "op": { "const": "startTransition" },
-        "from": { "$ref": "#/$defs/id" },
-        "to": { "$ref": "#/$defs/id" },
-        "days": { "type": "integer", "minimum": 1 }
+        "op": {
+          "const": "startTransition"
+        },
+        "from": {
+          "$ref": "#/$defs/id"
+        },
+        "to": {
+          "$ref": "#/$defs/id"
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
     "endTransition": {
       "description": "结束转职过渡期",
       "type": "object",
       "additionalProperties": false,
-      "required": ["op"],
-      "properties": { "op": { "const": "endTransition" } }
+      "required": [
+        "op"
+      ],
+      "properties": {
+        "op": {
+          "const": "endTransition"
+        }
+      }
     },
     "startDisguise": {
       "description": "开始伪装，days 缺省 1 游戏日",
       "type": "object",
       "additionalProperties": false,
-      "required": ["op", "tag"],
+      "required": [
+        "op",
+        "tag"
+      ],
       "properties": {
-        "op": { "const": "startDisguise" },
-        "tag": { "$ref": "#/$defs/id" },
-        "label": { "type": "string" },
-        "days": { "type": "integer", "minimum": 1 },
-        "city": { "$ref": "#/$defs/id" }
+        "op": {
+          "const": "startDisguise"
+        },
+        "tag": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string"
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "city": {
+          "$ref": "#/$defs/id"
+        }
       }
     },
     "endDisguise": {
       "description": "清除当前伪装",
       "type": "object",
       "additionalProperties": false,
-      "required": ["op"],
-      "properties": { "op": { "const": "endDisguise" } }
+      "required": [
+        "op"
+      ],
+      "properties": {
+        "op": {
+          "const": "endDisguise"
+        }
+      }
     },
     "taintDisguise": {
       "description": "伪装败露：该城记一次污点并清除伪装；达阈值后永久拒绝潜入",
       "type": "object",
       "additionalProperties": false,
-      "required": ["op"],
+      "required": [
+        "op"
+      ],
       "properties": {
-        "op": { "const": "taintDisguise" },
-        "city": { "$ref": "#/$defs/id" }
-      }
-    },
-    "addLegacy": {
-      "description": "挂载遗产，满 2 条自动淘汰权重最低者",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["op", "id"],
-      "properties": {
-        "op": { "const": "addLegacy" },
-        "id": { "$ref": "#/$defs/id" },
-        "from": { "$ref": "#/$defs/id" },
-        "to": { "$ref": "#/$defs/id" },
-        "weight": { "type": "number" }
+        "op": {
+          "const": "taintDisguise"
+        },
+        "city": {
+          "$ref": "#/$defs/id"
+        }
       }
     },
     "addMemory": {
       "description": "给 NPC 追加一条记忆；权重/过期取内容表规则，可被参数覆盖",
       "type": "object",
       "additionalProperties": false,
-      "required": ["op", "char", "type"],
+      "required": [
+        "op",
+        "char",
+        "type"
+      ],
       "properties": {
-        "op": { "const": "addMemory" },
-        "char": { "$ref": "#/$defs/id" },
-        "type": { "$ref": "#/$defs/id" },
-        "weight": { "enum": ["high", "mid", "low"] },
-        "expireDays": { "type": "integer", "minimum": 0 },
-        "text": { "type": "string" }
+        "op": {
+          "const": "addMemory"
+        },
+        "char": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "$ref": "#/$defs/id"
+        },
+        "weight": {
+          "enum": [
+            "high",
+            "mid",
+            "low"
+          ]
+        },
+        "expireDays": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        }
       }
     },
     "decayMemory": {
       "description": "按当前日淡化中低权重、已过期的记忆；高权重与恩情永久",
       "type": "object",
       "additionalProperties": false,
-      "required": ["op"],
-      "properties": { "op": { "const": "decayMemory" } }
+      "required": [
+        "op"
+      ],
+      "properties": {
+        "op": {
+          "const": "decayMemory"
+        }
+      }
+    },
+    "markDead": {
+      "description": "确认某角色死亡：写进统一世界状态（终态、幂等），并记一条死亡事件。char 写匿名或实名 id 都落到同一条角色记录",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "char"
+      ],
+      "properties": {
+        "op": {
+          "const": "markDead"
+        },
+        "char": {
+          "$ref": "#/$defs/id"
+        },
+        "cause": {
+          "type": "string"
+        },
+        "event": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "markAlive": {
+      "description": "登记“确实活着”的事实（不是复活开关：已记死的角色不会被写活）。可顺带记一条事实 / 事件",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "char"
+      ],
+      "properties": {
+        "op": {
+          "const": "markAlive"
+        },
+        "char": {
+          "$ref": "#/$defs/id"
+        },
+        "cause": {
+          "type": "string"
+        },
+        "fact": {
+          "type": "string",
+          "minLength": 1
+        },
+        "event": {
+          "type": "string",
+          "minLength": 1
+        },
+        "eventKind": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "recordEvent": {
+      "description": "往事件履历里记一条事件；同 id 只记一次",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "id"
+      ],
+      "properties": {
+        "op": {
+          "const": "recordEvent"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string"
+        },
+        "chars": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "setFact": {
+      "description": "设置一条世界事实，value 缺省 true",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op"
+      ],
+      "properties": {
+        "op": {
+          "const": "setFact"
+        },
+        "fact": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": [
+            "boolean",
+            "number",
+            "string"
+          ]
+        }
+      }
+    },
+    "reachStage": {
+      "description": "推进剧情阶段（只前进不后退），事件按阶段开放",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "stage"
+      ],
+      "properties": {
+        "op": {
+          "const": "reachStage"
+        },
+        "stage": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    },
+    "addSkillCard": {
+      "description": "发放一张技能卡；已有则不重复发、不重复提示",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "id"
+      ],
+      "properties": {
+        "op": {
+          "const": "addSkillCard"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "useCard": {
+      "description": "使用一张技能卡：先校验场景/权限/资源，通过后扣消耗并执行卡上 effects",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "id"
+      ],
+      "properties": {
+        "op": {
+          "const": "useCard"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "location": {
+          "$ref": "#/$defs/id",
+          "description": "覆盖场景判定用的地点（缺省取当前地点）"
+        }
+      }
     }
   }
 }

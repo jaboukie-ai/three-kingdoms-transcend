@@ -56,7 +56,7 @@ async function shot(name) {
   await cdp.screenshot(path.join(shots, name));
 }
 async function formalSnapshot() {
-  const s = await evJson(`SG.SaveStore.SLOTS.map(s => [s, localStorage.getItem('sanguo.web.save.v1.' + s)])`);
+  const s = await evJson(`SG.SaveStore.SLOTS.map(s => [s, localStorage.getItem(SG.SaveStore.keyFor(window.__SG.app.pack, s))])`);
   return JSON.stringify(s);
 }
 async function startFormalGame() {
@@ -111,7 +111,7 @@ try {
 
   await startFormalGame();
   const aEntry = await evJson(`(() => {
-    const raw = localStorage.getItem('sanguo.web.save.v1.auto');
+    const raw = localStorage.getItem(SG.SaveStore.keyFor(window.__SG.app.pack, 'auto'));
     const d = raw ? JSON.parse(raw) : null;
     return {
       node: window.__SG.state().currentNode, raw: !!raw,
@@ -146,7 +146,7 @@ try {
   // 正式态挑战：答题零变更 → 待提交拒存 → 点继续恰好一次发奖
   await ev(`window.__SG.goNode('ty_quiz_1')`);
   await sleep(180);
-  const formalAutoBefore = await ev(`localStorage.getItem('sanguo.web.save.v1.auto')`);
+  const formalAutoBefore = await ev(`localStorage.getItem(SG.SaveStore.keyFor(window.__SG.app.pack, 'auto'))`);
   const aBefore = await stateProbe();
   await ev(`document.querySelector('.challenge__options .choice').click()`);
   await sleep(220);
@@ -155,14 +155,14 @@ try {
     aAnswered.json === aBefore.json && !!aAnswered.token && aAnswered.node === 'ty_quiz_1' && aAnswered.pending,
     `token=${aAnswered.token} node=${aAnswered.node} steps=${aAnswered.steps}`);
   check('A5', '待提交期间自动存档跳过',
-    (await ev(`localStorage.getItem('sanguo.web.save.v1.auto')`)) === formalAutoBefore);
+    (await ev(`localStorage.getItem(SG.SaveStore.keyFor(window.__SG.app.pack, 'auto'))`)) === formalAutoBefore);
 
   await openSaveMenu('save');
   const aSaveIntro = await ev(`document.querySelector('#modal-body .modal-intro').textContent`);
   await ev(`document.querySelector('.slot [data-act="save"][data-slot="1"]').click()`);
   await sleep(180);
   const aSaveToast = await ev(`document.getElementById('toast-layer').textContent`);
-  const aSlot1 = await ev(`localStorage.getItem('sanguo.web.save.v1.1')`);
+  const aSlot1 = await ev(`localStorage.getItem(SG.SaveStore.keyFor(window.__SG.app.pack, 1))`);
   check('A6', '待提交期间手动存档被拒绝并给出中文提示',
     aSaveIntro.includes('尚未提交') && aSaveToast.includes('尚未提交') && aSlot1 === null,
     `intro=${aSaveIntro.slice(0, 40)} toast=${aSaveToast.slice(0, 60)}`);
@@ -176,7 +176,7 @@ try {
     aCommitted.node === 'ty_quiz_2' && aCommitted.steps === aBefore.steps + 1 &&
     aCommitted.exp === aBefore.exp + 1 && aCommitted.guan === aBefore.guan + 10 && aCommitted.log === aBefore.log + 1,
     `steps ${aBefore.steps}->${aCommitted.steps} exp ${aBefore.exp}->${aCommitted.exp} guanyu ${aBefore.guan}->${aCommitted.guan} node=${aCommitted.node}`);
-  const formalAutoAfter = await ev(`localStorage.getItem('sanguo.web.save.v1.auto')`);
+  const formalAutoAfter = await ev(`localStorage.getItem(SG.SaveStore.keyFor(window.__SG.app.pack, 'auto'))`);
   const aAutoNode = JSON.parse(formalAutoAfter).state.currentNode;
   check('A8', '提交后正式 auto 档只写一次，落在结果节点', aAutoNode === 'ty_quiz_2' && formalAutoAfter !== formalAutoBefore, aAutoNode);
   const aDup = await evJson(`(() => {
@@ -265,7 +265,7 @@ try {
     previewHidden: document.getElementById('preview-badge').hidden,
     available: window.SG.SaveStore.available,
     usedMemory: window.SG.SaveStore.usedMemory,
-    formalAuto: localStorage.getItem('sanguo.web.save.v1.auto')
+    formalAuto: localStorage.getItem(SG.SaveStore.keyFor(window.__SG.app.pack, 'auto'))
   }))()`);
   check('C1', '存储失败后出现常驻「仅内存保存」角标（非一次性 toast）',
     !cEntry.hidden && cEntry.text.includes('仅内存保存') && cEntry.text.includes('浏览器本地存储不可用') && cEntry.previewHidden,
@@ -282,7 +282,7 @@ try {
   const cManual = await evJson(`(() => ({
     toast: document.getElementById('toast-layer').textContent,
     badgeHidden: document.getElementById('storage-badge').hidden,
-    slot1: localStorage.getItem('sanguo.web.save.v1.1')
+    slot1: localStorage.getItem(SG.SaveStore.keyFor(window.__SG.app.pack, 1))
   }))()`);
   check('C4', '手动存档不谎报「已存档到本机」，角标持续显示',
     cManual.toast.includes('未能写入本机') && !cManual.toast.includes('已存档到') && !cManual.badgeHidden && cManual.slot1 === null,
@@ -301,9 +301,9 @@ try {
   const badState = JSON.parse(JSON.stringify(valid));
   badState.packId = 'another_pack';
   for (const [slot, obj] of [['1', badFormat], ['3', badPack], ['4', badState]]) {
-    await ev(`localStorage.setItem('sanguo.web.save.v1.${slot}', ${JSON.stringify(JSON.stringify(obj))})`);
+    await ev(`localStorage.setItem(SG.SaveStore.keyFor(window.__SG.app.pack, ${slot}), ${JSON.stringify(JSON.stringify(obj))})`);
   }
-  await ev(`localStorage.setItem('sanguo.web.save.v1.2', 'not json')`);
+  await ev(`localStorage.setItem(SG.SaveStore.keyFor(window.__SG.app.pack, 2), 'not json')`);
   await open('');
   const d0 = await evJson(`(() => { const b = document.getElementById('title-continue'); return { disabled: b.disabled, slot: b.dataset.slot || null, label: b.textContent }; })()`);
   check('D0', 'v1 旧档安全迁移后标题「继续上次」可用并指向该档',
@@ -406,7 +406,7 @@ try {
       day: s.day, varsDay: s.vars.day, gameDay: window.__SG.app.engine.gameDay,
       banner: document.querySelector('#scene-banner .scene-banner__meta').textContent.trim(),
       summary: window.__SG.app.engine.sceneSummary, saveDay: m.day,
-      node: s.currentNode, formal: localStorage.getItem('sanguo.web.save.v1.auto')
+      node: s.currentNode, formal: localStorage.getItem(SG.SaveStore.keyFor(window.__SG.app.pack, 'auto'))
     };
   })()`);
   check('E1', 'addVar day +1：state.day 与 vars.day 同步推进、横幅跟随',

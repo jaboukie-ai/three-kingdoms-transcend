@@ -91,10 +91,25 @@
         ending: n.ending ?? null,
         present: n.present ?? null,
         visitEnd: !!n.visitEnd,
+        // 世界状态字段（V1）：准入条件、固定在场角色、被拦下时的兜底出口、剧情阶段。
+        requires: n.requires ?? null,
+        cast: Array.isArray(n.cast) ? n.cast.slice() : [],
+        fallback: n.fallback ?? null,
+        stage: n.stage ?? null,
+        entry: !!n.entry,
+        at: n.at ?? null,
         // 街景招牌布局 id：只是呈现开关，不参与剧情判定
         entrances: n.entrances ?? null,
         sourceFile: n.__source || '',
       };
+      // 选项上的准入口径也在这里归一，界面只读整理后的结构。
+      node.choices = (n.choices || []).map((c) => ({
+        ...c,
+        requires: c.requires ?? null,
+        cast: Array.isArray(c.cast) ? c.cast.slice() : [],
+        lockedHint: c.lockedHint || c.disabledHint || '',
+        effects: c.effects || [],
+      }));
       nodes.set(node.id, node);
     }
 
@@ -117,7 +132,7 @@
       nodes,
       // NPC / 身份系统静态表（V2.1）：全部可选，老内容包无这些字段时为空表。
       careers: mapById(raw.careers),
-      legacies: mapById(raw.legacies),
+      skillCards: mapById(raw.skillCards),
       memoryTypes: mapById(raw.memoryTypes),
       // 呈现层词表（场景别名 / 音效 / 画面 / 招牌坐标）随内容包走，代码里只留兜底默认。
       presentation: raw.presentation || {},
@@ -134,6 +149,17 @@
     state.day = n;
     if (Object.prototype.hasOwnProperty.call(state.vars, 'day')) state.vars.day = n;
     return true;
+  }
+
+  /**
+   * 节点声明的 day 是“至少第几日”，不是“把日历拨回去”。
+   * 休息过、走远之后再撞见旧章节的节点，不能把时间倒流。
+   */
+  function writeDayForward(state, raw) {
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n <= 0) return false;
+    if (state.day != null && n <= Number(state.day)) return false;
+    return writeDay(state, n);
   }
 
   /* ---------------------------------------------------------------
@@ -220,18 +246,16 @@
    * NPC / 身份系统状态（V2.1）
    *
    * 全部是可选字段：老内容包、老存档不含它们时行为完全不变。
-   * 这里只放"运行时状态"，静态配置（职业、遗产、记忆类型）走内容包新表。
+   * 这里只放"运行时状态"，静态配置（职业、技能卡、记忆类型）走内容包新表。
    *   tags          行为标签 { tagId: { day, note } }
    *   career        当前职业 id；'' 表示无职业（身份靠挣，开局无职业）
    *   careerTrail   职业变迁 [{ id, from, to, day }]
    *   transition    转职过渡期 null | { from, to, untilDay }
    *   disguise      伪装状态 null | { tag, untilDay, city }
    *   disguiseTaint 伪装败露记录 { cityId: count }，达阈值后该城永久拒绝潜入
-   *   legacies      生效遗产 [{ id, from, to, weight, day }]，最多 2 条
-   *   legacyRetired 已淘汰遗产 [{ id, from, to, weight, day, retiredDay }]
+   *   cards         技能卡 { cardId: { day, origin } }；拥有即永久，转职不清
    *   npcMemory     NPC 记忆 { charId: [{ type, weight, day, expireDay, text }] }
    * ------------------------------------------------------------- */
-  const NPC_LEGACY_LIMIT = 2;
   const DISGUISE_TAINT_LIMIT = 2;
 
   function emptyNpcState() {
@@ -242,8 +266,7 @@
       transition: null,
       disguise: null,
       disguiseTaint: {},
-      legacies: [],
-      legacyRetired: [],
+      cards: {},
       npcMemory: {},
     };
   }
@@ -257,6 +280,292 @@
       }
     }
     return state;
+  }
+
+  /* ---------------------------------------------------------------
+   * 统一世界状态（V1）
+   *
+   * 旧问题：剧情只记住“走到哪”（currentNode / visited / 零散 flag），
+   * 却没统一记住“发生了什么”——于是刘备死了，第二日仍会走存活线。
+   *
+   * 这里把三件事分开存，互不冒充：
+   *   world.facts       当前事实（谁活着、谁知道什么）
+   *   world.events      事件履历（发生过什么，按顺序记，同 id 只记一次）
+   *   state.log         给玩家看的日志（台词 / 行动记录）
+   *
+   * 角色生死只有一处权威：world.characters[canonicalId].alive。
+   *   - 没有记录 = 活着（老档不会因为缺字段被判死）
+   *   - alive:false 是终态：markCharacterDead 幂等，markCharacterAlive 绝不复活
+   *   - 匿名与实名共用一条记录：characters.json 的 canonical 指向同一角色
+   * ------------------------------------------------------------- */
+
+  function emptyWorld() {
+    return {
+      version: 1,
+      characters: {},
+      events: [],
+      facts: {},
+      aliases: {},
+      progress: { stage: '', stageIndex: -1, reached: {}, nodeId: '' },
+    };
+  }
+
+  /** 就地补齐世界状态：新局、老档迁移、读档共用；缺什么补什么，不动已有值。 */
+  function ensureWorld(state) {
+    if (!isRecord(state.world)) state.world = emptyWorld();
+    const w = state.world;
+    if (!isRecord(w.characters)) w.characters = {};
+    if (!Array.isArray(w.events)) w.events = [];
+    if (!isRecord(w.facts)) w.facts = {};
+    if (!isRecord(w.aliases)) w.aliases = {};
+    if (!isRecord(w.progress)) w.progress = emptyWorld().progress;
+    const p = w.progress;
+    if (!isRecord(p.reached)) p.reached = {};
+    if (typeof p.stage !== 'string') p.stage = '';
+    if (!Number.isFinite(p.stageIndex)) p.stageIndex = Number(p.stageIndex) || -1;
+    if (typeof p.nodeId !== 'string') p.nodeId = '';
+    return w;
+  }
+
+  /** 角色 id 归一到“同一个人”：liubei_hidden（匿名）与 liubei（实名）共用 liubei。 */
+  function canonicalChar(pack, id) {
+    if (!id) return '';
+    const def = pack && pack.characters ? pack.characters.get(id) : null;
+    const base = (def && def.canonical) || id;
+    return String(base);
+  }
+
+  /** 匿名与实名是同一个人：查询时顺着别名表找到本体。 */
+  function worldIdOf(state, charId) {
+    const w = ensureWorld(state);
+    const key = String(charId == null ? '' : charId);
+    if (!key) return '';
+    if (w.characters[key] && !w.aliases[key]) return key;
+    const alias = w.aliases[key];
+    return alias ? String(alias) : key;
+  }
+
+  /** 角色是否活着：只有明确记过 alive:false 才算死。 */
+  function characterIsAlive(state, charId) {
+    const rec = ensureWorld(state).characters[worldIdOf(state, charId)];
+    return !(rec && rec.alive === false);
+  }
+
+  function characterRecord(state, charId) {
+    return ensureWorld(state).characters[worldIdOf(state, charId)] || null;
+  }
+
+  /** 剧情阶段顺序由内容包 manifest.stages 定义；没定义时视为无阶段系统。 */
+  function stageOrder(pack) {
+    const list = pack && pack.manifest ? pack.manifest.stages : null;
+    return Array.isArray(list) ? list.map(String) : [];
+  }
+
+  function stageIndexOf(pack, stageId) {
+    return stageOrder(pack).indexOf(String(stageId == null ? '' : stageId));
+  }
+
+  /** 是否已经到达（或越过）某阶段：事件按进度开放的判定口径。 */
+  function stageReached(pack, state, stageId) {
+    const idx = stageIndexOf(pack, stageId);
+    if (idx < 0) return false;
+    return ensureWorld(state).progress.stageIndex >= idx;
+  }
+
+  /** 推进阶段：只前进，不后退；已到达时只补记录，返回 false。 */
+  function reachStage(pack, state, stageId) {
+    const idx = stageIndexOf(pack, stageId);
+    if (idx < 0) return false;
+    const w = ensureWorld(state);
+    const day = state.day != null ? state.day : 1;
+    if (idx <= w.progress.stageIndex) {
+      if (!Object.prototype.hasOwnProperty.call(w.progress.reached, String(stageId))) {
+        w.progress.reached[String(stageId)] = day;
+      }
+      return false;
+    }
+    w.progress.stageIndex = idx;
+    w.progress.stage = String(stageId);
+    w.progress.reached[String(stageId)] = day;
+    return true;
+  }
+
+  function recordWorldEvent(pack, state, ev) {
+    if (!ev || !ev.id) return false;
+    const w = ensureWorld(state);
+    const id = String(ev.id);
+    if (w.events.some((e) => e.id === id)) return false;
+    w.events.push({
+      id,
+      kind: ev.kind || 'event',
+      day: state.day != null ? state.day : 1,
+      hour: state.hour != null ? state.hour : 0,
+      location: state.location || '',
+      chapter: state.chapter || '',
+      node: state.currentNode || '',
+      chars: (Array.isArray(ev.chars) ? ev.chars : []).map((c) => canonicalChar(pack, c)),
+      text: ev.text || '',
+      data: isRecord(ev.data) ? ev.data : null,
+    });
+    return true;
+  }
+
+  function hasWorldEvent(state, eventId) {
+    if (!eventId) return false;
+    return ensureWorld(state).events.some((e) => e.id === String(eventId));
+  }
+
+  /**
+   * 记一个人死了：终态、幂等。
+   * @returns 是否本次真的记下了（重复调用返回 false）
+   */
+  function markCharacterDead(pack, state, charId, opts) {
+    const o = opts || {};
+    const id = canonicalChar(pack, charId);
+    if (!id) return false;
+    const w = ensureWorld(state);
+    const given = String(charId == null ? '' : charId);
+    if (given && given !== id) w.aliases[given] = id;
+    // 同一身份的所有马甲（匿名/化名）都指向这条记录，查谁都是同一个人
+    if (pack && pack.characters && typeof pack.characters.forEach === 'function') {
+      pack.characters.forEach((def, key) => {
+        if (def && String(def.canonical || '') === id) w.aliases[String(key)] = id;
+      });
+    }
+    const prev = w.characters[id];
+    if (prev && prev.alive === false) return false;
+    const eventId = o.event || `ev_${id}_died`;
+    w.characters[id] = {
+      alive: false,
+      name: o.name || (pack.characters.get(id) || {}).name || id,
+      diedDay: state.day != null ? state.day : 1,
+      diedHour: state.hour != null ? state.hour : 0,
+      location: state.location || '',
+      chapter: state.chapter || '',
+      cause: o.cause || 'story',
+      eventId,
+    };
+    recordWorldEvent(pack, state, {
+      id: eventId,
+      kind: 'death',
+      chars: [id],
+      text: o.text || `${charName(pack, state, id)}身亡`,
+      data: { cause: o.cause || 'story' },
+    });
+    return true;
+  }
+
+  /** 登记“确实活着”的事实；已记死者绝不复活（返回 false）。 */
+  function markCharacterAlive(pack, state, charId, opts) {
+    const o = opts || {};
+    const id = canonicalChar(pack, charId);
+    if (!id) return false;
+    const w = ensureWorld(state);
+    const prev = w.characters[id];
+    if (prev && prev.alive === false) return false;
+    if (prev && prev.alive === true) return false;
+    const given = String(charId == null ? '' : charId);
+    if (given && given !== id) w.aliases[given] = id;
+    w.characters[id] = {
+      alive: true,
+      name: o.name || (pack.characters.get(id) || {}).name || id,
+      sinceDay: state.day != null ? state.day : 1,
+      location: state.location || '',
+      cause: o.cause || 'story',
+    };
+    return true;
+  }
+
+  function setWorldFact(state, name, value) {
+    if (!name) return false;
+    const w = ensureWorld(state);
+    const next = value === undefined ? true : value;
+    if (Object.prototype.hasOwnProperty.call(w.facts, name) && w.facts[name] === next) return false;
+    w.facts[name] = next;
+    return true;
+  }
+
+  /**
+   * 一个节点“可能有谁在场”：显式 cast + 说话人 + present 列表。
+   * 用来做准入：死人不该再被拉进现场。
+   */
+  function castOfNode(pack, node) {
+    const out = [];
+    const push = (raw) => {
+      if (!raw || raw === 'player') return;
+      if (!pack.characters.has(raw) && !pack.characters.has(canonicalChar(pack, raw))) return;
+      const id = canonicalChar(pack, raw);
+      if (!out.includes(id)) out.push(id);
+    };
+    for (const c of (node && node.cast) || []) push(c);
+    if (node && node.speaker) push(node.speaker);
+    const present = node && node.present && node.present.characters;
+    if (Array.isArray(present)) for (const entry of present) push(entry && entry.char);
+    return out;
+  }
+
+  function deadCastOf(pack, state, node) {
+    return castOfNode(pack, node).filter((id) => !characterIsAlive(state, id));
+  }
+
+  /**
+   * 统一准入检查：所有入口（节点播放、选项、拜访/聊天、地图行动）在发奖或播放前都要过这里。
+   * 返回 { ok, code, reason, dead, fallback }；失败时调用方不许写状态。
+   */
+  function checkAdmission(pack, state, target) {
+    const t = target || {};
+    if (t.char) {
+      const id = canonicalChar(pack, t.char);
+      if (!characterIsAlive(state, id)) {
+        return {
+          ok: false,
+          code: 'dead-character',
+          dead: [id],
+          reason: `${charName(pack, state, id)}已经不在人世，无法再与你会面。`,
+        };
+      }
+      return { ok: true };
+    }
+
+    const choice = t.choice || null;
+    if (choice) {
+      const dead = (Array.isArray(choice.cast) ? choice.cast : [])
+        .map((c) => canonicalChar(pack, c))
+        .filter((id) => !characterIsAlive(state, id));
+      if (dead.length) {
+        return { ok: false, code: 'dead-cast', dead, reason: `${dead.map((id) => charName(pack, state, id)).join('、')}已经不在人世。` };
+      }
+      if (choice.requires && !evalCondition(pack, state, choice.requires)) {
+        return { ok: false, code: 'requirement', reason: choice.lockedHint || '这个选择的前提还没有成立。' };
+      }
+    }
+
+    const node = t.node || null;
+    if (node) {
+      const dead = deadCastOf(pack, state, node);
+      if (dead.length) {
+        return {
+          ok: false,
+          code: 'dead-cast',
+          dead,
+          fallback: node.fallback || null,
+          reason: `${dead.map((id) => charName(pack, state, id)).join('、')}已经不在人世，这段剧情不该出现。`,
+        };
+      }
+      if (node.requires && !evalCondition(pack, state, node.requires)) {
+        return { ok: false, code: 'requirement', fallback: node.fallback || null, reason: '这段剧情的前提还没有成立。' };
+      }
+      if (node.entry && node.at && state.location !== node.at) {
+        return {
+          ok: false,
+          code: 'location',
+          fallback: node.fallback || null,
+          reason: `这条路要从${(pack.locations.get(node.at) || {}).name || node.at}进。`,
+        };
+      }
+    }
+
+    return { ok: true };
   }
 
   /** 新开一局：变量取定义初值，技能全 0；天数从 vars.day 初值落到 state.day。 */
@@ -285,6 +594,9 @@
       visited: [],
       log: [],
       steps: 0,
+      world: emptyWorld(),
+      pendingChallenge: null,
+      pendingResult: null,
     };
     Object.assign(state, emptyNpcState());
     writeDay(state, vars.day);
@@ -346,6 +658,31 @@
       return (state.flags[cond.flag] || false) === expected;
     }
 
+    /* ---- 世界状态条件：生死 / 事件 / 事实 / 阶段 / 地点 ---- */
+    if (Object.prototype.hasOwnProperty.call(cond, 'alive')) {
+      return characterIsAlive(state, canonicalChar(pack, cond.alive));
+    }
+    if (Object.prototype.hasOwnProperty.call(cond, 'dead')) {
+      return !characterIsAlive(state, canonicalChar(pack, cond.dead));
+    }
+    if (Object.prototype.hasOwnProperty.call(cond, 'event')) {
+      return hasWorldEvent(state, cond.event);
+    }
+    if (Object.prototype.hasOwnProperty.call(cond, 'noEvent')) {
+      return !hasWorldEvent(state, cond.noEvent);
+    }
+    if (Object.prototype.hasOwnProperty.call(cond, 'fact')) {
+      const actual = ensureWorld(state).facts[cond.fact];
+      const expected = cond.value === undefined ? true : cond.value;
+      return actual === expected;
+    }
+    if (Object.prototype.hasOwnProperty.call(cond, 'stage')) {
+      return stageReached(pack, state, cond.stage);
+    }
+    if (Object.prototype.hasOwnProperty.call(cond, 'at')) {
+      return state.location === cond.at;
+    }
+
     if (Object.prototype.hasOwnProperty.call(cond, 'var')) {
       const actual = variableValue(state, cond.var);
       const op = compareOpOf(cond);
@@ -392,9 +729,13 @@
     if (Object.prototype.hasOwnProperty.call(cond, 'tag')) {
       return Object.prototype.hasOwnProperty.call(state.tags || {}, cond.tag);
     }
-    // 拥有某条生效遗产：{"legacy":"xingjun_buzhen"}
-    if (Object.prototype.hasOwnProperty.call(cond, 'legacy')) {
-      return (state.legacies || []).some((l) => l.id === cond.legacy);
+    // 拥有技能卡：{"card":"zhixue"}；再加 {"usable":true} 还要求此刻用得出（场景/资源/权限）。
+    if (Object.prototype.hasOwnProperty.call(cond, 'card')) {
+      const id = String(cond.card);
+      const owned = !!(state.cards && state.cards[id]);
+      if (cond.usable == null) return owned;
+      if (!owned) return false;
+      return cardUsability(pack, state, id).ok === (cond.usable !== false);
     }
     // 处于转职过渡期：{"transition":true} / {"transition":false}
     if (Object.prototype.hasOwnProperty.call(cond, 'transition')) {
@@ -433,54 +774,94 @@
     return variableValue(state, 'player.name') == null ? '' : formatValue(variableValue(state, 'player.name'));
   }
 
-  /** 遗产名（优先内容表，缺失时回退 id）。 */
-  function legacyName(pack, id) {
-    const def = pack.legacies && pack.legacies.get(id);
+  /* ---------------------------------------------------------------
+   * 技能卡：12 项技艺是熟练度，技能卡是具体本事。
+   * 拥有即永久（转职不忘）；用不用得出看场景、资源与权限三把锁。
+   * ------------------------------------------------------------- */
+
+  /** 技能卡名（缺表时回退 id）。 */
+  function cardName(pack, id) {
+    const def = pack.skillCards && pack.skillCards.get(id);
     return def ? def.name : id;
   }
 
-  /**
-   * 挂载一条遗产，满 NPC_LEGACY_LIMIT 条时自动淘汰一条【旧】遗产。
-   * 返回 { added, retired }；added=true 表示确实新增（同 id 已存在则不重复加）。
-   * 口径（V2.1 §3.2）：新遗产必定保留；剔除的是旧遗产里权重最低者，
-   * 权重相同则先入先出（最早 day 者退）。这样"新转职所得"不会被立刻淘汰。
-   */
-  function attachLegacy(pack, state, entry, day) {
-    const list = state.legacies || (state.legacies = []);
-    if (list.some((l) => l.id === entry.id)) return { added: false, retired: null };
-    const rec = {
-      id: entry.id,
-      from: entry.from || '',
-      to: entry.to || '',
-      weight: Number(entry.weight) || 0,
-      day,
-    };
-    list.push(rec);
-    let retired = null;
-    if (list.length > NPC_LEGACY_LIMIT) {
-      // 只在"除刚加入的 rec 之外"的旧遗产里找最弱者，保证新遗产在位。
-      const oldOnes = list.filter((l) => l !== rec);
-      let weakest = oldOnes[0];
-      for (const a of oldOnes) {
-        if (a.weight < weakest.weight || (a.weight === weakest.weight && a.day < weakest.day)) weakest = a;
+  function asIdList(value) {
+    if (value == null || value === '') return [];
+    return (Array.isArray(value) ? value : [value]).map((v) => String(v)).filter(Boolean);
+  }
+
+  /** 当前职业授予的权限 id 列表；无职业为空。 */
+  function permissionsOf(pack, state) {
+    const def = pack.careers && pack.careers.get(state.career || '');
+    if (!def) return [];
+    return (def.permissions || []).map((p) => (typeof p === 'string' ? p : p && p.id)).filter(Boolean);
+  }
+
+  /** 权限 id 的中文名（跨职业查，找不到回退 id）。 */
+  function permissionName(pack, id) {
+    for (const def of (pack.careers && pack.careers.values()) || []) {
+      for (const p of def.permissions || []) {
+        if ((typeof p === 'string' ? p : p && p.id) === id) return typeof p === 'string' ? p : p.name || p.id;
       }
-      const idx = list.indexOf(weakest);
-      if (idx >= 0) list.splice(idx, 1);
-      weakest.retiredDay = day;
-      (state.legacyRetired || (state.legacyRetired = [])).push(weakest);
-      retired = weakest;
     }
-    return { added: true, retired };
+    return id;
+  }
+
+  /**
+   * 这张卡此刻能不能用。三把锁依次查：场景（地点 id）、权限（职业授予）、资源（消耗品）。
+   * 返回 { ok, card, reasons, missing }；reasons 是给玩家看的短句，missing 给界面归类。
+   */
+  function cardUsability(pack, state, id, opts) {
+    const o = opts || {};
+    const card = pack.skillCards && pack.skillCards.get(id);
+    if (!card) return { ok: false, card: null, reasons: ['没有这张卡'], missing: ['card'] };
+    if (!state.cards || !state.cards[id]) return { ok: false, card, reasons: ['尚未学会'], missing: ['owned'] };
+
+    const reasons = [];
+    const missing = [];
+
+    const scenes = asIdList(card.scene);
+    if (scenes.length) {
+      const where = o.location != null ? o.location : state.location || '';
+      if (!scenes.includes(where)) {
+        const names = scenes.map((loc) => (pack.locations.get(loc) || {}).name || loc);
+        reasons.push(`只能用在${names.join('、')}`);
+        missing.push('scene');
+      }
+    }
+
+    const needPerms = asIdList(card.permission);
+    if (needPerms.length) {
+      const own = permissionsOf(pack, state);
+      if (!needPerms.some((p) => own.includes(p))) {
+        reasons.push(`需要${needPerms.map((p) => permissionName(pack, p)).join('或')}权限`);
+        missing.push('permission');
+      }
+    }
+
+    const res = card.resource;
+    if (res && res.item) {
+      const need = Math.max(1, Number(res.count) || 1);
+      if ((state.items[res.item] || 0) < need) {
+        const item = pack.items.get(res.item);
+        reasons.push(`需要${item ? item.name : res.item} ×${need}`);
+        missing.push('resource');
+      }
+    }
+
+    return { ok: reasons.length === 0, card, reasons, missing };
   }
 
   /**
    * 执行效果。返回 { changed, notices, logs }，由界面决定怎么显示。
    * notices: { text, important }；logs: { kind, text }。
    */
-  function applyEffects(pack, state, effects) {
+  function applyEffects(pack, state, effects, depth) {
     const notices = [];
     const logs = [];
     let changed = false;
+    // 卡里再嵌 useCard 会套娃；构建期已禁止，这里再兜一层，坏内容也不会把运行打穿。
+    if ((depth || 0) > 4) return { changed: false, notices, logs };
     const notice = (text, important) => notices.push({ text, important: !!important });
     const log = (kind, text) => logs.push({ kind, text });
     const render = (text) =>
@@ -604,6 +985,45 @@
           break;
         }
 
+        /* ---- 世界状态效果：生死、履历、事实、阶段 ---- */
+        // 记死：终态、幂等。已死者不会因为再次触发而“又死一次”，更不会被写活。
+        case 'markDead': {
+          const id = canonicalChar(pack, fx.char);
+          if (!id) break;
+          if (!markCharacterDead(pack, state, id, fx)) break;
+          changed = true;
+          notice(`${charName(pack, state, id)}：身亡`, true);
+          log('event', `${charName(pack, state, id)}死了。`);
+          break;
+        }
+        // 登记“确实活着”：只是事实，不是复活开关。
+        case 'markAlive': {
+          const id = canonicalChar(pack, fx.char);
+          if (!id) break;
+          if (markCharacterAlive(pack, state, id, fx)) changed = true;
+          if (fx.fact && setWorldFact(state, fx.fact, true)) changed = true;
+          if (fx.event && recordWorldEvent(pack, state, { id: fx.event, kind: fx.eventKind || 'meet', chars: [id], text: fx.text || '' })) {
+            changed = true;
+          }
+          break;
+        }
+        case 'recordEvent': {
+          if (recordWorldEvent(pack, state, fx)) changed = true;
+          break;
+        }
+        case 'setFact': {
+          if (setWorldFact(state, fx.fact || fx.name, fx.value)) changed = true;
+          break;
+        }
+        // 阶段只前进：事件按进度开放的依据。
+        case 'reachStage': {
+          if (reachStage(pack, state, fx.stage)) {
+            changed = true;
+            notice(`进度：${fx.label || fx.stage}`, false);
+          }
+          break;
+        }
+
         /* ---- NPC / 身份系统效果（V2.1）---- */
         // 行为标签：加一次记一次获得日；重复加不覆盖原日期（保留最早"沾染"时点）。
         case 'addTag': {
@@ -625,7 +1045,7 @@
           notice(`失去标签：${fx.label || fx.tag}`, false);
           break;
         }
-        // 设置当前职业；from/to 只写变迁轨迹，不在这里触发遗产（遗产由 addLegacy 显式挂载）。
+        // 设置当前职业：职业只决定身份与权限，不再附带技能或遗产加成。
         case 'setCareer': {
           const to = fx.career == null ? '' : String(fx.career);
           const from = state.career || '';
@@ -637,7 +1057,10 @@
           });
           changed = true;
           const def = pack.careers && pack.careers.get(to);
+          if (def && def.identity) state.vars.identity = def.identity;
           notice(`身份：${def ? def.name : (to || '无')}`, true);
+          const perms = permissionsOf(pack, state);
+          if (perms.length) notice(`权限：${perms.map((p) => permissionName(pack, p)).join(' · ')}`, false);
           break;
         }
         // 转职过渡期：开始（from/to/days）或结束。
@@ -691,18 +1114,40 @@
           notice(blocked ? '身份败露：此城从此拒绝潜入' : '身份败露', true);
           break;
         }
-        // 遗产：挂载一条（带 from/to/weight），满 2 条自动淘汰最弱者。
-        case 'addLegacy': {
-          if (!fx.id) break;
-          const day = state.day != null ? state.day : 1;
-          const res = attachLegacy(pack, state, fx, day);
-          if (!res.added) break;
+        // 技能卡：发放一次。已有则不重复发、不重复提示（同一条线反复给同一张卡只算一次）。
+        case 'addSkillCard': {
+          const card = pack.skillCards && pack.skillCards.get(fx.id);
+          if (!card) break;
+          const cards = state.cards || (state.cards = {});
+          if (cards[fx.id]) break;
+          cards[fx.id] = { day: state.day != null ? state.day : 1, origin: card.origin || '' };
           changed = true;
-          notice(`遗产：${legacyName(pack, fx.id)}`, true);
-          if (res.retired) {
-            notice(`遗产淘汰：${legacyName(pack, res.retired.id)}（权重较低）`, false);
-            log('note', `遗产淘汰：${legacyName(pack, res.retired.id)}`);
+          const msg = `获得技能卡【${card.name}】`;
+          notice(msg, true);
+          log('note', msg);
+          break;
+        }
+        // 技能卡：使用。先过场景/权限/资源三把锁，再扣消耗、走卡上写明的效果。
+        case 'useCard': {
+          const card = pack.skillCards && pack.skillCards.get(fx.id);
+          if (!card) break;
+          const usable = cardUsability(pack, state, fx.id, { location: fx.location });
+          if (!usable.ok) {
+            notice(`【${card.name}】用不出：${usable.reasons[0]}`, true);
+            break;
           }
+          const res = card.resource;
+          if (res && res.item) {
+            const need = Math.max(1, Number(res.count) || 1);
+            state.items[res.item] = Math.max(0, (state.items[res.item] || 0) - need);
+            const item = pack.items.get(res.item);
+            notice(`耗去：${item ? item.name : res.item} ×${need}`, false);
+          }
+          changed = true;
+          const inner = applyEffects(pack, state, card.effects || [], (depth || 0) + 1);
+          for (const n of inner.notices) notice(`【${card.name}】${n.text}`, n.important);
+          for (const l of inner.logs) logs.push(l);
+          if (inner.changed) changed = true;
           break;
         }
         // NPC 记忆：给某 NPC 追加一条记忆，按内容包 memoryTypes 的规则定权重与过期。
@@ -762,6 +1207,8 @@
     for (const entry of (loc && loc.presentCharacters) || []) {
       if (!entry || !entry.char || entry.char === 'player') continue;
       if (!pack.characters.has(entry.char)) continue;
+      // 死人不入场：在场列表与剧情、面板共用同一份生死事实。
+      if (!characterIsAlive(state, canonicalChar(pack, entry.char))) continue;
       if (!evalCondition(pack, state, entry.showIf)) continue;
       at.push({ entry, source: 0, order: Number(entry.order) || 0 });
     }
@@ -770,6 +1217,7 @@
       for (const entry of temp.characters || []) {
         if (!entry || !entry.char || entry.char === 'player') continue;
         if (!pack.characters.has(entry.char)) continue;
+        if (!characterIsAlive(state, canonicalChar(pack, entry.char))) continue;
         if (!evalCondition(pack, state, entry.showIf)) continue;
         at.push({ entry, source: 1, order: Number(entry.order) || 0 });
       }
@@ -818,18 +1266,42 @@
     let changed = false;
     let node = null;
     let hops = 0;
+    let redirectedFrom = null;
 
     for (;;) {
       node = pack.nodes.get(startId);
       if (!node) return { ok: false, error: `剧情无法继续：节点 "${startId}" 不存在。` };
 
+      // 统一准入：死人在场的剧情、前提未成立的入口，一律在写状态之前拦下。
+      const gate = checkAdmission(pack, state, { node });
+      if (!gate.ok) {
+        if (gate.fallback && pack.nodes.has(gate.fallback)) {
+          if (++hops > MAX_BRANCH_HOPS) {
+            return { ok: false, error: `剧情无法继续：节点 "${node.id}" 的兜底出口循环超过 ${MAX_BRANCH_HOPS} 次。` };
+          }
+          redirectedFrom = redirectedFrom || node.id;
+          startId = gate.fallback;
+          continue;
+        }
+        return {
+          ok: false,
+          error: gate.reason,
+          code: gate.code,
+          dead: gate.dead || [],
+          blockedNode: node.id,
+        };
+      }
+
       if (!visiting) {
         state.currentNode = node.id;
+        ensureWorld(state).progress.nodeId = node.id;
         if (node.chapter != null) state.chapter = node.chapter;
         if (node.location != null) state.location = node.location;
         if (node.time != null) state.time = node.time;
-        if (node.day != null) writeDay(state, node.day);
+        // 节点的 day 是“至少第几日”：休息过、走远了再撞见旧章节，时间也不倒流。
+        if (node.day != null) writeDayForward(state, node.day);
         if (node.hour != null) writeHour(state, node.hour);
+        if (node.stage) reachStage(pack, state, node.stage);
         if (!state.visited.includes(node.id)) state.visited.push(node.id);
       }
 
@@ -865,7 +1337,7 @@
       }
       if (applyPresentTo(pack, state, node.present)) presentChanged = true;
     }
-    return { ok: true, node, notices, logs, changed, prevLocation, presentChanged };
+    return { ok: true, node, notices, logs, changed, prevLocation, presentChanged, redirectedFrom };
   }
 
   /** 处理节点的 present 声明（规格 §2.2），返回是否有变化。 */
@@ -987,7 +1459,37 @@
       if (!this.pack.nodes.has(draft.currentNode)) return `剧情无法继续：节点 "${draft.currentNode}" 不存在。`;
       if (!Number.isFinite(draft.steps) || draft.steps < 0) return '剧情无法继续：步数状态异常。';
       if (draft.day != null && (!Number.isFinite(draft.day) || draft.day <= 0)) return '剧情无法继续：天数状态异常。';
+      const world = ensureWorld(draft);
+      if (!isRecord(world.characters)) return '剧情无法继续：世界状态（角色生死）异常。';
+      for (const [id, rec] of Object.entries(world.characters)) {
+        if (!isRecord(rec) || typeof rec.alive !== 'boolean') return `剧情无法继续：角色 "${id}" 的生死记录异常。`;
+      }
+      if (!Array.isArray(world.events)) return '剧情无法继续：事件履历异常。';
       return null;
+    }
+
+    /**
+     * 地图 / 面板这类“非剧情”行动也走同一条提交路径：
+     * 在草稿上跑完，校验通过才写回；中途任何失败都由调用方抛错，状态一动不动。
+     */
+    mutate(fn, opts) {
+      const o = opts || {};
+      const draft = this._draft();
+      const prevDay = draft.day;
+      const prevHour = draft.hour;
+      let extra = null;
+      if (typeof fn === 'function') {
+        extra = fn(draft) || null;
+        if (extra && extra.error) return { ok: false, error: extra.error, code: extra.code || 'blocked' };
+      }
+      const invalid = this._validate(draft);
+      if (invalid) return { ok: false, error: invalid, code: 'invalid' };
+      this._commit(draft);
+      if (draft.day !== prevDay || draft.hour !== prevHour) {
+        this.emit('timeChanged', { day: draft.day, hour: draft.hour, crossed: 0 });
+      }
+      this.emit('stateChanged');
+      return Object.assign({ ok: true }, extra || {});
     }
 
     /**
@@ -1010,17 +1512,19 @@
         if (applied) {
           if (applied.notices) notices.push(...applied.notices);
           if (applied.logs) logs.push(...applied.logs);
-          if (applied.error) return { ok: false, error: applied.error };
+          if (applied.error) return { ok: false, error: applied.error, code: applied.code || 'blocked' };
         }
       }
 
       const resolved = resolveRoute(this.pack, draft, nodeId, opts.mode || 'main');
-      if (!resolved.ok) return { ok: false, error: resolved.error };
+      if (!resolved.ok) {
+        return { ok: false, error: resolved.error, code: resolved.code || 'blocked', dead: resolved.dead || [], blockedNode: resolved.blockedNode || null };
+      }
       notices.push(...resolved.notices);
       logs.push(...resolved.logs);
 
       const invalid = this._validate(draft);
-      if (invalid) return { ok: false, error: invalid };
+      if (invalid) return { ok: false, error: invalid, code: 'invalid' };
 
       this._commit(draft);
       if (opts.logEntry) this.addLog(opts.logEntry.kind, opts.logEntry.text);
@@ -1028,7 +1532,8 @@
       for (const l of logs) this.addLog(l.kind, l.text);
       if (draft.steps !== prevSteps || notices.length || logs.length || resolved.changed) this.emit('stateChanged');
       if (resolved.presentChanged || draft.location !== prevLocation) this.emit('presentChanged');
-      return { ok: true, node: resolved.node, prevLocation, notices, logs };
+      if (resolved.redirectedFrom) this.emit('redirected', { from: resolved.redirectedFrom, to: resolved.node.id });
+      return { ok: true, node: resolved.node, prevLocation, notices, logs, redirectedFrom: resolved.redirectedFrom || null };
     }
 
     /** 提交成功后收尾：定游标、发到达事件。 */
@@ -1089,35 +1594,56 @@
     /**
      * 回答挑战题：只判定结果并登记待提交事务，绝不施加任何状态变更。
      * deferGoto 为 true 时由界面先展示结果文字，点“继续”再 commitChallenge(token)。
-     * persist 为 true 时把“已答未结算”写进状态，存档后可继续结算（不能重答）。
+     * persist 为 true 时把“已答未结算 + 待展示结果”写进状态，存档后可继续结算（不能重答）。
      * 不传 deferGoto 时保持旧调用语义：在同一方法内原子提交（发奖 + 跳转）。
      */
     answerChallenge(index, options) {
-      const ch = this.activeNode && this.activeNode.challenge;
+      const active = this.activeNode;
+      const ch = active && active.challenge;
       if (!ch || (!this.visiting && this.ended)) return null;
       if (index < 0 || index >= ch.options.length) return null;
+      // 已答未结算：不允许重答（读档回来也一样）。
+      if (this.state.pendingChallenge && this.state.pendingChallenge.nodeId === active.id) return null;
       const correct = index === Number(ch.answer);
       const outcome = correct ? ch.success : ch.failure;
       if (!outcome || !outcome.goto || !this.pack.nodes.has(outcome.goto)) return null;
+      // 结算前先过准入：落点若有死人、或前提不成立，这题不许答，奖励也不会发。
+      const target = this.pack.nodes.get(outcome.goto);
+      const gate = checkAdmission(this.pack, this.state, { node: target });
+      if (!gate.ok) {
+        this.emit('blocked', gate.reason);
+        return null;
+      }
       const verdict = correct ? '（答对）' : '（答错）';
       const token = `challenge-${++this._challengeTokenSeq}`;
+      const text = outcome.text ? this.render(outcome.text) : '';
       this._pendingChallenge = {
         token,
-        nodeId: this.activeNode.id,
+        nodeId: active.id,
         visiting: this.visiting,
         correct,
         outcome,
         skill: ch.skill,
+        text,
         logText: `${ch.title || '挑战'}${verdict}：${ch.options[index]}`,
       };
-      const result = { correct, outcome, token };
+      const result = { correct, outcome, token, text };
       if (options && options.persist) {
-        // 只登记“这一题已经答过了”，不含任何奖励；结算仍由 commitChallenge 一次性完成。
+        // 只登记“这一题已经答过了 + 要展示什么”，不含任何奖励；
+        // 结算仍由 commitChallenge 一次性完成，读档只恢复结果页，不重跑发奖。
         this.state.pendingChallenge = {
-          nodeId: this.activeNode.id,
+          nodeId: active.id,
           index,
           correct,
           visiting: !!this.visiting,
+          answeredAt: Date.now(),
+        };
+        this.state.pendingResult = {
+          nodeId: active.id,
+          index,
+          correct,
+          text,
+          goto: outcome.goto,
           answeredAt: Date.now(),
         };
       }
@@ -1145,6 +1671,7 @@
         onDraft: (draft) => {
           draft.steps++;
           delete draft.pendingChallenge; // 结算完成即清掉“已答未结算”标记
+          delete draft.pendingResult; // 结果页也不必再展示：奖励已随这次提交发过一次
           const merged = { notices: [], logs: [], changed: false };
           const collect = (r) => {
             merged.notices.push(...r.notices);
@@ -1216,10 +1743,23 @@
      * 进入拜访态（规格 §2.4）：显示 talkNode 对话卡、执行 onEnter，
      * 但保存主线 currentNode，不写 visited、不改 location/day/time、不处理 present。
      */
-    visit(talkNodeId) {
+    visit(talkNodeId, charId) {
       const node = this.pack.nodes.get(talkNodeId);
       if (!node) {
         this.emit('blocked', `找不到聊天节点 "${talkNodeId}"。`);
+        return false;
+      }
+      // 死人不能再被拉进对话：入口先过同一道准入。
+      if (charId) {
+        const gate = checkAdmission(this.pack, this.state, { char: charId });
+        if (!gate.ok) {
+          this.emit('blocked', gate.reason);
+          return false;
+        }
+      }
+      const gate = checkAdmission(this.pack, this.state, { node });
+      if (!gate.ok) {
+        this.emit('blocked', gate.reason);
         return false;
       }
       // 嵌套保护：已在拜访态则先退出，避免覆盖 mainNodeId
@@ -1227,13 +1767,32 @@
       this.mainNodeId = this.state.currentNode;
       this.visiting = true;
       this.emit('visitStarted');
-      this.visitEnter(talkNodeId);
+      // 首次交谈才建立关系：关系记录、见面事实、见面事件与开场节点同一次提交。
+      const who = charId || (node.speaker !== 'player' ? node.speaker : '');
+      this.visitEnter(talkNodeId, who);
       return true;
     }
 
     /** 拜访态内的节点推进（分支路由照常，落点不写主线状态）。 */
-    visitEnter(nodeId) {
-      const res = this.transact(nodeId, { mode: 'visit' });
+    visitEnter(nodeId, charId) {
+      const who = canonicalChar(this.pack, charId || '');
+      const res = this.transact(nodeId, {
+        mode: 'visit',
+        onDraft: who
+          ? (draft) => {
+              // 没有关系记录 = 还没真正打过交道；第一次聊天才落这条记录。
+              if (!draft.relations[who]) draft.relations[who] = { familiarity: 0, friendliness: 0 };
+              setWorldFact(draft, `met_${who}`, true);
+              recordWorldEvent(this.pack, draft, {
+                id: `ev_met_${who}`,
+                kind: 'meet',
+                chars: [who],
+                text: `第一次与${charName(this.pack, draft, who)}交谈。`,
+              });
+              return null;
+            }
+          : null,
+      });
       if (!res.ok) {
         this.emit('blocked', res.error);
         this.endVisit();
@@ -1278,6 +1837,10 @@
         const outcome = correct ? node.challenge.success : node.challenge.failure;
         if (outcome && outcome.goto && this.pack.nodes.has(outcome.goto)) {
           const chosen = Number.isInteger(pending.index) ? node.challenge.options[pending.index] : null;
+          const saved = this.state.pendingResult;
+          const restoredText = saved && saved.nodeId === node.id && typeof saved.text === 'string'
+            ? saved.text
+            : (outcome.text ? this.render(outcome.text) : '');
           this._pendingChallenge = {
             token: `challenge-${++this._challengeTokenSeq}`,
             nodeId: node.id,
@@ -1285,22 +1848,44 @@
             correct,
             outcome,
             skill: node.challenge.skill,
+            text: restoredText,
             logText: `${node.challenge.title || '挑战'}${correct ? '（答对）' : '（答错）'}${chosen ? `：${chosen}` : ''}`,
             restored: true,
           };
           this.emit('challengeRestored', this._pendingChallenge);
+        } else {
+          // 档里记着“已答”，但内容已经把这一题改废了：清掉标记，避免永远卡在结果页。
+          delete this.state.pendingChallenge;
+          delete this.state.pendingResult;
         }
       }
       this.emit('nodeEntered', node);
       return true;
     }
 
+    /** 待展示的挑战结果（读档只恢复这一段文字，不重跑奖励）。 */
+    get pendingResult() {
+      const r = this.state.pendingResult;
+      return r && typeof r === 'object' ? r : null;
+    }
+
     isVisible(choice) {
       return evalCondition(this.pack, this.state, choice.showIf);
     }
 
+    /** 选项是否可用：内容条件 + 统一准入（死人在场 / 前提未成立都算不可用）。 */
     isEnabled(choice) {
-      return evalCondition(this.pack, this.state, choice.enabledIf);
+      if (!choice) return false;
+      if (!evalCondition(this.pack, this.state, choice.enabledIf)) return false;
+      return checkAdmission(this.pack, this.state, { choice, node: this.activeNode }).ok;
+    }
+
+    /** 不可用的原因：界面只负责显示，判断归引擎。 */
+    lockReason(choice) {
+      if (!choice) return '';
+      if (!evalCondition(this.pack, this.state, choice.enabledIf)) return choice.disabledHint || '';
+      const gate = checkAdmission(this.pack, this.state, { choice, node: this.activeNode });
+      return gate.ok ? '' : gate.reason;
     }
 
     /**
@@ -1310,6 +1895,8 @@
     availableGifts(entry) {
       if (!entry || !entry.char) return [];
       const state = this.state;
+      // 死人不收礼：入口处就断掉。
+      if (!characterIsAlive(state, canonicalChar(this.pack, entry.char))) return [];
       return giftsFor(this.pack, entry).filter((gift) => {
         if (!gift || !gift.item) return false;
         if ((state.items[gift.item] || 0) <= 0) return false;
@@ -1325,6 +1912,9 @@
      */
     giveGift(entry, itemId) {
       if (!entry || !entry.char) return { ok: false, reason: '没有可送礼的对象' };
+      if (!characterIsAlive(this.state, canonicalChar(this.pack, entry.char))) {
+        return { ok: false, reason: `${charName(this.pack, this.state, entry.char)}已经不在人世。` };
+      }
       const gift = this.availableGifts(entry).find((g) => g.item === itemId);
       if (!gift) return { ok: false, reason: '这件礼物当前不可送（数量不足、条件未满足或已送过）' };
       const effects = [
@@ -1339,6 +1929,7 @@
       // flag 命名沿用 gift_<char>_<item>，保证旧档行为不断裂。
       if (gift.once) effects.push({ op: 'setFlag', name: `gift_${entry.char}_${itemId}` });
       const result = this.apply(effects);
+      if (result.error) return { ok: false, reason: result.error, code: result.code };
       return { ok: true, gift, item: itemId, char: entry.char, effects, result };
     }
 
@@ -1348,12 +1939,24 @@
       this.emit('logged', entry);
     }
 
+    /**
+     * 一次性提交一组效果：结果、日志、奖励在同一次状态更新里落定。
+     * 任何一步失败都不写状态（送礼、面板行动都走这里）。
+     */
     apply(effects) {
-      const result = applyEffects(this.pack, this.state, effects);
-      for (const n of result.notices) this.emit('notice', n);
-      for (const l of result.logs) this.addLog(l.kind, l.text);
-      if (result.changed) this.emit('stateChanged');
-      return result;
+      const notices = [];
+      const logs = [];
+      const res = this.mutate((draft) => {
+        const r = applyEffects(this.pack, draft, effects || []);
+        notices.push(...r.notices);
+        logs.push(...r.logs);
+        for (const l of r.logs) draft.log.push(l);
+        return { changed: r.changed };
+      });
+      if (!res.ok) return { changed: false, notices: [], logs: [], error: res.error, code: res.code };
+      for (const n of notices) this.emit('notice', n);
+      for (const l of logs) this.emit('logged', l);
+      return { changed: res.changed !== false, notices, logs };
     }
 
     /** 处理节点的 present 声明（规格 §2.2）。visit 拜访态不调用本方法。 */
@@ -1375,6 +1978,52 @@
     /** 待提交的挑战事务（读档恢复的也算）；界面据此渲染“继续结算”。 */
     get pendingChallenge() {
       return this._pendingChallenge;
+    }
+
+    /**
+     * 界面唯一入口：界面只描述“我要做什么”，准入、结算、提交都在这里统一做。
+     * 返回 { ok, error }；失败时状态一定没有变化。
+     */
+    request(action) {
+      const a = action || {};
+      const fail = (error, code) => ({ ok: false, error: error || '这个行动现在做不了。', code: code || 'blocked' });
+      switch (a.type) {
+        case 'choose': {
+          const active = this.activeNode;
+          const choice = active && (active.choices || []).find((c) => c.id === a.id);
+          if (!choice) return fail('没有这个选项。', 'missing');
+          if (!this.isVisible(choice)) return fail('这个选项现在不出现。', 'hidden');
+          if (!this.isEnabled(choice)) return fail(this.lockReason(choice), 'locked');
+          if (!this.choose(choice)) return fail('这一步走不通。', 'blocked');
+          return { ok: true };
+        }
+        case 'continue':
+          if (!this.continue()) return fail('这里没有可继续的内容。', 'blocked');
+          return { ok: true };
+        case 'challenge': {
+          const res = this.answerChallenge(a.index, { deferGoto: !!a.defer, persist: !!a.persist });
+          if (!res) return fail('这道题现在不能作答。', 'blocked');
+          return { ok: true, result: res };
+        }
+        case 'settle':
+          if (!this.commitChallenge(a.token)) return fail('结算失败，状态未变。', 'blocked');
+          return { ok: true };
+        case 'goto':
+          if (!this.goTo(a.node)) return fail('这个去处现在进不去。', 'blocked');
+          return { ok: true };
+        case 'talk':
+          if (!this.visit(a.node, a.char)) return fail('这段对话现在进不去。', 'blocked');
+          return { ok: true };
+        case 'gift': {
+          const r = this.giveGift(a.entry, a.item);
+          return r.ok ? { ok: true, result: r } : fail(r.reason, r.code);
+        }
+        case 'endVisit':
+          this.endVisit();
+          return { ok: true };
+        default:
+          return fail(`未知行动：${a.type || '（空）'}`, 'unknown');
+      }
     }
   }
 
@@ -1451,8 +2100,12 @@
     // NPC / 身份系统字段（V2.1）：只校验存在的，缺失由 ensureNpcState 补齐。
     if (state.tags != null && !isRecord(state.tags)) return '存档行为标签（tags）损坏，无法读取';
     if (state.career != null && typeof state.career !== 'string') return '存档职业（career）损坏，无法读取';
-    for (const key of ['careerTrail', 'legacies', 'legacyRetired']) {
-      if (state[key] != null && !Array.isArray(state[key])) return `存档 NPC 字段「${key}」损坏，无法读取`;
+    if (state.careerTrail != null && !Array.isArray(state.careerTrail)) return '存档 NPC 字段「careerTrail」损坏，无法读取';
+    if (state.cards != null) {
+      if (!isRecord(state.cards)) return '存档技能卡（cards）损坏，无法读取';
+      for (const [id, rec] of Object.entries(state.cards)) {
+        if (!isRecord(rec) || !isFiniteNumber(rec.day)) return `存档技能卡「${id}」损坏，无法读取`;
+      }
     }
     if (state.transition != null && (!isRecord(state.transition) || typeof state.transition.untilDay !== 'number')) {
       return '存档转职过渡期（transition）损坏，无法读取';
@@ -1470,6 +2123,48 @@
             return '存档 NPC 记忆条目损坏，无法读取';
           }
         }
+      }
+    }
+
+    /* ---- 统一世界状态（V1）：生死、履历、事实、进度 ---- */
+    if (state.world != null) {
+      const w = state.world;
+      if (!isRecord(w)) return '存档世界状态（world）损坏，无法读取';
+      if (!isRecord(w.characters)) return '存档角色生死表（world.characters）损坏，无法读取';
+      for (const [id, rec] of Object.entries(w.characters)) {
+        if (!isRecord(rec) || typeof rec.alive !== 'boolean') return `存档角色「${id}」的生死记录损坏，无法读取`;
+        if (rec.alive === false && rec.diedDay != null && !isFiniteNumber(rec.diedDay)) {
+          return `存档角色「${id}」的死亡日期损坏，无法读取`;
+        }
+      }
+      if (!Array.isArray(w.events)) return '存档事件履历（world.events）损坏，无法读取';
+      for (const e of w.events) {
+        if (!isRecord(e) || typeof e.id !== 'string' || !isFiniteNumber(e.day)) return '存档事件履历条目损坏，无法读取';
+        if (e.chars != null && (!Array.isArray(e.chars) || e.chars.some((c) => typeof c !== 'string'))) {
+          return '存档事件履历的人物引用损坏，无法读取';
+        }
+      }
+      if (w.facts != null && !isRecord(w.facts)) return '存档世界事实（world.facts）损坏，无法读取';
+      if (w.progress != null) {
+        const p = w.progress;
+        if (!isRecord(p) || typeof p.stage !== 'string' || !isFiniteNumber(p.stageIndex)) {
+          return '存档剧情进度（world.progress）损坏，无法读取';
+        }
+        if (p.reached != null && !isRecord(p.reached)) return '存档剧情进度（world.progress.reached）损坏，无法读取';
+      }
+    }
+
+    // 未结算 / 待展示的挑战：只是标记，结构与节点对得上就行。
+    if (state.pendingChallenge != null) {
+      const p = state.pendingChallenge;
+      if (!isRecord(p) || typeof p.nodeId !== 'string' || !Number.isInteger(p.index) || typeof p.correct !== 'boolean') {
+        return '存档待结算挑战（pendingChallenge）损坏，无法读取';
+      }
+    }
+    if (state.pendingResult != null) {
+      const r = state.pendingResult;
+      if (!isRecord(r) || typeof r.nodeId !== 'string' || typeof r.text !== 'string' || typeof r.goto !== 'string') {
+        return '存档待展示结果（pendingResult）损坏，无法读取';
       }
     }
     return null;
@@ -1564,6 +2259,23 @@
     // NPC / 身份系统字段：老档缺这些字段是正常情况（新增可选字段），
     // 结构已全部校验通过后就地补齐空结构，行为与补齐前完全一致。
     ensureNpcState(state);
+    // 世界状态同理：老档没有 world 就从零补，已有的一根手指都不动。
+    ensureWorld(state);
+    if (state.pendingChallenge === undefined) state.pendingChallenge = null;
+    if (state.pendingResult === undefined) state.pendingResult = null;
+
+    // 迁移规则里声明的人物事实：把旧档的 flag 补成统一的生死记录，
+    // 这样“匿名/实名”两条旧线索落到同一个角色 id 上。
+    if (migration && isRecord(migration.characterFacts)) {
+      for (const [charId, rule] of Object.entries(migration.characterFacts)) {
+        if (!isRecord(rule)) continue;
+        if (rule.deadIfFlag && state.flags[rule.deadIfFlag]) {
+          markCharacterDead(pack, state, charId, { cause: rule.cause || 'legacy', text: rule.text, event: rule.event });
+        } else if (rule.aliveIfFlag && state.flags[rule.aliveIfFlag]) {
+          markCharacterAlive(pack, state, charId, { cause: rule.cause || 'legacy' });
+        }
+      }
+    }
 
     // 迁移完才检查落点：改名映射之后仍然找不到，说明这份档真的读不了。
     if (!pack.nodes.has(state.currentNode)) {
@@ -1600,10 +2312,30 @@
   SG.validateSave = validateSave;
   SG.StoryEngine = StoryEngine;
   SG.MAX_BRANCH_HOPS = MAX_BRANCH_HOPS;
+  // 统一世界状态（V1）：生死、事实、履历、进度、准入
+  SG.emptyWorld = emptyWorld;
+  SG.ensureWorld = ensureWorld;
+  SG.canonicalChar = canonicalChar;
+  SG.characterIsAlive = characterIsAlive;
+  SG.characterRecord = characterRecord;
+  SG.markCharacterDead = markCharacterDead;
+  SG.markCharacterAlive = markCharacterAlive;
+  SG.recordWorldEvent = recordWorldEvent;
+  SG.hasWorldEvent = hasWorldEvent;
+  SG.setWorldFact = setWorldFact;
+  SG.reachStage = reachStage;
+  SG.stageReached = stageReached;
+  SG.stageOrder = stageOrder;
+  SG.castOfNode = castOfNode;
+  SG.deadCastOf = deadCastOf;
+  SG.checkAdmission = checkAdmission;
+  SG.writeDayForward = writeDayForward;
   // NPC / 身份系统（V2.1）
   SG.ensureNpcState = ensureNpcState;
   SG.emptyNpcState = emptyNpcState;
-  SG.attachLegacy = attachLegacy;
-  SG.NPC_LEGACY_LIMIT = NPC_LEGACY_LIMIT;
+  SG.cardName = cardName;
+  SG.cardUsability = cardUsability;
+  SG.permissionsOf = permissionsOf;
+  SG.permissionName = permissionName;
   SG.DISGUISE_TAINT_LIMIT = DISGUISE_TAINT_LIMIT;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

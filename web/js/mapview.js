@@ -176,7 +176,7 @@
       });
       card.querySelectorAll('[data-travel]').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          var r = wm.travel(cur.selNode, { forced: btn.getAttribute('data-travel') === '1' });
+          var r = wm.perform('travel', { to: cur.selNode, forced: btn.getAttribute('data-travel') === '1' });
           if (r && !r.ok) notify(r.reason || '走不了'); else { cur.selNode = wm.mapState().node; refresh(); }
         });
       });
@@ -190,17 +190,19 @@
     function doAction(id, caravan) {
       var r = null;
       switch (id) {
-        case 'rest': r = wm.rest(); break;
-        case 'heal': r = wm.heal(); break;
-        case 'recruit': r = wm.recruit(); break;
-        case 'scout': r = wm.scout(); break;
-        case 'dig': r = wm.dig(cur.selNode); break;
-        case 'attack': r = wm.attack(cur.selNode); break;
-        case 'suppress': r = wm.suppress(cur.selNode); break;
-        case 'pacify': r = wm.pacify(cur.selNode); break;
-        case 'manor_support': r = wm.manorSupport(cur.selNode); break;
-        case 'escort': r = wm.escort(caravan); break;
-        case 'raid': r = wm.raid(caravan); break;
+        case 'rest':
+        case 'heal':
+        case 'recruit':
+        case 'scout':
+        case 'dig':
+        case 'attack':
+        case 'suppress':
+        case 'pacify':
+        case 'manor_support':
+          r = wm.perform(id, cur.selNode); break;
+        case 'escort':
+        case 'raid':
+          r = wm.perform(id, caravan); break;
         case 'market': showMarket(); return;
         default: return;
       }
@@ -236,7 +238,7 @@
           var buy = btn.getAttribute('data-mb') === '1';
           var qty = buy ? Math.min(e.stock, Math.max(1, Math.floor(num(wm, 'gold', 0) / Math.max(1, wm.priceBuy(e))))) : wm.stockOf(e.item);
           if (buy && qty > 20) qty = 20;
-          var r = wm.trade(cur.selNode, e.item, Math.max(1, qty), buy);
+          var r = wm.perform('trade', { node: cur.selNode, item: e.item, qty: Math.max(1, qty), buy: buy });
           if (r && r.ok) { notify(r.text); showMarket(); renderStatus(); } else notify(r && r.reason ? r.reason : '交易不成');
         });
       });

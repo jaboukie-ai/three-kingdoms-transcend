@@ -5,6 +5,9 @@
     "location": "tavern",
     "day": 3,
     "time": "清晨",
+    "stage": "day3",
+    "requires": { "alive": "liubei" },
+    "fallback": "dead3_wine",
     "text": "第三日，张飞庄前的酒肆。\n\n张飞要了一桌酒肉。",
     "next": "day3_with_liubei"
   },
@@ -144,11 +147,15 @@
     "id": "ty_enter",
     "location": "taoyuan",
     "time": "午后",
-    "text": "桃园里落了一地花瓣。庄客们摆下乌牛白马祭礼，青烟笔直地往上走。\n\n谁站在哪里，由这三天的所作所为决定。",
+    "stage": "taoyuan",
+    "text": "桃园里落了一地花瓣。庄客们摆下乌牛白马祭礼，青烟笔直地往上走。",
     "branches": [
       {
         "if": {
           "all": [
+            {
+              "alive": "liubei"
+            },
             {
               "flag": "saved_liubei"
             },
@@ -397,7 +404,7 @@
       },
       {
         "if": {
-          "flag": "nameless_wanderer"
+          "dead": "liubei"
         },
         "goto": "ty_dead_solo"
       }
@@ -407,6 +414,8 @@
   {
     "id": "ty_four_invite",
     "location": "taoyuan",
+    "requires": { "alive": "liubei" },
+    "fallback": "ty_dead_solo",
     "text": "张飞拍着案角：「今日桃园，也算你一个！」\n\n刘备先走过来，把你从席边扶起。\n\n「认你做儿女，是怕没人给你撑腰。」他顿了顿，「今日桃园，备要的是能一起走到黑的人。」\n\n关张已立在案前。祭礼备好，青烟直上。",
     "choices": [
       {
@@ -630,6 +639,9 @@
   {
     "id": "ty_alive_three",
     "location": "taoyuan",
+    "requires": { "alive": "liubei" },
+    "cast": ["liubei"],
+    "fallback": "ty_dead_solo",
     "onEnter": [
       {
         "op": "setVar",
@@ -834,6 +846,8 @@
   {
     "id": "ty_dead_solo",
     "location": "taoyuan",
+    "requires": { "dead": "liubei" },
+    "fallback": "ty_alive_three",
     "onEnter": [
       {
         "op": "setFlag",

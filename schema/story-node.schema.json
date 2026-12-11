@@ -88,6 +88,36 @@
       ],
       "pattern": "^[a-z][a-z0-9_]*$",
       "description": "街景招牌布局 id（web/js/entrances.js 的 LAYOUTS）。填了就把本节点的 choices 叠成街景建筑上的可点招牌，不渲染选项列表；没有对应布局时自动退回普通列表。choice 的 id 需与布局里的键一致"
+    },
+    "requires": {
+      "oneOf": [
+        { "$ref": "condition.schema.json" },
+        { "type": "null" }
+      ],
+      "description": "准入条件：不成立就进不来（播放前统一检查，失败不改状态）"
+    },
+    "cast": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+      "description": "本节点在场角色（除 speaker / present 之外）。其中任何一人已死，本节点即被拦下"
+    },
+    "fallback": {
+      "type": ["string", "null"],
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "兜底出口：被准入拦下（死人/前提不成立/地点不对）时改走这里，避免卡死"
+    },
+    "stage": {
+      "type": ["string", "null"],
+      "description": "进入本节点时推进到的剧情阶段 id（manifest.stages 里的一员，只前进不后退）"
+    },
+    "entry": {
+      "type": "boolean",
+      "description": "是否是可主动进入的入口（配合 at 判地点）；普通演出节点不填"
+    },
+    "at": {
+      "type": ["string", "null"],
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "entry 节点要求玩家所在地点；与当前地点不符则拦下"
     }
   },
   "allOf": [
@@ -219,6 +249,19 @@
           ]
         },
         "disabledHint": { "type": ["string", "null"] },
+        "requires": {
+          "oneOf": [
+            { "$ref": "condition.schema.json" },
+            { "type": "null" }
+          ],
+          "description": "选项准入条件：不成立则该选项不可选（界面只显示原因）"
+        },
+        "cast": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "description": "这一步会出场的角色；有死者则整条选项不可选"
+        },
+        "lockedHint": { "type": ["string", "null"], "description": "准入不成立时给玩家看的原因" },
         "effects": {
           "type": ["array", "null"],
           "items": { "$ref": "effect.schema.json" }

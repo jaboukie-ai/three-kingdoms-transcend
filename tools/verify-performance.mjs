@@ -63,8 +63,14 @@ const STATE = `JSON.stringify((() => {
     : document.getElementById('narration-text');
   const body = panel && panel.querySelector('.panel__body');
   const text = (textEl && textEl.textContent || '').trim();
-  const allButtons = panel ? panel.querySelectorAll('.story-actions button').length : 0;
-  const buttons = panel ? panel.querySelectorAll('.story-actions button:not([disabled])').length : 0;
+  // 选项容器随版式演进过：story-actions / choice-actions 都算卡内按钮
+  // 选项容器随版式演进过：卡内 story-actions 与页面级 choice-actions 都算
+  const allButtons =
+    (panel ? panel.querySelectorAll('.story-actions button').length : 0) +
+    document.querySelectorAll('#choice-actions .choice, .choice-actions .choice').length;
+  const buttons =
+    (panel ? panel.querySelectorAll('.story-actions button:not([disabled])').length : 0) +
+    document.querySelectorAll('#choice-actions .choice:not([disabled]), .choice-actions .choice:not([disabled])').length;
   // 街景招牌也是入口：只在画面上，不在卡片的 .story-actions 里
   const signs = document.querySelectorAll('.entrance-sign').length;
   const signsEnabled = document.querySelectorAll('.entrance-sign:not([disabled]):not(.is-locked)').length;
@@ -149,13 +155,13 @@ await cdp.screenshot(path.join(shots, '04-first-choice.png'));
 console.log('\n[3] confront_tag：道具触发指令');
 await open('?shot=confront_tag&instant=1');
 const s3 = await state();
-check('正文保留信息（尸体旁掉落木质名牌）', s3.text.includes('木质名牌'), s3.text.slice(0, 80));
+check('正文保留信息（尸体旁的木牌写着刘备玄德）', s3.text.includes('木牌') && s3.text.includes('刘备'), s3.text.slice(0, 80));
 check('没有裸露的“道具触发”字样', !/道具触发/.test(s3.text), s3.text.slice(0, 80));
 
 console.log('\n[4] county_city_hub：城内指路');
 await open('?shot=county_city_hub&instant=1');
 const s4 = await state();
-check('9 块招牌取代选项列表（赌场因钱不够被锁）', s4.signs === 9 && s4.signsEnabled === 8 && s4.allButtons === 0, `招牌${s4.signs} 可点${s4.signsEnabled} 卡内按钮${s4.allButtons}`);
+check('11 块招牌取代选项列表（赌场与机缘等按条件上锁）', s4.signs === 11 && s4.signsEnabled >= 8 && s4.allButtons === 0, `招牌${s4.signs} 可点${s4.signsEnabled} 卡内按钮${s4.allButtons}`);
 check('没有裸露的制作标记', !s4.markers);
 
 // ---------- 5. 连续推进：全程不出现空白卡片 ----------

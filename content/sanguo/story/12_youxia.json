@@ -46,6 +46,7 @@
       { "op": "addRelation", "char": "guanyu", "familiarity": 8, "friendliness": 20 },
       { "op": "addVar", "name": "prestige", "amount": 12 },
       { "op": "setCareer", "career": "youxia" },
+      { "op": "addSkillCard", "id": "zhangyi" },
       { "op": "startTransition", "to": "youxia", "days": 3 },
       { "op": "journal", "text": "仗义出手，得关羽赏识，入了江湖。三日过渡期内名声未稳。" }
     ],
@@ -55,7 +56,7 @@
   {
     "id": "youxia_transition_period",
     "location": "zhuo_road",
-    "text": "【转职过渡期·第 1 日】\n\n仗义容易，活下去难。\n\n各路江湖人找上门，你不知该信谁、该防谁。\n\n（过渡期：身份败露改为罚金驱逐、通缉升级；野外遭遇战不变。）",
+    "text": "仗义容易，活下去难。各路江湖人找上门，你不知该信谁、该防谁。",
     "choices": [
       { "id": "endure", "text": "熬过这三日", "hint": "推进 3 日，结束过渡期", "goto": "youxia_transition_end" }
     ]
@@ -68,7 +69,29 @@
       { "op": "endTransition" },
       { "op": "journal", "text": "三日过渡期结束，游侠身份稳固。" }
     ],
-    "text": "第三日，你已能分清哪条路能走、哪条路是坑。\n\n过渡期结束，江湖上有了你这一号。",
+    "text": "第三日，哪条路能走、哪条路是坑，你已能分清。江湖上有了你这一号。",
+    "next": "youxia_deed"
+  },
+  {
+    "id": "youxia_deed",
+    "location": "street_market",
+    "text": "【街市·平事】\n\n街口围了一圈人：屠户短了伙计的工钱，还扬言要打断他的腿。\n\n伙计蹲在地上，手抱着头。",
+    "choices": [
+      {
+        "id": "deed_use",
+        "text": "过去把事平了",
+        "hint": "用【仗义】卡：不问价钱，先平不平事",
+        "showIf": { "card": "zhangyi", "usable": true },
+        "effects": [{ "op": "useCard", "id": "zhangyi" }],
+        "goto": "youxia_deed_done"
+      },
+      { "id": "deed_walk", "text": "绕开走，不惹麻烦", "hint": "江湖也有绕不过去的时候", "goto": "youxia_deed_done" }
+    ]
+  },
+  {
+    "id": "youxia_deed_done",
+    "location": "street_market",
+    "text": "屠户骂了几句，到底把工钱数了。\n\n围观的人散开时，有人冲你抱了抱拳。",
     "next": "youxia_career_life"
   },
   {
@@ -79,7 +102,7 @@
       {
         "id": "defect",
         "text": "应邀入庄，做个世家护卫",
-        "hint": "游侠 → 世家（二次转职），挂载【江湖情报】遗产",
+        "hint": "游侠 → 世家（二次转职），学会【收租】卡",
         "showIf": { "not": { "tag": "wei_li" } },
         "goto": "youxia_second_offer"
       },
@@ -114,7 +137,7 @@
       {
         "id": "accept",
         "text": "入庄做护卫",
-        "hint": "二次转职 → 旧职业游侠留下【江湖情报】遗产",
+        "hint": "二次转职 → 学会【收租】卡，【仗义】留在身上",
         "goto": "youxia_second_accept"
       },
       {
@@ -129,23 +152,23 @@
     "id": "youxia_second_accept",
     "location": "tavern",
     "onEnter": [
-      { "op": "addLegacy", "id": "jianghu_qingbao", "from": "youxia", "to": "shijia", "weight": 4 },
+      { "op": "addSkillCard", "id": "shouzu" },
       { "op": "setCareer", "career": "shijia" },
       { "op": "startTransition", "from": "youxia", "to": "shijia", "days": 4 },
       { "op": "addMemory", "char": "zhangfei", "type": "shangshi" },
       { "op": "addRelation", "char": "zhangfei", "familiarity": 5, "friendliness": 15 },
       { "op": "addVar", "name": "prestige", "amount": 10 },
-      { "op": "journal", "text": "入庄做护卫。旧日江湖路数化作遗产【江湖情报】，解锁江湖情报渠道。" }
+      { "op": "journal", "text": "入庄做护卫，学会【收租】。【仗义】还在，只是游侠的权限没了。" }
     ],
-    "text": "你收起刀，穿上了庄里的护卫号衣。\n\n江湖那些门道没丢——哪家寨子和哪家有仇，哪条路上有剪径的，你门儿清。",
-    "next": "youxia_legacy_shown"
+    "text": "你收起刀，穿上了庄里的护卫号衣。\n\n江湖的自在收了，学过的本事没收。",
+    "next": "youxia_cards_shown"
   },
   {
-    "id": "youxia_legacy_shown",
+    "id": "youxia_cards_shown",
     "location": "tavern",
-    "text": "【职业遗产·已生效】\n\n旧职业「游侠」留下一道被动遗产——【江湖情报】：护卫训练加成，并解锁江湖情报渠道。\n\n（遗产最多同时保留 2 条；新遗产必留，最弱的旧遗产退役。）",
+    "text": "学过的仗义还在，只是没了游侠的名分，施展不开；收租则跟着这身护卫号衣使得。",
     "branches": [
-      { "if": { "legacy": "jianghu_qingbao" }, "goto": "ending_youxia_defected" }
+      { "if": { "card": "zhangyi" }, "goto": "ending_youxia_defected" }
     ],
     "next": "ending_youxia_defected"
   },
@@ -157,7 +180,7 @@
       { "op": "setFlag", "name": "youxia_defect_declined" },
       { "op": "journal", "text": "婉拒了入庄的邀请。门没关死。" }
     ],
-    "text": "你抱拳道：「容我再想想。」\n\n来人点头：「想好了，张飞庄寻我。」\n\n（婉拒软着陆：入口不永久关闭；下次门槛抬高、奖励减半。）",
+    "text": "你抱拳道：「容我再想想。」\n\n来人点头：「想好了，张飞庄寻我。」",
     "next": "ending_youxia_career"
   },
   {
@@ -170,7 +193,7 @@
       { "op": "setFlag", "name": "youxia_guanyu_hostile" },
       { "op": "journal", "text": "告密背信，关羽与你割席，江湖名声受损。" }
     ],
-    "text": "你转身凑到兵痞耳边。老妇的哭声戛然而止。\n\n关羽看你的眼神彻底冷了：「俺认错了人。」他翻身上马，再不回头。\n\n（敌对关系已记录；清算待势力系统接入。）",
+    "text": "你转身凑到兵痞耳边。老妇的哭声戛然而止。\n\n关羽看你的眼神彻底冷了：「俺认错了人。」他翻身上马，再不回头。",
     "next": "ending_youxia_hostile"
   },
   {
@@ -189,7 +212,7 @@
     "ending": {
       "title": "支线·官道·入庄",
       "rank": "世家护卫",
-      "text": "你从游侠成了世家护卫，旧日江湖路数化作【江湖情报】，成了庄里的依仗。\n\n只是旧日江湖朋友，未必乐见你换了门庭。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+      "text": "你从游侠成了世家护卫。仗义的权限没了，那身江湖本事还留着。\n\n新学的【收租】正好管庄上的账。只是旧日江湖朋友，未必乐见你换了门庭。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
     },
     "text": "护卫之路，就此走下去。"
   },
@@ -209,7 +232,7 @@
     "ending": {
       "title": "支线·官道·割席",
       "rank": "背信之人",
-      "text": "你告密背信，关羽与你割席，江湖名声受损。\n\n（敌对关系已记录，待势力关系系统接入后触发追杀与清算。）\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+      "text": "你告密背信，关羽与你割席，江湖名声受损。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
     },
     "text": "这一席，割断了。"
   }

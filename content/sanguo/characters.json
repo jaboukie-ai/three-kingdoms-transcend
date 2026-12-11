@@ -43,8 +43,9 @@
     "id": "liubei_hidden",
     "name": "买鞋汉子",
     "type": "关键隐藏NPC",
+    "canonical": "liubei",
     "color": "#2f6b4f",
-    "desc": "未揭示身份的刘备。前期匿名的救人者，被驿马撞成重伤。",
+    "desc": "未揭示身份的刘备。前期匿名的救人者，被驿马撞成重伤。生死与关系都记在同一个人（liubei）身上。",
     "portraits": [
       { "id": "default", "image": "portraits/liubei_hidden/default/portrait.png", "label": "买鞋汉子·未揭示身份的刘备", "default": true }
     ]

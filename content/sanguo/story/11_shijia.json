@@ -46,6 +46,7 @@
       { "op": "addRelation", "char": "zhangfei", "familiarity": 8, "friendliness": 20 },
       { "op": "addVar", "name": "prestige", "amount": 12 },
       { "op": "setCareer", "career": "shijia" },
+      { "op": "addSkillCard", "id": "shouzu" },
       { "op": "startTransition", "to": "shijia", "days": 4 },
       { "op": "journal", "text": "替佃户查明真相，得张飞赏识，入籍庄田。四日过渡期内产业未稳。" }
     ],
@@ -55,7 +56,7 @@
   {
     "id": "shijia_transition_period",
     "location": "tavern",
-    "text": "【转职过渡期·第 1 日】\n\n佃户的账、管事的话，样样都要你拿主意。\n\n世家排场摆得足，内里却是一团乱麻。\n\n（过渡期：身份败露改为罚金驱逐、通缉升级；野外遭遇战不变。）",
+    "text": "佃户的账、管事的话，样样都要你拿主意。世家排场摆得足，内里却是一团乱麻。",
     "choices": [
       { "id": "endure", "text": "熬过这四日", "hint": "推进 4 日，结束过渡期", "goto": "shijia_transition_end" }
     ]
@@ -68,7 +69,29 @@
       { "op": "endTransition" },
       { "op": "journal", "text": "四日过渡期结束，世家身份稳固。" }
     ],
-    "text": "第四日，佃户们见你都恭恭敬敬。\n\n过渡期结束，你是张飞庄上有名有分的世家子弟了。",
+    "text": "第四日，佃户们见你都恭恭敬敬。这份家业，你算是接住了。",
+    "next": "shijia_rent"
+  },
+  {
+    "id": "shijia_rent",
+    "location": "tavern",
+    "text": "【下乡收租】\n\n佃户的租子拖了半月，管事说年景不好。\n\n你带着斗斛下乡，一户户走。",
+    "choices": [
+      {
+        "id": "rent_use",
+        "text": "按庄里的规矩收齐",
+        "hint": "用【收租】卡：看天时、算斗斛",
+        "showIf": { "card": "shouzu", "usable": true },
+        "effects": [{ "op": "useCard", "id": "shouzu" }],
+        "goto": "shijia_rent_done"
+      },
+      { "id": "rent_walk", "text": "只走一趟，意思到了就行", "hint": "不得罪人，也收不全", "goto": "shijia_rent_done" }
+    ]
+  },
+  {
+    "id": "shijia_rent_done",
+    "location": "tavern",
+    "text": "租子收齐，账上还多出两斗。\n\n管事合上账本：「这账，你算得比我清。」",
     "next": "shijia_career_life"
   },
   {
@@ -79,7 +102,7 @@
       {
         "id": "defect",
         "text": "动了心思：散产去做游侠",
-        "hint": "世家 → 游侠（二次转职），挂载【宗族余望】遗产",
+        "hint": "世家 → 游侠（二次转职），学会【仗义】卡",
         "showIf": { "not": { "tag": "qu_li" } },
         "goto": "shijia_second_offer"
       },
@@ -114,7 +137,7 @@
       {
         "id": "accept",
         "text": "散去田产，随他闯江湖",
-        "hint": "二次转职 → 旧职业世家留下【宗族余望】遗产",
+        "hint": "二次转职 → 学会【仗义】卡，【收租】留在身上",
         "goto": "shijia_second_accept"
       },
       {
@@ -129,23 +152,23 @@
     "id": "shijia_second_accept",
     "location": "zhuo_road",
     "onEnter": [
-      { "op": "addLegacy", "id": "zongzu_yuwang", "from": "shijia", "to": "youxia", "weight": 7 },
+      { "op": "addSkillCard", "id": "zhangyi" },
       { "op": "setCareer", "career": "youxia" },
       { "op": "startTransition", "from": "shijia", "to": "youxia", "days": 3 },
       { "op": "addMemory", "char": "guanyu", "type": "touming_zhi_yi" },
       { "op": "addRelation", "char": "guanyu", "familiarity": 5, "friendliness": 15 },
       { "op": "addVar", "name": "prestige", "amount": 8 },
-      { "op": "journal", "text": "散产闯荡。旧日宗族声望化作遗产【宗族余望】，江湖上更易得人信任。" }
+      { "op": "journal", "text": "散产闯荡，学会【仗义】。【收租】还在，只是庄客的权限没了。" }
     ],
-    "text": "你把田契分给佃户，背起行囊上路。\n\n世家的排场丢了，那份宗族积下的名望却还在——江湖人听说你出身，先敬三分。",
-    "next": "shijia_legacy_shown"
+    "text": "你把田契分给佃户，背起行囊上路。\n\n世家的排场丢了，学下的本事还在。",
+    "next": "shijia_cards_shown"
   },
   {
-    "id": "shijia_legacy_shown",
+    "id": "shijia_cards_shown",
     "location": "zhuo_road",
-    "text": "【职业遗产·已生效】\n\n旧职业「世家」留下一道被动遗产——【宗族余望】：初入江湖时更易得人信任。\n\n（遗产最多同时保留 2 条；新遗产必留，最弱的旧遗产退役。）",
+    "text": "学过的收租还在，只是没了庄客的身份，施展不开；新学的仗义，正合这身江湖衣衫。",
     "branches": [
-      { "if": { "legacy": "zongzu_yuwang" }, "goto": "ending_shijia_defected" }
+      { "if": { "card": "shouzu" }, "goto": "ending_shijia_defected" }
     ],
     "next": "ending_shijia_defected"
   },
@@ -157,7 +180,7 @@
       { "op": "setFlag", "name": "shijia_defect_declined" },
       { "op": "journal", "text": "婉拒了闯荡的邀请。门没关死。" }
     ],
-    "text": "你摇头：「容我再想想。」\n\n江湖客抱拳而去：「想好了，城外官道寻我。」\n\n（婉拒软着陆：入口不永久关闭；下次门槛抬高、奖励减半。）",
+    "text": "你摇头：「容我再想想。」\n\n江湖客抱拳而去：「想好了，城外官道寻我。」",
     "next": "ending_shijia_career"
   },
   {
@@ -170,7 +193,7 @@
       { "op": "setFlag", "name": "shijia_zhangfei_hostile" },
       { "op": "journal", "text": "当众讥讽张飞，被撵出庄，结下梁子。" }
     ],
-    "text": "你话一出口，满座皆静。张飞豹眼圆睁，一把掀翻酒桌。\n\n你被乱拳撵出庄门。张飞庄的门，从此对你关了。\n\n（敌对关系已记录；清算待势力系统接入。）",
+    "text": "你话一出口，满座皆静。张飞豹眼圆睁，一把掀翻酒桌。\n\n你被乱拳撵出庄门。张飞庄的门，从此对你关了。",
     "next": "ending_shijia_hostile"
   },
   {
@@ -189,7 +212,7 @@
     "ending": {
       "title": "支线·张飞庄·游侠",
       "rank": "世家游侠",
-      "text": "你散尽田产，成了江湖人。旧日的宗族名望化作【宗族余望】，走到哪儿都有人卖你面子。\n\n只是张飞庄的旧关系，也随田契一同散了。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+      "text": "你散尽田产，成了江湖人。田契散了，收租的权限也没了。\n\n新学的【仗义】倒正合江湖。只是张飞庄的旧关系，随田契一同散了。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
     },
     "text": "江湖之路，就此走下去。"
   },
@@ -209,7 +232,7 @@
     "ending": {
       "title": "支线·张飞庄·结仇",
       "rank": "辱门之人",
-      "text": "你讥讽了张飞，被撵出庄门，与张飞庄结下梁子。\n\n（敌对关系已记录，待势力关系系统接入后触发追杀与清算。）\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+      "text": "你讥讽了张飞，被撵出庄门，与张飞庄结下梁子。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
     },
     "text": "这一仇，结下了。"
   }

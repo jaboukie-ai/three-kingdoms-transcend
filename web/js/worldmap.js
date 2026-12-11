@@ -80,6 +80,8 @@
       this.onResult = opts.onResult || function () {};
       // 有剧情引擎时，抵达的位置与日期交给引擎一次提交（不另设一套日期）
       this.engine = opts.engine || null;
+      // 行动批处理：一次行动的全部写入都落在同一份草稿上，成功才整体提交。
+      this._batch = null;
       this.timer = 0;
 
       this.nodes = new Map(this.data.nodes.map((n) => [n.id, n]));
@@ -92,6 +94,53 @@
 
     /* ---------- 状态 ---------- */
 
+    /** 当前全局状态：批处理里是草稿，批处理外是唯一状态对象本身。 */
+    _s() {
+      return this._batch || this.state;
+    }
+
+    /**
+     * 一次地图行动 = 一次状态提交。
+     * 引擎在时：整段逻辑跑在草稿上，失败（缺钱、缺兵、无路）就整份丢弃，
+     * 不会出现“扣了钱没办成事”的半成品；成功才一次写回并通知界面。
+     */
+    perform(id, arg) {
+      const run = () => {
+        switch (id) {
+          case 'rest': return this.rest();
+          case 'heal': return this.heal();
+          case 'recruit': return this.recruit();
+          case 'scout': return this.scout();
+          case 'dig': return this.dig(arg);
+          case 'attack': return this.attack(arg);
+          case 'suppress': return this.suppress(arg);
+          case 'pacify': return this.pacify(arg);
+          case 'manor_support': return this.manorSupport(arg);
+          case 'escort': return this.escort(arg);
+          case 'raid': return this.raid(arg);
+          case 'travel': return this.travel(arg && arg.to, arg);
+          case 'trade': return this.trade(arg && arg.node, arg && arg.item, arg && arg.qty, !!(arg && arg.buy));
+          default: return { ok: false, reason: `未知行动：${id}` };
+        }
+      };
+      if (!this.engine || typeof this.engine.mutate !== 'function') return run();
+
+      const prev = this._batch;
+      let out = null;
+      const res = this.engine.mutate((draft) => {
+        this._batch = draft;
+        try {
+          out = run();
+        } finally {
+          this._batch = prev;
+        }
+        if (out && out.ok === false) return { error: out.reason || '做不到', code: 'blocked' };
+        return { data: out };
+      });
+      if (!res.ok) return { ok: false, reason: res.error, code: res.code };
+      return out || { ok: true };
+    }
+
     /**
      * 地图状态放在 state.mapState：
      *   node      玩家当前所在据点
@@ -101,7 +150,7 @@
      *   wins      已归附的城 id
      */
     ensureMapState() {
-      const s = this.state;
+      const s = this._s();
       if (!s.mapState || typeof s.mapState !== 'object') {
         s.mapState = {};
       }
@@ -113,7 +162,7 @@
       if (!Array.isArray(m.buffs)) m.buffs = [];
       if (!Array.isArray(m.digged)) m.digged = [];
       if (!Array.isArray(m.wins)) m.wins = [];
-      if (typeof m.startedDay !== 'number') m.startedDay = this.state.day || 1;
+      if (typeof m.startedDay !== 'number') m.startedDay = this._s().day || 1;
       return m;
     }
 
@@ -121,7 +170,7 @@
 
     /** 序章结局落在哪个据点出发。 */
     startNodeOf() {
-      const rank = this.state.vars && this.state.vars.ending_rank;
+      const rank = this._s().vars && this._s().vars.ending_rank;
       const id = TERMINUS_BY_RANK[rank] || DEFAULT_TERMINUS;
       return this.nodes.has(id) ? id : this.data.nodes[0].id;
     }
@@ -140,7 +189,7 @@
       }
       if (n.type === 'fort') {
         out.threat = this.threatOf(id);
-        out.owned = !!(this.state.flags && this.state.flags['fort_owned_' + id]);
+        out.owned = !!(this._s().flags && this._s().flags['fort_owned_' + id]);
       }
       if (n.type === 'site') {
         out.dug = m.digged.includes(id);
@@ -152,7 +201,8 @@
     /* ---------- 数值 ---------- */
 
     num(key, fallback) {
-      const v = this.state.vars ? this.state.vars[key] : null;
+      const vars = this._s().vars;
+      const v = vars ? vars[key] : null;
       return typeof v === 'number' && Number.isFinite(v) ? v : (fallback || 0);
     }
 
@@ -167,7 +217,7 @@
       }
       next = Math.round(next * 100) / 100;
       if (next === cur) return 0;
-      this.state.vars[key] = next;
+      this._s().vars[key] = next;
       return next - cur;
     }
 
@@ -187,13 +237,15 @@
     }
 
     intFlag(key) {
-      const v = this.state.flags ? this.state.flags[key] : null;
+      const flags = this._s().flags;
+      const v = flags ? flags[key] : null;
       return typeof v === 'number' ? v : 0;
     }
 
     setFlagNum(key, v) {
-      if (!this.state.flags) this.state.flags = {};
-      this.state.flags[key] = int(v);
+      const s = this._s();
+      if (!s.flags) s.flags = {};
+      s.flags[key] = int(v);
     }
 
     /** 名胜的被动加成总和，用百分比小数返回。 */
@@ -216,7 +268,7 @@
 
     /** 推进时辰并做跨日结算，返回结算摘要。 */
     passTime(hours) {
-      const crossed = SG.advanceHours ? SG.advanceHours(this.state, hours) : 0;
+      const crossed = SG.advanceHours ? SG.advanceHours(this._s(), hours) : 0;
       const summary = { hours: int(hours), crossedDays: crossed, notices: [] };
       for (let i = 0; i < crossed; i++) {
         this.dailyTick(summary.notices);
@@ -231,7 +283,13 @@
      */
     arrive(toId, hours) {
       let crossed = 0;
-      if (this.engine && typeof this.engine.arrive === 'function') {
+      if (this._batch) {
+        // 批处理里：位置与时间写在同一份草稿上，等整段行动成功后一起提交。
+        const s = this._s();
+        if (!s.mapState || typeof s.mapState !== 'object') s.mapState = {};
+        s.mapState.node = String(toId);
+        crossed = SG.advanceHours ? SG.advanceHours(s, hours) : 0;
+      } else if (this.engine && typeof this.engine.arrive === 'function') {
         const res = this.engine.arrive({ mapNode: toId, hours });
         if (!res || !res.ok) return { hours: int(hours), crossedDays: 0, notices: [], error: (res && res.error) || '抵达失败' };
         crossed = Number(res.crossed) || 0;
@@ -369,7 +427,7 @@
       }
 
       const arrived = this.nodes.get(toId);
-      lines.push(`到${arrived.name}。${SG.timeLabel ? SG.timeLabel(this.state) : ''}`);
+      lines.push(`到${arrived.name}。${SG.timeLabel ? SG.timeLabel(this._s()) : ''}`);
 
       const result = {
         title: `行至${arrived.name}`,
@@ -467,7 +525,7 @@
     /** 玩家身上某件货物的数量。粮属于军需，走 provisions；其余走 state.items。 */
     stockOf(item) {
       if (item === 'grain') return this.num('provisions', 0);
-      const items = this.state.items || {};
+      const items = this._s().items || {};
       return Math.max(0, int(items[item]));
     }
 
@@ -477,9 +535,10 @@
         this.change('provisions', n * 5);
         return;
       }
-      if (!this.state.items) this.state.items = {};
-      const cur = Math.max(0, int(this.state.items[item]));
-      this.state.items[item] = Math.max(0, cur + n);
+      const s = this._s();
+      if (!s.items) s.items = {};
+      const cur = Math.max(0, int(s.items[item]));
+      s.items[item] = Math.max(0, cur + n);
     }
 
     trade(id, item, qty, buy) {
@@ -565,7 +624,8 @@
 
     isRevealed(n) {
       if (!n.hidden) return true;
-      const flag = this.state.flags && this.state.flags['site_known_' + n.id];
+      const flags = this._s().flags || {};
+      const flag = flags['site_known_' + n.id];
       if (flag) return true;
       const cond = n.unlockIf;
       if (!cond) return true;
@@ -574,8 +634,9 @@
     }
 
     reveal(n) {
-      if (!this.state.flags) this.state.flags = {};
-      this.state.flags['site_known_' + n.id] = true;
+      const s = this._s();
+      if (!s.flags) s.flags = {};
+      s.flags['site_known_' + n.id] = true;
     }
 
     /** 挖掘名胜：3 时辰，血条 −5，20% 陷阱 −15。 */
@@ -702,12 +763,12 @@
     checkVictory() {
       const vic = this.victory;
       if (!vic || !Array.isArray(vic.cities)) return null;
-      if (this.state.flags && this.state.flags['victory_reached']) return null;
+      if (this._s().flags && this._s().flags['victory_reached']) return null;
       const wins = this.mapState().wins;
       const owned = vic.cities.filter((id) => wins.includes(id));
       if (owned.length < (vic.need || 6)) return null;
-      if (!this.state.flags) this.state.flags = {};
-      this.state.flags['victory_reached'] = true;
+      if (!this._s().flags) this._s().flags = {};
+      this._s().flags['victory_reached'] = true;
       const names = owned.map((id) => (this.nodes.get(id) || {}).name || id);
       return {
         title: '幽州已定',
@@ -743,7 +804,7 @@
         this.change('prestige', 5);
         this.change('infamy', 1);
         this.change('provisions', gain);
-        this.setFlagNum('fort_cleared_' + id, this.state.day || 1);
+        this.setFlagNum('fort_cleared_' + id, this._s().day || 1);
         this.setFlagNum('fort_threat_' + id, 0);
         lines.push(`寨破。名望 +5，恶名 +1，缴粮 ${gain}。`);
       } else {
@@ -784,7 +845,7 @@
         }
       }
       const cd = this.intFlag('fort_pacify_cd_' + id);
-      if (cd && (this.state.day || 1) < cd) {
+      if (cd && (this._s().day || 1) < cd) {
         unmet.push(`招安冷却至第 ${cd} 日`);
       }
       return { ok: unmet.length === 0, unmet, threat, needPrestige, needGold, needProv };
@@ -817,10 +878,10 @@
 
     /** 每日山寨推进：刷新、涨威胁、劫掠。 */
     tickForts(notices) {
-      const day = this.state.day || 1;
+      const day = this._s().day || 1;
       for (const n of this.data.nodes) {
         if (n.type !== 'fort') continue;
-        if (this.state.flags && this.state.flags['fort_owned_' + n.id]) continue;
+        if (this._s().flags && this._s().flags['fort_owned_' + n.id]) continue;
 
         const clearedDay = this.intFlag('fort_cleared_' + n.id);
         if (clearedDay) {
@@ -866,7 +927,7 @@
     manorSupport(id) {
       const n = this.nodeState(id || this.mapState().node);
       if (!n || n.type !== 'manor') return { ok: false, reason: '这里不是田庄' };
-      const day = this.state.day || 1;
+      const day = this._s().day || 1;
       const last = this.intFlag('manor_visit_day_' + n.id);
       if (last === day) return { ok: false, reason: '今日已经拜访过了' };
 

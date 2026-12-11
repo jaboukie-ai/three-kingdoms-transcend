@@ -4,7 +4,12 @@
     "location": "county_inner",
     "text": "【涿县内城·太守府】\n\n府衙外贴着招募榜文，你说得上几句文墨，被引到堂前。\n\n太守坐在案后，眼神在你身上停了停：「你识得字？正好，府里有桩麻烦事。」",
     "branches": [
-      { "if": { "career": "guan" }, "goto": "guan_career_life" }
+      {
+        "if": {
+          "career": "guan"
+        },
+        "goto": "guan_career_life"
+      }
     ],
     "next": "guan_probe"
   },
@@ -18,21 +23,36 @@
         "id": "shoulder",
         "text": "「我担。」替府里顶下这口锅",
         "hint": "主动担责 → 通过试探，入官阶",
-        "effects": [{ "op": "journal", "text": "替太守担下官粮短亏的罪责。" }],
+        "effects": [
+          {
+            "op": "journal",
+            "text": "替太守担下官粮短亏的罪责。"
+          }
+        ],
         "goto": "guan_join_success"
       },
       {
         "id": "plead",
         "text": "陈情实情，不顶罪也不顶撞",
         "hint": "得【正直】标签，延后准入、门槛抬高，不结仇",
-        "effects": [{ "op": "journal", "text": "据实陈情，没有顶罪，也没有顶撞太守。" }],
+        "effects": [
+          {
+            "op": "journal",
+            "text": "据实陈情，没有顶罪，也没有顶撞太守。"
+          }
+        ],
         "goto": "guan_probe_hard"
       },
       {
         "id": "expose",
         "text": "当场顶撞，揭发太守授意",
         "hint": "考验失败，太守敌视",
-        "effects": [{ "op": "journal", "text": "当堂揭发太守，被逐出府衙。" }],
+        "effects": [
+          {
+            "op": "journal",
+            "text": "当堂揭发太守，被逐出府衙。"
+          }
+        ],
         "goto": "guan_probe_failed"
       }
     ]
@@ -41,13 +61,45 @@
     "id": "guan_join_success",
     "location": "county_inner",
     "onEnter": [
-      { "op": "addTag", "tag": "dan_dang", "label": "担当", "note": "替府里担下官粮短亏" },
-      { "op": "addMemory", "char": "taishou", "type": "shangshi" },
-      { "op": "addRelation", "char": "taishou", "familiarity": 8, "friendliness": 20 },
-      { "op": "addVar", "name": "prestige", "amount": 12 },
-      { "op": "setCareer", "career": "guan" },
-      { "op": "startTransition", "to": "guan", "days": 3 },
-      { "op": "journal", "text": "替太守担责，补了个书吏的缺。三日过渡期内官场规矩未熟。" }
+      {
+        "op": "addTag",
+        "tag": "dan_dang",
+        "label": "担当",
+        "note": "替府里担下官粮短亏"
+      },
+      {
+        "op": "addMemory",
+        "char": "taishou",
+        "type": "shangshi"
+      },
+      {
+        "op": "addRelation",
+        "char": "taishou",
+        "familiarity": 8,
+        "friendliness": 20
+      },
+      {
+        "op": "addVar",
+        "name": "prestige",
+        "amount": 12
+      },
+      {
+        "op": "setCareer",
+        "career": "guan"
+      },
+      {
+        "op": "addSkillCard",
+        "id": "xingjun"
+      },
+      {
+        "op": "startTransition",
+        "to": "guan",
+        "days": 3
+      },
+      {
+        "op": "journal",
+        "text": "替太守担责，补了个书吏的缺。三日过渡期内官场规矩未熟。"
+      }
     ],
     "text": "太守脸色缓下来，当堂划了押：「痛快。府里正缺个办事的。」\n\n你换了身旧官服，可衙门的规矩、上下的眼色，你一样摸不透。\n\n这几日，怕是要处处碰壁。",
     "next": "guan_transition_period"
@@ -55,20 +107,69 @@
   {
     "id": "guan_transition_period",
     "location": "county_inner",
-    "text": "【转职过渡期·第 1 日】\n\n旧日的自在收了，官场的规矩还没摸熟。\n\n上官递来的文书，你批得磕磕绊绊。\n\n（过渡期：身份败露改为罚金驱逐、通缉升级；野外遭遇战不变。）",
+    "text": "旧日的自在收了，官场的规矩还没摸熟。上官递来的文书，你批得磕磕绊绊。",
     "choices": [
-      { "id": "endure", "text": "熬过这三日", "hint": "推进 3 日，结束过渡期", "goto": "guan_transition_end" }
+      {
+        "id": "endure",
+        "text": "熬过这三日",
+        "hint": "推进 3 日，结束过渡期",
+        "goto": "guan_transition_end"
+      }
     ]
   },
   {
     "id": "guan_transition_end",
     "location": "county_inner",
     "onEnter": [
-      { "op": "addVar", "name": "day", "amount": 3 },
-      { "op": "endTransition" },
-      { "op": "journal", "text": "三日过渡期结束，官阶身份稳固。" }
+      {
+        "op": "addVar",
+        "name": "day",
+        "amount": 3
+      },
+      {
+        "op": "endTransition"
+      },
+      {
+        "op": "journal",
+        "text": "三日过渡期结束，官阶身份稳固。"
+      }
     ],
-    "text": "第三日头上，你终于把公文批得像个样子。\n\n过渡期结束，你是名正言顺的官了。",
+    "text": "第三日头上，公文总算批得像个样子。这身官服，穿得稳了。",
+    "next": "guan_errand"
+  },
+  {
+    "id": "guan_errand",
+    "location": "zhuo_road",
+    "text": "【官道·押粮】\n\n府里派你押十车粮去城西仓。\n\n官道上车马挤成一串，照这走法，天黑前到不了。",
+    "choices": [
+      {
+        "id": "fast",
+        "text": "抄小路，赶在天黑前到",
+        "hint": "用【行军】卡：省下脚程与粮草",
+        "showIf": {
+          "card": "xingjun",
+          "usable": true
+        },
+        "effects": [
+          {
+            "op": "useCard",
+            "id": "xingjun"
+          }
+        ],
+        "goto": "guan_errand_done"
+      },
+      {
+        "id": "slow",
+        "text": "跟着车马慢慢挪",
+        "hint": "不求功，只求不出错",
+        "goto": "guan_errand_done"
+      }
+    ]
+  },
+  {
+    "id": "guan_errand_done",
+    "location": "zhuo_road",
+    "text": "你在城门落锁前交了粮。\n\n仓吏点了数，多出两石，只当是你路上省下来的。",
     "next": "guan_career_life"
   },
   {
@@ -79,12 +180,86 @@
       {
         "id": "defect",
         "text": "动了心思：弃官落草",
-        "hint": "官阶 → 山匪（二次转职），挂载【行军布阵】遗产",
-        "showIf": { "not": { "tag": "zhengzhi" } },
+        "hint": "官阶 → 山匪（二次转职），学会【劫道】卡",
+        "showIf": {
+          "not": {
+            "tag": "zhengzhi"
+          }
+        },
         "goto": "guan_second_offer"
       },
-      { "id": "stay", "text": "守着这身官服", "hint": "留在官阶，走下去", "goto": "ending_guan_career" }
+      {
+        "id": "order",
+        "text": "持太守木牌，去街市传令",
+        "hint": "特殊剧情：得【号令】卡，当场试一回",
+        "showIf": {
+          "not": {
+            "flag": "guan_order_done"
+          }
+        },
+        "goto": "guan_order"
+      },
+      {
+        "id": "stay",
+        "text": "守着这身官服",
+        "hint": "留在官阶，走下去",
+        "goto": "ending_guan_career"
+      }
     ]
+  },
+  {
+    "id": "guan_order",
+    "location": "county_inner",
+    "onEnter": [
+      {
+        "op": "addSkillCard",
+        "id": "haoling"
+      },
+      {
+        "op": "journal",
+        "text": "太守赐下传令木牌，记下【号令】。"
+      }
+    ],
+    "text": "【府里传令】\n\n太守把一面木牌推过来：「街市那头闹起来了。」\n\n「你持牌去传句话。」牌上刻着一个「令」字。",
+    "choices": [
+      {
+        "id": "use_order",
+        "text": "持牌上街，当众宣令",
+        "hint": "用【号令】卡：借官身压住场面",
+        "showIf": {
+          "card": "haoling",
+          "usable": true
+        },
+        "effects": [
+          {
+            "op": "useCard",
+            "id": "haoling"
+          }
+        ],
+        "goto": "guan_order_done"
+      },
+      {
+        "id": "hold_order",
+        "text": "收进袖里，改日再用",
+        "goto": "guan_order_done"
+      }
+    ]
+  },
+  {
+    "id": "guan_order_done",
+    "location": "county_inner",
+    "onEnter": [
+      {
+        "op": "setFlag",
+        "name": "guan_order_done"
+      },
+      {
+        "op": "journal",
+        "text": "持牌传令，街市复归安静。木牌留在手里。"
+      }
+    ],
+    "text": "你回到府衙复命。\n\n太守点头：「牌子先留在你手里。」",
+    "next": "guan_career_life"
   },
   {
     "id": "guan_probe_hard",
@@ -97,13 +272,29 @@
         "text": "认下苛条件，交钱入职",
         "hint": "【正直】抬门槛：罚金 + 更严条件，仍可入职",
         "effects": [
-          { "op": "addTag", "tag": "zhengzhi", "label": "正直", "note": "据实陈情，不顶罪不顶撞" },
-          { "op": "addVar", "name": "gold", "amount": -20 },
-          { "op": "journal", "text": "因不肯顶罪，缴纳罚金才换得入仕机会。" }
+          {
+            "op": "addTag",
+            "tag": "zhengzhi",
+            "label": "正直",
+            "note": "据实陈情，不顶罪不顶撞"
+          },
+          {
+            "op": "addVar",
+            "name": "gold",
+            "amount": -20
+          },
+          {
+            "op": "journal",
+            "text": "因不肯顶罪，缴纳罚金才换得入仕机会。"
+          }
         ],
         "goto": "guan_join_success"
       },
-      { "id": "giveup", "text": "不受这鸟气，转身走人", "goto": "ending_guan_refused" }
+      {
+        "id": "giveup",
+        "text": "不受这鸟气，转身走人",
+        "goto": "ending_guan_refused"
+      }
     ]
   },
   {
@@ -114,7 +305,7 @@
       {
         "id": "accept",
         "text": "弃官，投黑风寨",
-        "hint": "二次转职 → 旧职业官阶留下【行军布阵】遗产",
+        "hint": "二次转职 → 学会【劫道】卡，旧的【行军】不问出身",
         "goto": "guan_second_accept"
       },
       {
@@ -129,24 +320,60 @@
     "id": "guan_second_accept",
     "location": "bandit_camp",
     "onEnter": [
-      { "op": "addLegacy", "id": "xingjun_buzhen", "from": "guan", "to": "shanfei", "weight": 6 },
-      { "op": "setCareer", "career": "shanfei" },
-      { "op": "startTransition", "from": "guan", "to": "shanfei", "days": 4 },
-      { "op": "addMemory", "char": "bandit_chief", "type": "touming_zhi_yi" },
-      { "op": "addRelation", "char": "bandit_chief", "familiarity": 5, "friendliness": 15 },
-      { "op": "addVar", "name": "prestige", "amount": -8 },
-      { "op": "addVar", "name": "infamy", "amount": 8 },
-      { "op": "journal", "text": "弃官入伙。旧日行军布阵的本事化作遗产【行军布阵】。" }
+      {
+        "op": "addSkillCard",
+        "id": "jiedao"
+      },
+      {
+        "op": "setCareer",
+        "career": "shanfei"
+      },
+      {
+        "op": "startTransition",
+        "from": "guan",
+        "to": "shanfei",
+        "days": 4
+      },
+      {
+        "op": "addMemory",
+        "char": "bandit_chief",
+        "type": "touming_zhi_yi"
+      },
+      {
+        "op": "addRelation",
+        "char": "bandit_chief",
+        "familiarity": 5,
+        "friendliness": 15
+      },
+      {
+        "op": "addVar",
+        "name": "prestige",
+        "amount": -8
+      },
+      {
+        "op": "addVar",
+        "name": "infamy",
+        "amount": 8
+      },
+      {
+        "op": "journal",
+        "text": "弃官入伙，学会【劫道】。旧日的【行军】还在，传令的权限随官身没了。"
+      }
     ],
-    "text": "你摘下官帽，当夜上了黑风寨。\n\n那套官场练出的调度本事没丢——只是从此，调度的是匪众。",
-    "next": "guan_legacy_shown"
+    "text": "你摘下官帽，当夜上了黑风寨。\n\n旧日的行军本事没丢——只是官身一卸，传令的权限也就没了。",
+    "next": "guan_cards_shown"
   },
   {
-    "id": "guan_legacy_shown",
+    "id": "guan_cards_shown",
     "location": "bandit_camp",
-    "text": "【职业遗产·已生效】\n\n旧职业「官阶」留下一道被动遗产——【行军布阵】：不能征兵，但山寨队伍移动速度 +10%。\n\n（遗产最多同时保留 2 条；新遗产必留，最弱的旧遗产退役。）",
+    "text": "学过的本事丢不了。行军还使得；号令要官身，眼下却没处使。",
     "branches": [
-      { "if": { "legacy": "xingjun_buzhen" }, "goto": "ending_guan_defected" }
+      {
+        "if": {
+          "card": "xingjun"
+        },
+        "goto": "ending_guan_defected"
+      }
     ],
     "next": "ending_guan_defected"
   },
@@ -154,24 +381,53 @@
     "id": "guan_second_decline",
     "location": "county_inner",
     "onEnter": [
-      { "op": "addMemory", "char": "bandit_chief", "type": "jujue_zhaolan" },
-      { "op": "setFlag", "name": "guan_defect_declined" },
-      { "op": "journal", "text": "婉拒了落草的邀请。寨主记下这一回，但门没关死。" }
+      {
+        "op": "addMemory",
+        "char": "bandit_chief",
+        "type": "jujue_zhaolan"
+      },
+      {
+        "op": "setFlag",
+        "name": "guan_defect_declined"
+      },
+      {
+        "op": "journal",
+        "text": "婉拒了落草的邀请。寨主记下这一回，但门没关死。"
+      }
     ],
-    "text": "你把密信压回案下：「容我再想想。」\n\n来人哼了一声，收起话头：「想好了再来。只是下回，怕没这么便宜。」\n\n（婉拒软着陆：入口不永久关闭；下次门槛抬高、奖励减半。）",
+    "text": "你把密信压回案下：「容我再想想。」\n\n来人哼了一声，收起话头：「想好了再来。只是下回，怕没这么便宜。」",
     "next": "ending_guan_career"
   },
   {
     "id": "guan_probe_failed",
     "location": "county_inner",
     "onEnter": [
-      { "op": "addTag", "tag": "ding_zhuang", "label": "顶撞之人", "note": "当堂揭发太守" },
-      { "op": "addMemory", "char": "taishou", "type": "beixin" },
-      { "op": "addRelation", "char": "taishou", "friendliness": -50 },
-      { "op": "setFlag", "name": "guan_taishou_hostile" },
-      { "op": "journal", "text": "当堂揭发太守，被逐出府衙，结下梁子。" }
+      {
+        "op": "addTag",
+        "tag": "ding_zhuang",
+        "label": "顶撞之人",
+        "note": "当堂揭发太守"
+      },
+      {
+        "op": "addMemory",
+        "char": "taishou",
+        "type": "beixin"
+      },
+      {
+        "op": "addRelation",
+        "char": "taishou",
+        "friendliness": -50
+      },
+      {
+        "op": "setFlag",
+        "name": "guan_taishou_hostile"
+      },
+      {
+        "op": "journal",
+        "text": "当堂揭发太守，被逐出府衙，结下梁子。"
+      }
     ],
-    "text": "你当堂抖出太守授意的底细。满堂皆静，太守的脸由白转青。\n\n你被乱棒赶出府衙。名声是清白了，可这位太守，从此与你势同水火。\n\n（敌对关系已记录；清算待势力系统接入。）",
+    "text": "你当堂抖出太守授意的底细。满堂皆静，太守的脸由白转青。\n\n你被乱棒赶出府衙。名声是清白了，可这位太守，从此与你势同水火。",
     "next": "ending_guan_hostile"
   },
   {
@@ -190,7 +446,7 @@
     "ending": {
       "title": "支线·太守府·弃官",
       "rank": "弃官落草",
-      "text": "你从官身洗成草寇，旧日的行军本事化作【行军布阵】，成了山寨的依仗。\n\n身份换了，衙门里那些旧上司，未必乐见你高升——或者说，落草。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
+      "text": "你从官身洗成草寇。传令的权限没了，行军与劫道的本事还留在身上。\n\n身份换了，衙门里那些旧上司，未必乐见你高升——或者说，落草。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}，身份 {identity}）"
     },
     "text": "落草之路，就此走下去。"
   },
@@ -210,7 +466,7 @@
     "ending": {
       "title": "支线·太守府·结仇",
       "rank": "顶撞之人",
-      "text": "你揭发了太守，名声清白，却与府衙结下死仇。\n\n（敌对关系已记录，待势力关系系统接入后触发追杀与清算。）\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
+      "text": "你揭发了太守，名声清白，却与府衙结下死仇。\n\n—— 支线·终 ——\n（钱财 {gold}，名望 {prestige}，恶名 {infamy}）"
     },
     "text": "这一仇，结下了。"
   }

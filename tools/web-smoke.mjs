@@ -185,14 +185,18 @@ try {
   await sleep(300);
   await cdp.screenshot(path.join(shots, 'desktop-06-menu.png'));
   const menu = JSON.parse(await cdp.evalJS(`JSON.stringify({hidden: document.getElementById('function-menu').hidden, items: document.querySelectorAll('#function-menu .menu-item').length})`));
-  check('功能菜单打开，含存/读/人物/日志/音效/返回', !menu.hidden && menu.items === 6, JSON.stringify(menu));
+  check('功能菜单打开，含存/读/人物/日志/音效/大地图/返回', !menu.hidden && menu.items === 7, JSON.stringify(menu));
 
   // ---------- 8. 人物面板 ----------
   await cdp.evalJS(`document.querySelector('#function-menu [data-action="stats"]').click()`);
   await sleep(350);
   await cdp.screenshot(path.join(shots, 'desktop-07-stats.png'));
-  const stats = JSON.parse(await cdp.evalJS(`JSON.stringify({hidden: document.getElementById('modal').hidden, sections: document.querySelectorAll('.stat-section').length, skills: document.querySelectorAll('.skill').length})`));
-  check('人物面板打开，含行囊/技艺/人脉/物件与技能条', !stats.hidden && stats.sections === 4 && stats.skills === 13, JSON.stringify(stats));
+  const stats = JSON.parse(await cdp.evalJS(`JSON.stringify({hidden: document.getElementById('modal').hidden, sections: document.querySelectorAll('.stat-section').length, skills: document.querySelectorAll('.skill').length, titles: [...document.querySelectorAll('.stat-section__title')].map((x) => x.textContent.replace(/^\S/, ''))})`));
+  check(
+    '人物面板打开，含身份/行囊/技艺/技能卡/人脉/物件与 13 条技能',
+    !stats.hidden && stats.sections === 6 && stats.skills === 13 && stats.titles.some((t) => t.includes('技能卡')) && stats.titles.some((t) => t.includes('身份')),
+    JSON.stringify(stats),
+  );
   await cdp.evalJS(`document.getElementById('modal-close').click()`);
   await sleep(200);
 
@@ -251,6 +255,30 @@ try {
   await sleep(600);
   s = await scene();
   check('读档回到存档所在节点', s.node === savedNode, `${s.node}（存于 ${savedNode}）`);
+
+  // ---------- 10.5 标题页读档 ----------
+  // 用户反馈：重开网页只有「继续上次」（永远指向自动档），手动档无从选择。
+  await openFormal();
+  check('标题页有读档按钮', await cdp.evalJS(`!!document.getElementById('title-load')`));
+  await cdp.evalJS(`document.getElementById('title-load').click()`);
+  await sleep(280);
+  const titleLoad = JSON.parse(
+    await cdp.evalJS(`JSON.stringify({
+      open: !document.getElementById('modal').hidden,
+      auto: !!document.querySelector('.slot--auto'),
+      manual: !!document.querySelector('.slot [data-act="load"][data-slot="1"]'),
+      noExport: !document.querySelector('[data-act="export"]'),
+      intro: (document.querySelector('#modal-body .modal-intro') || {}).textContent || ''
+    })`)
+  );
+  check('标题读档弹窗列出自动档与手动档', titleLoad.open && titleLoad.auto && titleLoad.manual, JSON.stringify(titleLoad));
+  check('标题读档不显示「导出当前存档」', titleLoad.noExport === true, JSON.stringify(titleLoad));
+  await cdp.evalJS(`document.querySelector('.slot [data-act="load"][data-slot="1"]').click()`);
+  await sleep(220);
+  await cdp.evalJS(`document.getElementById('confirm-ok').click()`);
+  await sleep(600);
+  s = await scene();
+  check('标题页能读手动档进入存档节点', s.node === savedNode && s.mode === 'game', `${s.node}/${s.mode}（存于 ${savedNode}）`);
 
   // ---------- 11. 结局 ----------
   await open('?shot=ending_four&instant=1&ending=1');

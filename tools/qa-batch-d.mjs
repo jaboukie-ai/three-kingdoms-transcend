@@ -59,7 +59,7 @@ async function startFormalGame() {
   await sleep(320);
 }
 async function formalSnapshot() {
-  return JSON.stringify(await evJson(`window.SG.SaveStore.SLOTS.map(s => [s, localStorage.getItem('sanguo.web.save.v1.' + s)])`));
+  return JSON.stringify(await evJson(`window.SG.SaveStore.SLOTS.map(s => [s, localStorage.getItem(SG.SaveStore.keyFor(window.__SG.app.pack, s))])`));
 }
 async function key(name, code, vk, modifiers = 0) {
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: name, code, windowsVirtualKeyCode: vk, modifiers });
@@ -337,9 +337,9 @@ try {
   await shot('bd-focus-return.png');
 
   /* ===== 替换内容包：旧档拒绝 + 新包开局 + 主题/背景跟随 ===== */
-  const oldSaveRaw = await ev(`localStorage.getItem('sanguo.web.save.v1.1')`);
+  const oldSaveRaw = await ev(`localStorage.getItem(SG.SaveStore.keyFor(window.__SG.app.pack, 1))`);
   if (!oldSaveRaw) await ev(`window.SG.SaveStore.write(window.__SG.app.pack, '1', window.__SG.state(), 'qa-old-pack')`);
-  const oldSave = await ev(`localStorage.getItem('sanguo.web.save.v1.1')`);
+  const oldSave = await ev(`localStorage.getItem(SG.SaveStore.keyFor(window.__SG.app.pack, 1))`);
   const packInject = await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
     source: `(function(){
       var holder = {}, stored = null;

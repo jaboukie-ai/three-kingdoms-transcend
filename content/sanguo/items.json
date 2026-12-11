@@ -1,15 +1,13 @@
 [
-  { "id": "hemostasis", "name": "止血术", "desc": "在医馆旁观学来的止血包扎手法。", "kind": "technique" },
-  { "id": "yangsheng", "name": "养生", "desc": "医者传授的内伤调养之法：饮食有节、起居有常、不妄作劳。", "kind": "technique" },
-  { "id": "medicine", "name": "伤药", "desc": "跌打损伤敷用的药末，内伤病气治不了。", "kind": "consumable" },
-  { "id": "wine_gift", "name": "一坛浊酒", "desc": "街市酒肆打的散酒，待客或送礼都拿得出手。", "kind": "gift" },
-  { "id": "fruit_gift", "name": "一篮鲜果", "desc": "时令果子，寻常却讨喜。", "kind": "gift" },
-  { "id": "grain", "name": "粮草", "desc": "军需的根本；集市买入后直接补作军中粮草（每件 5 粮）。", "kind": "other" },
-  { "id": "cloth", "name": "布匹", "desc": "民生日用，集市买卖的寻常货物。", "kind": "other" },
-  { "id": "salt", "name": "盐", "desc": "民生要紧，产地与销地价差不小。", "kind": "other" },
-  { "id": "iron", "name": "铁器", "desc": "农具兵刃的料子，价钱随行情浮动。", "kind": "other" },
-  { "id": "horse", "name": "马匹", "desc": "北地良马，行军与交易都用得着。", "kind": "other" },
-  { "id": "fur", "name": "皮毛", "desc": "北方出产的裘皮，御寒保暖。", "kind": "other" },
-  { "id": "silk", "name": "丝帛", "desc": "南方产的细绢，轻软值钱。", "kind": "other" },
-  { "id": "wood", "name": "木材", "desc": "筑屋造船的料子。", "kind": "other" }
+  {"id": "medicine", "name": "伤药", "desc": "跌打损伤敷用的药末，内伤病气治不了。", "kind": "consumable"},
+  {"id": "wine_gift", "name": "一坛浊酒", "desc": "街市酒肆打的散酒，待客或送礼都拿得出手。", "kind": "gift"},
+  {"id": "fruit_gift", "name": "一篮鲜果", "desc": "时令果子，寻常却讨喜。", "kind": "gift"},
+  {"id": "grain", "name": "粮草", "desc": "军需的根本；集市买入后直接补作军中粮草（每件 5 粮）。", "kind": "other"},
+  {"id": "cloth", "name": "布匹", "desc": "民生日用，集市买卖的寻常货物。", "kind": "other"},
+  {"id": "salt", "name": "盐", "desc": "民生要紧，产地与销地价差不小。", "kind": "other"},
+  {"id": "iron", "name": "铁器", "desc": "农具兵刃的料子，价钱随行情浮动。", "kind": "other"},
+  {"id": "horse", "name": "马匹", "desc": "北地良马，行军与交易都用得着。", "kind": "other"},
+  {"id": "fur", "name": "皮毛", "desc": "北方出产的裘皮，御寒保暖。", "kind": "other"},
+  {"id": "silk", "name": "丝帛", "desc": "南方产的细绢，轻软值钱。", "kind": "other"},
+  {"id": "wood", "name": "木材", "desc": "筑屋造船的料子。", "kind": "other"}
 ]

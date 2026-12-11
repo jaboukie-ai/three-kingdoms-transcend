@@ -1,10 +1,23 @@
 [
   {
+    "id": "day2_router",
+    "text": "天亮了。",
+    "stage": "day2",
+    "branches": [
+      { "if": { "dead": "liubei" }, "goto": "dead2_board" }
+    ],
+    "next": "day2_arrive"
+  },
+  {
     "id": "day2_arrive",
     "chapter": "第二日·榜下",
     "location": "notice_board",
     "day": 2,
     "time": "清晨",
+    "stage": "day2",
+    "requires": { "alive": "liubei" },
+    "cast": ["liubei"],
+    "fallback": "dead2_board",
     "text": "第二日，涿县城门。\n\n榜文前围满了人。榜上写的是：黄巾倡乱，州郡募兵。",
     "next": "day2_lb_sigh"
   },
@@ -106,12 +119,12 @@
         "id": "help",
         "text": "上前止血",
         "hint": "用医馆里学的那一手",
-        "enabledIf": { "item": "hemostasis" },
-        "disabledHint": "需要先学会止血术",
+        "enabledIf": { "card": "zhixue", "usable": true },
+        "disabledHint": "需要【止血】卡与伤药",
         "effects": [
+          { "op": "useCard", "id": "zhixue" },
           { "op": "addRelation", "char": "zhangfei", "familiarity": 10, "friendliness": 15 },
           { "op": "addSkillExp", "skill": "qihuang", "amount": 2 },
-          { "op": "addVar", "name": "prestige", "amount": 5 },
           { "op": "journal", "text": "在张飞庄前为受伤的庄客止血。" }
         ],
         "goto": "day2_help_done"

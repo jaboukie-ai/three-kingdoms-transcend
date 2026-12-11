@@ -5,7 +5,8 @@
     "location": "street_market",
     "day": 2,
     "time": "清晨",
-    "text": "你从集坊医馆出来，站在涿县城内的街道上。\n\n晨雾未散，招幌轻晃。\n\n客栈、青楼、酒肆、民房、赌场，街角还有一座破烂的乞所。远处是内城高墙，身后是城门。\n\n你低头看看这身奇装异服，摸了摸空空的怀袖。",
+    "stage": "county",
+    "text": "街边的招幌在风里晃。你低头看看这身怪衣裳，摸了摸空空的怀袖。",
     "next": "county_city_hub"
   },
 
@@ -15,15 +16,17 @@
     "location": "street_market",
     "day": 1,
     "time": "夜里",
-    "text": "城门在你身后合上。\n\n暮色里的涿县街市，招幌在风里轻晃。你一身灰土，怀里没有一个钱，也没有一张路引。\n\n街角有个破败的乞所，檐下能避风。",
+    "stage": "county",
+    "text": "城门在身后合上。你一身灰土，怀里没有一个钱，也没有一张路引。\n\n街角有间破败的乞所，檐下能避风。",
     "next": "county_city_hub"
   },
 
   {
     "id": "county_city_hub",
     "location": "street_market",
+    "stage": "county",
     "entrances": "street_market",
-    "text": "【涿县城内】\n\n晨雾未散，招幌在风里轻晃。街边各家的招牌都挂在门前——想去哪处，点一下招牌便是。",
+    "text": "【涿县城内】\n\n你在街上站定，一时拿不定主意。",
     "choices": [
       {
         "id": "go_shelter",
@@ -118,12 +121,12 @@
       {
         "id": "clinic_learn",
         "text": "请教内伤调养",
-        "hint": "花费 10 钱，学一点养生之法（获得技艺：养生）",
+        "hint": "花费 10 钱，学一点养生之法（获得技能卡：养生）",
         "enabledIf": { "var": "gold", "gte": 10 },
         "disabledHint": "需要钱财 ≥ 10",
         "effects": [
           { "op": "addVar", "name": "gold", "amount": -10 },
-          { "op": "addItem", "item": "yangsheng" },
+          { "op": "addSkillCard", "id": "yangsheng" },
           { "op": "addSkillExp", "skill": "qihuang", "amount": 1 },
           { "op": "journal", "text": "在医馆花钱请教内伤调养之法。" }
         ],
@@ -154,6 +157,22 @@
     "location": "clinic",
     "speaker": "doctor",
     "text": "「养生」二字，说穿了就是：饿不死、累不垮、病不倒。\n饮食有节、起居有常、不妄作劳、精气神内守。\n\n你记好了，药钱不退。",
+    "choices": [
+      {
+        "id": "clinic_rest",
+        "text": "按他说的调息一遍",
+        "hint": "用【养生】卡：血条 +8",
+        "showIf": { "card": "yangsheng", "usable": true },
+        "effects": [{ "op": "useCard", "id": "yangsheng" }],
+        "goto": "clinic_rest_done"
+      },
+      { "id": "clinic_learn_leave", "text": "谢过老者，回街上", "goto": "county_city_hub" }
+    ]
+  },
+  {
+    "id": "clinic_rest_done",
+    "location": "clinic",
+    "text": "你在药柜前闭目坐了半晌。\n\n气顺了，肩背也松下来——方才挨的那顿打，疼得轻了。",
     "next": "county_city_hub"
   },
   {
@@ -264,7 +283,7 @@
     "id": "tavern_enter",
     "location": "county_tavern",
     "time": "上午",
-    "text": "你推开酒肆的门，酒肉香扑面而来。\n\n堂里坐着乡勇、商贩，也有几个落魄武师。\n\n墙角一张八仙桌，几个汉子围着掷骰子，赢的拍桌大笑，输的咬牙切齿。\n\n掌柜的从柜台后探出头：",
+    "text": "你推开酒肆的门。角落里几个人围着掷骰子，赢的拍桌，输的骂娘。\n\n掌柜的从柜台后探出头：",
     "next": "tavern_menu"
   },
   {
@@ -331,7 +350,7 @@
     "id": "casino_enter",
     "location": "county_casino",
     "time": "上午",
-    "text": "你穿过酒肆后堂，来到赌场。烟气熏天，骰子撞击碗盆的声音急促密集。\n\n一位面目狰狞的庄家推了推眼皮：",
+    "text": "你穿过酒肆后堂，进了赌场。烟气熏天，骰子声密集。\n\n庄家抬眼看你：",
     "next": "casino_menu"
   },
   {
@@ -447,7 +466,7 @@
     "id": "shelter_enter",
     "location": "county_shelter",
     "time": "上午",
-    "text": "你拨开破烂的帘子，走进乞所。\n\n臭气扑面。\n\n十几个流民蜷在发霉的草席上，咳的咳，发呆的发呆，有几个已经不动了。",
+    "text": "你拨开破帘子进了乞所。臭气扑面，十几个流民蜷在发霉的草席上，有几个已经不动了。",
     "next": "shelter_squalor"
   },
   {
@@ -465,7 +484,7 @@
       {
         "id": "shelter_rest",
         "text": "【休息一日】",
-        "hint": "度过这一天，自然进入第二天剧情",
+        "hint": "歇一夜，天亮接着走",
         "effects": [
           { "op": "addVar", "name": "day", "amount": 1 },
           { "op": "setVar", "name": "time", "value": "清晨" },
@@ -500,7 +519,7 @@
       {
         "id": "shelter_sit_rest",
         "text": "【休息一日】",
-        "hint": "度过这一天，自然进入第二天剧情",
+        "hint": "歇一夜，天亮接着走",
         "effects": [
           { "op": "addVar", "name": "day", "amount": 1 },
           { "op": "setVar", "name": "time", "value": "清晨" },
@@ -528,10 +547,7 @@
     "id": "shelter_day_route",
     "location": "county_shelter",
     "time": "清晨",
-    "branches": [
-      { "if": { "flag": "nameless_wanderer" }, "goto": "dead2_board" }
-    ],
-    "next": "day2_arrive",
+    "next": "day2_router",
     "text": "天亮了。"
   }
 ]

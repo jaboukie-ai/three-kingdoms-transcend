@@ -477,23 +477,24 @@
 
   function read(pack, slot, opts) {
     const raw = readRaw(keysFor(pack, slot), opts);
-    if (raw.value == null) return { error: '空档位', empty: true, status: 'empty', data: null, source: null };
+    if (raw.value == null) return { ok: false, error: '空档位', empty: true, status: 'empty', data: null, source: null };
     let parsed;
     try {
       parsed = JSON.parse(raw.value);
     } catch {
-      return { error: '存档损坏，无法解析 JSON', empty: false, status: 'corrupt', data: null, source: raw.source };
+      return { ok: false, error: '存档损坏，无法解析 JSON', empty: false, status: 'corrupt', data: null, source: raw.source };
     }
     // 迁移在副本上做：失败时手上这份原数据（以及盘上的）都不动。
     let copy;
     try {
       copy = JSON.parse(JSON.stringify(parsed));
     } catch {
-      return { error: '存档内容损坏，无法复制校验', empty: false, status: 'corrupt', data: null, source: raw.source };
+      return { ok: false, error: '存档内容损坏，无法复制校验', empty: false, status: 'corrupt', data: null, source: raw.source };
     }
     const err = SG.validateSave(pack, copy);
-    if (err) return { error: err, empty: false, status: statusOfError(err, false), data: null, source: raw.source };
+    if (err) return { ok: false, error: err, empty: false, status: statusOfError(err, false), data: null, source: raw.source };
     return {
+      ok: true,
       error: null,
       empty: false,
       status: 'ok',
@@ -515,6 +516,7 @@
       savedAt: d ? d.savedAt : null,
       day: d && d.state ? d.state.day : null,
       chapter: d && d.state ? d.state.chapter || '' : '',
+      stage: d && d.state && d.state.world && d.state.world.progress ? d.state.world.progress.stage || '' : '',
       packVersion: d ? d.packVersion : null,
       steps: d && d.state ? d.state.steps : null,
     };

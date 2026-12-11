@@ -19,7 +19,7 @@
   },
   {
     "id": "confront_leg",
-    "text": "【动作提示：玩家被打伤瘸腿，行动迟缓，一瘸一拐挪到石阶旁】\n【剧情判定：救治时机彻底延误】",
+    "text": "【动作提示：你被打伤了腿，一瘸一拐挪到石阶旁】\n\n地上的人还在流血，你却已经误了救治的时机。",
     "next": "confront_dying_action"
   },
   {
@@ -36,11 +36,14 @@
   {
     "id": "confront_dead",
     "text": "【动作提示：话音落，彻底断气】",
+    "onEnter": [
+      { "op": "markDead", "char": "liubei_hidden", "cause": "confront", "event": "ev_liubei_died", "text": "买鞋汉子断了气。你后来才知道，他叫刘备，字玄德。" }
+    ],
     "next": "confront_tag"
   },
   {
     "id": "confront_tag",
-    "text": "【道具触发：尸体旁掉落一枚木质名牌，字样清晰：涿郡 刘备 玄德】",
+    "text": "尸身旁落着一枚木牌。你捡起来，上头写着：涿郡刘备玄德。",
     "next": "confront_shock"
   },
   {
@@ -91,19 +94,13 @@
   {
     "id": "bury_scene",
     "text": "【动作提示：你用草席裹了他，挖了个浅坑。木牌丢进火里，草鞋一并烧了】",
-    "next": "bury_line"
-  },
-  {
-    "id": "bury_line",
-    "speaker": "player",
-    "text": "刘玄德，你的名字我还给你。\n我这条命是你救的——往后，我自己走。",
     "next": "nameless_ending"
   },
   {
     "id": "nameless_ending",
     "location": "graveyard",
     "time": "傍晚",
-    "text": "【动作提示：火灭了，你站起身，往涿县的方向走】\n\n你拖着疲惫的身躯走进城门，守门兵卒看你一身灰土、面容憔悴，只冷冷瞥了一眼，便不再多问。\n\n踏入县城，映入眼帘的正是那熟悉又陌生的街道景象。",
+    "text": "【动作提示：火灭了，你站起身，往涿县的方向走】\n\n城门口，守门兵卒看你一身灰土、面容憔悴，只冷冷瞥了一眼，便不再多问。",
     "next": "county_city_enter_dead"
   }
 ]

@@ -1,12 +1,18 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://sanguochuanyuelu.local/schema/npc-tables.schema.json",
-  "title": "NPC / 身份系统数据表行（careers / legacies / memoryTypes）",
+  "title": "NPC / 身份系统数据表行（careers / skillCards / memoryTypes）",
   "description": "《三国穿越录》内容格式 v0.1 的 NPC 系统三张可选表（docs/内容格式v0.1.md §12）。本文件描述单行；表文件顶层是该行结构的数组。三张表字段差异明显，用 anyOf 区分。",
   "anyOf": [
-    { "$ref": "#/$defs/career" },
-    { "$ref": "#/$defs/legacy" },
-    { "$ref": "#/$defs/memoryType" }
+    {
+      "$ref": "#/$defs/career"
+    },
+    {
+      "$ref": "#/$defs/skillCard"
+    },
+    {
+      "$ref": "#/$defs/memoryType"
+    }
   ],
   "$defs": {
     "id": {
@@ -15,44 +21,177 @@
     },
     "career": {
       "type": "object",
-      "description": "职业表 careers.json 的一行：五职业之一（官阶/山匪/世家/游侠/道士）",
+      "description": "职业表 careers.json 的一行：五职业之一（官阶/山匪/世家/游侠/道士）。职业决定身份与权限，本身不附带技能或遗产加成。",
       "unevaluatedProperties": false,
-      "required": ["id", "name"],
+      "required": [
+        "id",
+        "name"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/id" },
-        "name": { "type": "string" },
-        "desc": { "type": "string" },
-        "probe": { "type": "string", "description": "试探事件说明（多灰度分支）" },
-        "betrayal": { "type": "string", "description": "叛逃清算后果" }
-      }
-    },
-    "legacy": {
-      "type": "object",
-      "description": "遗产表 legacies.json 的一行（V2.1 表3）",
-      "unevaluatedProperties": false,
-      "required": ["id", "name", "weight"],
-      "properties": {
-        "id": { "$ref": "#/$defs/id" },
-        "name": { "type": "string", "description": "遗产名（展示给玩家）" },
-        "from": { "$ref": "#/$defs/id", "description": "原职业 id" },
-        "to": { "$ref": "#/$defs/id", "description": "转职后的目标职业 id" },
-        "weight": { "type": "number", "description": "遗产权重，满上限时淘汰低权重者" },
-        "desc": { "type": "string", "description": "遗产描述" },
-        "trigger": { "type": "string", "description": "触发条件" }
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "identity": {
+          "type": "string",
+          "description": "入职后写进变量 identity 的身份名（如「书吏」）"
+        },
+        "desc": {
+          "type": "string"
+        },
+        "permissions": {
+          "type": "array",
+          "description": "该职业授予的权限；技能卡的 permission 字段引用这里的 id",
+          "items": {
+            "type": "object",
+            "unevaluatedProperties": false,
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "probe": {
+          "type": "string",
+          "description": "试探事件说明（多灰度分支）"
+        },
+        "betrayal": {
+          "type": "string",
+          "description": "叛逃清算后果"
+        }
       }
     },
     "memoryType": {
       "type": "object",
       "description": "记忆类型规则表 memoryTypes.json 的一行（V2.1 表4）",
       "unevaluatedProperties": false,
-      "required": ["id", "name", "weight"],
+      "required": [
+        "id",
+        "name",
+        "weight"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/id" },
-        "name": { "type": "string" },
-        "weight": { "enum": ["high", "mid", "low"] },
-        "expireDays": { "type": "integer", "minimum": 0, "description": "0 = 永久" },
-        "text": { "type": "string", "description": "记忆文本（对话调取依据）" },
-        "desc": { "type": "string" }
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "weight": {
+          "enum": [
+            "high",
+            "mid",
+            "low"
+          ]
+        },
+        "expireDays": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "0 = 永久"
+        },
+        "text": {
+          "type": "string",
+          "description": "记忆文本（对话调取依据）"
+        },
+        "desc": {
+          "type": "string"
+        }
+      }
+    },
+    "skillCard": {
+      "type": "object",
+      "description": "技能卡表 skillCards.json 的一行：止血、行军这类具体本事。拥有即永久保留，转职不忘；用不用得出看场景、资源与权限（docs/内容格式v0.1.md §12.6）。",
+      "unevaluatedProperties": false,
+      "required": [
+        "id",
+        "name",
+        "origin",
+        "effects"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "origin": {
+          "enum": [
+            "career",
+            "mentor",
+            "practice",
+            "story"
+          ],
+          "description": "获取来源：职业经历 / 拜师 / 实践 / 特殊剧情"
+        },
+        "originText": {
+          "type": "string",
+          "description": "来源说明（给玩家看的一句话）"
+        },
+        "desc": {
+          "type": "string",
+          "description": "卡面描述；只写本事本身，不写数值"
+        },
+        "scene": {
+          "type": "array",
+          "description": "可用场景（地点 id）；空或缺省表示不限",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "permission": {
+          "description": "需要的职业权限 id（可选，单个或数组）",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              }
+            }
+          ]
+        },
+        "resource": {
+          "type": "object",
+          "description": "使用消耗（可选）",
+          "unevaluatedProperties": false,
+          "properties": {
+            "item": {
+              "$ref": "#/$defs/id"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "effects": {
+          "type": "array",
+          "description": "使用时真正生效的效果（走 §7 的效果 op，不许嵌套 addSkillCard / useCard）",
+          "items": {
+            "type": "object",
+            "required": [
+              "op"
+            ],
+            "properties": {
+              "op": {
+                "type": "string"
+              }
+            }
+          }
+        }
       }
     }
   }

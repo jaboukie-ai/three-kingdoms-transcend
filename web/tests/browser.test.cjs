@@ -6,7 +6,7 @@
  *  2. 慢图晚到不得覆盖新场景；替代画先立起来
  *  3. 缺其它尺寸不影响显示（不当成“没图”退回替代画）
  *  4. 切场景 / 读档：演出定时器、遮罩、在途效果一并作废
- *  5. 手机街景：9 块招牌 + 数字键与可见入口一一对应 + 缺坐标回退普通按钮
+ *  5. 手机街景：招牌与数字键与可见入口一一对应 + 缺坐标回退普通按钮
  *  6. 天下舆图按需加载，退出停动画
  *  7. 运行中存储被拒：角标写「仅本页保存」，旧档仍可读
  */
@@ -203,12 +203,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         `JSON.stringify({
            signs: document.querySelectorAll('.entrance-sign').length,
            buttons: window.__SG.app.choiceButtons.length,
+           visible: (window.__SG.app.node.choices || []).filter((c) => window.__SG.app.engine.isVisible(c)).length,
            ordered: window.__SG.app.choiceButtons.map((b) => (b.classList.contains('entrance-sign') ? 'sign:' : 'btn:') + (b.dataset.choice || '')),
          })`,
         true
       )
     );
-    check('手机：9 块招牌与数字键数量一致', hub.signs === 9 && hub.buttons === 9, JSON.stringify(hub));
+    // 入口数量由内容决定：这里只断言“招牌 = 可见入口 = 可用数字键”，不写死条数。
+    check('手机：招牌与数字键数量一致', hub.signs === hub.visible && hub.buttons === hub.visible && hub.signs > 0, JSON.stringify(hub));
 
     // 去掉一个入口的坐标：它必须退回普通按钮，且不改变“第几个”的顺序
     await desktop.evalJS(
@@ -238,7 +240,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         true
       )
     );
-    check('缺坐标的入口回退普通按钮', mixed.signs === 8 && mixed.plain === 1, JSON.stringify(mixed));
+    check('缺坐标的入口回退普通按钮', mixed.signs === mixed.ordered.length - 1 && mixed.plain === 1, JSON.stringify(mixed));
     const expected = hub.ordered.map((v) => (v === 'sign:go_casino' ? 'btn:go_casino' : v));
     check(
       '回退后总入口数不变、顺序不变',
