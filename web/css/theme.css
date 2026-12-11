@@ -790,6 +790,26 @@
   color: var(--ink-faint);
 }
 
+/* 横屏矮屏：聊天/送礼/详情整行，四项交情两列并排，避免七行按钮全挤进内滚 */
+@media (max-height: 520px) {
+  .present-menu__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .present-menu__actions > [data-act="talk"],
+  .present-menu__actions > [data-act="gift"],
+  .present-menu__actions > [data-act="detail"] {
+    grid-column: 1 / -1;
+  }
+
+  .present-menu__btn {
+    min-height: 44px;
+    padding: 6px 10px;
+  }
+}
+
 .present-detail {
   display: flex;
   gap: 18px;
